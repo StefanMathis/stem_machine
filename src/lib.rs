@@ -1,14 +1,36 @@
-pub fn add(left: u64, right: u64) -> u64 {
-    left + right
+pub mod assembly;
+pub mod error;
+// pub mod machine;
+
+pub mod prelude {
+    pub use crate::assembly::*;
+    pub use stem_winding::prelude::*;
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
+mod private {
+    pub trait Sealed {}
+}
 
-    #[test]
-    fn it_works() {
-        let result = add(2, 2);
-        assert_eq!(result, 4);
+#[cfg(feature = "caching")]
+fn cached<K, V, C>(
+    key: K,
+    cache: Option<&C>,
+    get: impl FnOnce(&C, &K) -> Option<V>,
+    insert: impl FnOnce(&C, K, V),
+    calculate: impl FnOnce() -> V,
+) -> V
+where
+    V: Clone,
+{
+    if let Some(cache) = cache {
+        if let Some(cached) = get(cache, &key) {
+            return cached;
+        }
+
+        let result = calculate();
+        insert(cache, key, result.clone());
+        result
+    } else {
+        calculate()
     }
 }
