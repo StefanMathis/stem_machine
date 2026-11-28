@@ -1,8 +1,7 @@
-use std::{
-    f64::consts::PI,
-    num::{NonZeroU16, NonZeroUsize},
-    sync::Arc,
-};
+use std::{f64::consts::PI, num::NonZeroUsize, sync::Arc};
+
+#[cfg(feature = "caching")]
+use std::num::NonZeroU16;
 
 use approxim::assert_abs_diff_eq;
 
@@ -38,7 +37,7 @@ fn plain_core_with_surface_magnets(covered_angle: f64, tangential: NonZeroUsize)
             Length::new::<millimeter>(48.0),
             Length::new::<millimeter>(4.0),
             SideHeightOrThickness::Thickness(Length::new::<millimeter>(0.5)),
-            AngleOrWidth::Angle(covered_angle * PI / 180.0 / tangential.get() as f64),
+            AngleOrWidth::Angle(covered_angle * PI / 180.0),
             Arc::new(Material::default()),
         )
         .unwrap();
@@ -48,6 +47,7 @@ fn plain_core_with_surface_magnets(covered_angle: f64, tangential: NonZeroUsize)
     return RotAssembly::new(core(), None, Some(magnet(covered_angle, tangential)), None).unwrap();
 }
 
+#[cfg(feature = "caching")]
 fn create_slotted_core() -> RotCore {
     let slot: SemiTrapezoidSlot = SemiTrapezoidWithoutSlopesBuilder {
         bottom_width: Length::new::<millimeter>(9.21),
@@ -84,6 +84,7 @@ fn create_slotted_core() -> RotCore {
     .expect("valid magnetic core")
 }
 
+#[cfg(feature = "caching")]
 fn create_distributed_winding() -> DistributedWinding {
     let mut material = Material::default();
     material.set_mass_density(MassDensity::new::<kilogram_per_cubic_meter>(8920.0).into());
@@ -131,16 +132,18 @@ fn create_distributed_winding() -> DistributedWinding {
     .unwrap()
 }
 
+#[cfg(feature = "caching")]
 fn slotted_core_with_symmetric_winding() -> RotAssembly {
     RotAssembly::new(
         create_slotted_core().into(),
-        Some(Box::new(create_distributed_winding())),
+        Some(Arc::new(create_distributed_winding())),
         None,
         None,
     )
     .unwrap()
 }
 
+#[cfg(feature = "caching")]
 fn slotted_core_with_asymmetric_winding() -> RotAssembly {
     let winding = create_distributed_winding();
     let mut coil_assembly = CoilAssembly::from(&winding);
@@ -152,7 +155,7 @@ fn slotted_core_with_asymmetric_winding() -> RotAssembly {
 
     RotAssembly::new(
         create_slotted_core().into(),
-        Some(Box::new(coil_assembly)),
+        Some(Arc::new(coil_assembly)),
         None,
         None,
     )
@@ -178,15 +181,16 @@ fn test_pole_coverage_() {
 
     {
         let assembly = plain_core_with_surface_magnets(90.0, 2.try_into().unwrap());
-        assert_abs_diff_eq!(assembly.pole_coverage(), 0.5);
+        assert_abs_diff_eq!(assembly.pole_coverage(), 1.0);
     }
 
     {
         let assembly = plain_core_with_surface_magnets(45.0, 2.try_into().unwrap());
-        assert_abs_diff_eq!(assembly.pole_coverage(), 0.25);
+        assert_abs_diff_eq!(assembly.pole_coverage(), 0.5);
     }
 }
 
+#[cfg(feature = "caching")]
 #[test]
 fn test_winding_properties_asymmetric_winding() {
     let mut assembly = slotted_core_with_asymmetric_winding();
@@ -224,6 +228,7 @@ fn test_winding_properties_asymmetric_winding() {
     }
 }
 
+#[cfg(feature = "caching")]
 #[test]
 fn test_compare_resistances_and_inductances() {
     let air_gap = Length::new::<millimeter>(0.8);
@@ -242,7 +247,7 @@ fn test_compare_resistances_and_inductances() {
                 .eval(&[])
                 .get::<microhenry>(),
             wdg.slot_leakage_inductance(
-                core,
+                core.as_core_ref(),
                 NonZeroU16::MIN,
                 SpatialOrder::Electrical(1),
                 air_gap
@@ -257,7 +262,7 @@ fn test_compare_resistances_and_inductances() {
                 .eval(&[])
                 .get::<microhenry>(),
             wdg.end_winding_leakage_inductance(
-                core,
+                core.as_core_ref(),
                 NonZeroU16::MIN,
                 SpatialOrder::Electrical(1),
                 air_gap
@@ -272,7 +277,7 @@ fn test_compare_resistances_and_inductances() {
                 .eval(&[])
                 .get::<microhenry>(),
             wdg.air_gap_leakage_inductance(
-                core,
+                core.as_core_ref(),
                 NonZeroU16::MIN,
                 SpatialOrder::Electrical(1),
                 air_gap
@@ -286,9 +291,14 @@ fn test_compare_resistances_and_inductances() {
                 .main_inductance(NonZeroU16::MIN, SpatialOrder::Electrical(1))
                 .eval(&[])
                 .get::<microhenry>(),
-            wdg.main_inductance(core, NonZeroU16::MIN, SpatialOrder::Electrical(1), air_gap)
-                .eval(&[])
-                .get::<microhenry>(),
+            wdg.main_inductance(
+                core.as_core_ref(),
+                NonZeroU16::MIN,
+                SpatialOrder::Electrical(1),
+                air_gap
+            )
+            .eval(&[])
+            .get::<microhenry>(),
             epsilon = 1e-3
         );
         assert_abs_diff_eq!(
@@ -296,9 +306,14 @@ fn test_compare_resistances_and_inductances() {
                 .air_gap_inductance(NonZeroU16::MIN, SpatialOrder::Electrical(1))
                 .eval(&[])
                 .get::<microhenry>(),
-            wdg.air_gap_inductance(core, NonZeroU16::MIN, SpatialOrder::Electrical(1), air_gap)
-                .eval(&[])
-                .get::<microhenry>(),
+            wdg.air_gap_inductance(
+                core.as_core_ref(),
+                NonZeroU16::MIN,
+                SpatialOrder::Electrical(1),
+                air_gap
+            )
+            .eval(&[])
+            .get::<microhenry>(),
             epsilon = 1e-3
         );
         assert_abs_diff_eq!(
@@ -306,9 +321,14 @@ fn test_compare_resistances_and_inductances() {
                 .leakage_inductance(NonZeroU16::MIN, SpatialOrder::Electrical(1))
                 .eval(&[])
                 .get::<microhenry>(),
-            wdg.leakage_inductance(core, NonZeroU16::MIN, SpatialOrder::Electrical(1), air_gap)
-                .eval(&[])
-                .get::<microhenry>(),
+            wdg.leakage_inductance(
+                core.as_core_ref(),
+                NonZeroU16::MIN,
+                SpatialOrder::Electrical(1),
+                air_gap
+            )
+            .eval(&[])
+            .get::<microhenry>(),
             epsilon = 1e-3
         );
         assert_abs_diff_eq!(
@@ -316,14 +336,21 @@ fn test_compare_resistances_and_inductances() {
                 .inductance(NonZeroU16::MIN, SpatialOrder::Electrical(1))
                 .eval(&[])
                 .get::<microhenry>(),
-            wdg.inductance(core, NonZeroU16::MIN, SpatialOrder::Electrical(1), air_gap)
-                .eval(&[])
-                .get::<microhenry>(),
+            wdg.inductance(
+                core.as_core_ref(),
+                NonZeroU16::MIN,
+                SpatialOrder::Electrical(1),
+                air_gap
+            )
+            .eval(&[])
+            .get::<microhenry>(),
             epsilon = 1e-3
         );
         assert_abs_diff_eq!(
             assembly.resistance(NonZeroU16::MIN).eval(&[]).get::<ohm>(),
-            wdg.resistance(core, NonZeroU16::MIN).eval(&[]).get::<ohm>(),
+            wdg.resistance(core.as_core_ref(), NonZeroU16::MIN)
+                .eval(&[])
+                .get::<ohm>(),
             epsilon = 1e-3
         );
     }

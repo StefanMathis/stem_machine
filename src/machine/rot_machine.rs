@@ -1,12 +1,14 @@
-use std::{f64::consts::PI, num::NonZeroU16};
-
-use compare_variables::{Comparison, compare_variables};
+use compare_variables::compare_variables;
 use stem_winding::prelude::*;
 
-use crate::assembly::{AssemblyExt, RotAssembly, Sleeve, SleeveDef};
+use crate::{
+    assembly::{AssemblyExt, RotAssembly},
+    error::Error,
+    machine::MachineExt,
+};
 
 #[cfg(feature = "caching")]
-use super::MachineMapCache;
+use super::{MachineConstCache, MachineMapCache};
 
 #[cfg(feature = "serde")]
 use serde::{Deserialize, Serialize};
@@ -14,97 +16,120 @@ use serde::{Deserialize, Serialize};
 #[cfg(feature = "serde")]
 use serde_mosaic::DatabaseEntry;
 
-#[derive(Debug, Clone)]
+/**
+
+Definition of the individual core: See [`RotCore`] documentation
+
+*/
+#[doc = ""]
+#[cfg_attr(feature = "doc-images", doc = "![Rotary machine][rotary_machine_defs]")]
+#[cfg_attr(
+    feature = "doc-images",
+    embed_doc_image::embed_doc_image("rotary_machine_defs", "docs/img/rotary_machine_defs.svg")
+)]
+#[cfg_attr(
+    not(feature = "doc-images"),
+    doc = "**Doc images not enabled**. Compile docs with
+    `cargo doc --features 'doc-images'` and Rust version >= 1.54."
+)]
+/**
+
+*/
+#[derive(Clone)]
 #[cfg_attr(feature = "serde", derive(Serialize))]
 pub struct RotMachine {
     name: String,
     stator: RotAssembly,
     rotor: RotAssembly,
     #[cfg_attr(feature = "serde", serde(skip))]
+    const_cache: MachineConstCache,
+    #[cfg_attr(feature = "serde", serde(skip))]
     #[cfg(feature = "caching")]
     map_cache: Option<MachineMapCache>,
 }
 
 #[cfg(feature = "serde")]
+#[typetag::serde]
 impl DatabaseEntry for RotMachine {
-    fn name(&self) -> &OsStr {
-        self.name().as_ref()
-    }
-
-    fn folder_name() -> &'static OsStr {
-        OsStr::new("motor")
+    fn name(&self) -> &std::ffi::OsStr {
+        self.name.as_ref()
     }
 }
 
 impl RotMachine {
-    pub fn new(
-        name: String,
-        stator: ComponentRot,
-        rotor: ComponentRot,
-    ) -> stem_primitives::Result<Self> {
-        if (stator.is_outer_part() && rotor.is_outer_part())
-            || (!stator.is_outer_part() && !rotor.is_outer_part())
-        {
-            return Err(stem_primitives::ErrorType::Other("One of stator and rotor must be an outer part, the other one must be an inner part.".into()).into());
+    pub fn new(name: String, stator: RotAssembly, rotor: RotAssembly) -> Result<Self, Error> {
+        if stator.is_outer_part() && rotor.is_outer_part() {
+            return Err(Error::TwoOuterAssemblies);
+        }
+        if !stator.is_outer_part() && !rotor.is_outer_part() {
+            return Err(Error::TwoInnerAssemblies);
         }
 
         // Check if the stator has a winding
         if stator.winding().is_none() {
-            return Err(stem_primitives::ErrorType::HasNoWinding("stator".into()).into());
+            return Err(Error::StatorHasNoWinding);
         }
 
         // Both components may be skewed (skew angle != 0), but if one component is
         // staggered, the other must not be skewed.
-        if stator.core_rot().num_segments() > 0 && rotor.core_rot().skew_angle() != 0.0 {
-            return Err(stem_primitives::ErrorType::Other(
-                "if the stator is segmented, the rotor must not be skewed".into(),
-            )
-            .into());
+        if stator.core().num_segments() > 0 && rotor.core().skew_angle() != 0.0 {
+            return Err(Error::StatorSegmentedRotorSkewed);
         }
-        if rotor.core_rot().num_segments() > 0 && stator.core_rot().skew_angle() != 0.0 {
-            return Err(stem_primitives::ErrorType::Other(
-                "if the rotor is segmented, the stator must not be skewed".into(),
-            )
-            .into());
+        if rotor.core().num_segments() > 1 && stator.core().skew_angle() != 0.0 {
+            return Err(Error::RotorSegmentedStatorSkewed);
         }
 
         // Check if the number of pole pairs of stator and rotor are identical
-        if stator.pole_pairs() != rotor.pole_pairs() {
-            return Err(stem_primitives::ErrorType::Other(
-                "stator and rotor must have the same number of pole pairs".into(),
-            )
-            .into());
-        }
+        let stator_pole_pairs = stator.pole_pairs().get();
+        let rotor_pole_pairs = rotor.pole_pairs().get();
+        compare_variables!(stator_pole_pairs == rotor_pole_pairs)?;
+
+        // Check if stator and rotor are intersecting
+        let zero_length = Length::new::<meter>(0.0);
+        let geometric_air_gap = (stator.air_gap_radius() - rotor.air_gap_radius()).abs();
+        compare_variables!(zero_length < geometric_air_gap)?;
+
+        let core_air_gap = (stator.core().air_gap_radius() - rotor.core().air_gap_radius()).abs();
+
+        let const_cache = MachineConstCache::new(geometric_air_gap);
 
         let mut motor = Self {
             name,
             stator,
             rotor,
+            const_cache,
+            #[cfg(feature = "caching")]
+            map_cache: None,
         };
 
-        // Check if stator and rotor are intersecting
-        if motor.geometrical_air_gap().get::<meter>() <= 0.0 {
-            return Err(stem_primitives::ErrorType::Other(
-                "stator and rotor are touching or intersecting.".into(),
-            )
-            .into());
-        }
+        motor.stator.set_is_stator(true);
+        motor.rotor.set_is_stator(false);
 
         // Calculate the effective air gap and set it for stator and rotor
-        let core_air_gap = motor.core_air_gap();
-        motor.stator.set_core_air_gap(core_air_gap);
-        motor.rotor.set_core_air_gap(core_air_gap);
+        motor.stator.set_core_air_gap(core_air_gap)?;
+        motor.rotor.set_core_air_gap(core_air_gap)?;
 
-        let effective_air_gap = motor.effective_air_gap();
-        motor.stator.set_effective_air_gap(effective_air_gap);
-        motor.rotor.set_effective_air_gap(effective_air_gap);
+        let effective_air_gap =
+            core_air_gap * motor.stator.carter_factor() * motor.rotor.carter_factor();
+        motor.stator.set_effective_air_gap(effective_air_gap)?;
+        motor.rotor.set_effective_air_gap(effective_air_gap)?;
 
         return Ok(motor);
     }
 
-    /// Is true if the motor has an inner rotor and an outer stator
-    pub fn has_outer_stator(&self) -> bool {
-        return self.stator().is_outer_part();
+    #[cfg(feature = "caching")]
+    pub fn set_caching(&mut self, enable: bool) {
+        if enable {
+            self.map_cache = Some(MachineMapCache::new());
+        } else {
+            self.map_cache = None;
+        }
+        self.stator.set_caching(enable);
+        self.rotor.set_caching(enable);
+    }
+
+    pub fn set_name(&mut self, name: String) {
+        self.name = name;
     }
 
     /// Calculate the mean air gap radius from the magnetic air gap.
@@ -112,125 +137,118 @@ impl RotMachine {
         return 0.5 * (self.stator().air_gap_radius() + self.rotor().air_gap_radius());
     }
 
-    /**
-    Return an approximation for the steady state torque in Nm which can be expected for a well designed electrical machine defined by `self`.
-    This is no simulation value, but rather an empirical value as described in [MVP08], section 9.1. It can therefore be used to get a quick
-    estimation of the machine capabilities for preliminary designs without creating and solving a machine model from the motor.
-
-    # Arguments
-    * `electric_loading`: Electric loading of the stator winding in A/m. If no value is given, a default value of 30.000 A/m is assumed,
-    which is the lower value for indirect air cooling from [MVP08], table 9.1.4. This should be seen as a rather conservative assumption.
-    * `air_gap_induction_amp`: Air gap induction amplitude in T. If no value is given, a default value of 1.0 T is assumed
-     */
-    pub fn steady_state_torque_approximation(
-        &self,
-        electric_loading: Option<ElectricCurrentLoading>,
-        air_gap_induction_amp: Option<MagneticFluxDensity>,
-    ) -> Torque {
-        return self
-            .stator()
-            .steady_state_torque_approximation(electric_loading, air_gap_induction_amp);
-    }
-
-    fn angular_velocity(
+    pub fn angular_velocity(
         &self,
         stator_frequency: Frequency,
         rotor_frequency: Frequency,
     ) -> AngularVelocity {
-        let mechanical_frequency = em_basic_equations::mechanical_frequency(
-            stator_frequency,
-            rotor_frequency,
-            self.pole_pairs(),
-        );
+        let mechanical_frequency =
+            (stator_frequency - rotor_frequency) / f64::from(self.pole_pairs().get());
         return (std::f64::consts::TAU * mechanical_frequency).into();
+    }
+
+    pub fn inertia(&self) -> VarQuantity<MomentOfInertia> {
+        self.rotor().inertia()
     }
 }
 
 impl MachineExt for RotMachine {
-    type AssemblyRef<'a>
-        = &'a ComponentRot
-    where
-        Self: 'a;
-    type ComponentMut<'a>
-        = &'a mut ComponentRot
-    where
-        Self: 'a;
+    type Assembly<'a> = &'a RotAssembly;
 
-    fn stator(&self) -> Self::AssemblyRef<'_> {
-        return &self.stator;
+    fn name(&self) -> &str {
+        return &self.name;
     }
 
-    fn stator_mut(&mut self) -> Self::ComponentMut<'_> {
-        return &mut self.stator;
+    fn stator(&self) -> Self::Assembly<'_> {
+        &self.stator
     }
 
-    fn rotor(&self) -> Self::AssemblyRef<'_> {
-        return &self.rotor;
-    }
-
-    fn rotor_mut(&mut self) -> Self::ComponentMut<'_> {
-        return &mut self.rotor;
+    fn rotor(&self) -> Self::Assembly<'_> {
+        &self.rotor
     }
 
     /// Calculate the geometrical air gap (the actual "free" space between the
     /// two components)
-    fn geometrical_air_gap(&self) -> Length {
-        if self.has_outer_stator() {
-            return self.stator().air_gap_radius() - self.rotor().air_gap_radius();
-        } else {
-            return self.rotor().air_gap_radius() - self.stator().air_gap_radius();
-        }
+    fn geometric_air_gap(&self) -> Length {
+        self.const_cache.geometric_air_gap
     }
 
     /// Calculate the magnetic air gap radius, i.e. the distance between the
     /// stator and the rotor core.
     fn core_air_gap(&self) -> Length {
-        return (self.stator().core_rot().air_gap_radius()
-            - self.rotor().core_rot().air_gap_radius())
-        .abs();
+        self.stator().core_air_gap()
     }
 
     /// Calculate the magnetically effective air gap (with consideration of the
     /// Carter factor).
     fn effective_air_gap(&self) -> Length {
-        return self.core_air_gap() * self.carter_factor();
-    }
-
-    fn name(&self) -> &str {
-        return &self.name;
+        self.stator().effective_air_gap()
     }
 
     fn lin_or_rot_velocity(
         &self,
         stator_frequency: Frequency,
         rotor_frequency: Frequency,
-    ) -> LinearOrAngularVelocity {
+    ) -> super::LinearOrAngularVelocity {
         return self
             .angular_velocity(stator_frequency, rotor_frequency)
             .into();
     }
 
-    fn lin_or_rot(&self) -> LinOrRot {
-        return LinOrRot::Rot;
+    fn skew_factor(&self, spatial_order: SpatialOrder) -> f64 {
+        let calculate = || {
+            let num_segments_stator = match self.stator().core().as_core_ref() {
+                CoreRef::Lin(c) => c.num_segments(),
+                CoreRef::Rot(c) => c.num_segments(),
+            };
+            let num_segments_rotor = match self.rotor().core().as_core_ref() {
+                CoreRef::Lin(c) => c.num_segments(),
+                CoreRef::Rot(c) => c.num_segments(),
+            };
+            skew_factor(
+                self.skew_angle(),
+                num_segments_stator + num_segments_rotor,
+                self.pole_pairs(),
+                spatial_order,
+            )
+        };
+
+        #[cfg(feature = "caching")]
+        {
+            let key = spatial_order;
+            crate::cached(
+                key,
+                self.map_cache.as_ref(),
+                |cache, key| cache.skew_factor.get(key),
+                |cache, key, value| cache.skew_factor.insert(key, value),
+                calculate,
+            )
+        }
+        #[cfg(not(feature = "caching"))]
+        {
+            calculate()
+        }
     }
 }
 
+impl crate::private::Sealed for RotMachine {}
+
 #[cfg(feature = "serde")]
-mod serde_impl {
-    use super::*;
-
-    #[cfg_attr(feature = "serde", derive(Deserialize))]
-    pub(super) struct RotMachineSerde {
-        name: String,
-        stator: ComponentRot,
-        rotor: ComponentRot,
-    }
-
-    impl TryFrom<RotMachineSerde> for RotMachine {
-        type Error = stem_primitives::Error;
-
-        fn try_from(value: RotMachineSerde) -> Result<Self, Self::Error> {
-            return Self::new(value.name, value.stator, value.rotor);
+impl<'de> Deserialize<'de> for RotMachine {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        #[derive(Deserialize)]
+        #[serde(rename = "RotMachine")]
+        struct RotMachineSerde {
+            name: String,
+            stator: RotAssembly,
+            rotor: RotAssembly,
         }
+
+        let m = RotMachineSerde::deserialize(deserializer)?;
+
+        Self::new(m.name, m.stator, m.rotor).map_err(serde::de::Error::custom)
     }
 }

@@ -147,7 +147,11 @@ impl<'a> Sleeve<'a> {
                     .expect("dimensions are nonzero (checked at construction time)");
             }
             CoreRef::Rot(core) => {
-                let ag_radius = core.air_gap_radius();
+                let ag_radius = super::air_gap_radius(
+                    core,
+                    self.surface_magnet_assembly,
+                    Some(&self.sleeve_def),
+                );
                 let (inner_radius, outer_radius) = if core.is_outer() {
                     (ag_radius, ag_radius + self.thickness())
                 } else {

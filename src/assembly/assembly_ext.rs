@@ -4,7 +4,16 @@ use compare_variables::Comparison;
 use stem_core::planar_geo::prelude::*;
 use stem_winding::prelude::*;
 
-use crate::assembly::{LinAssembly, RotAssembly, Sleeve};
+use crate::assembly::{AssemblyComponents, LinAssembly, RotAssembly, Sleeve};
+
+#[cfg(feature = "cairo")]
+use super::AssemblyDrawables;
+
+#[cfg(feature = "serde")]
+use serde::Serialize;
+
+#[cfg(feature = "serde")]
+use deserialize_untagged_verbose_error::DeserializeUntaggedVerboseError;
 
 pub type ElectricCurrentLoading = uom::si::Quantity<
     uom::si::ISQ<
@@ -20,8 +29,16 @@ pub type ElectricCurrentLoading = uom::si::Quantity<
     f64,
 >;
 
+/// Reexports functions from [`Winding`] and [`CoreExt`] where both core and
+/// winding are needed or which are expensive to calculate and are therefore
+/// cached. All other functions can be found by accessing the
+/// [`core`](AssemblyExt:core) or [`winding`](AssemblyExt:winding)directly.
 pub trait AssemblyExt: crate::private::Sealed {
-    fn core<'core>(&'core self) -> CoreRef<'core>;
+    type Core<'a>: CoreExt
+    where
+        Self: 'a;
+
+    fn core(&self) -> Self::Core<'_>;
 
     fn winding(&self) -> Option<&dyn Winding>;
 
@@ -94,7 +111,17 @@ pub trait AssemblyExt: crate::private::Sealed {
         spatial_order: SpatialOrder,
     ) -> VarQuantity<Inductance>;
 
+    fn coil_properties_iter<'a>(&'a self) -> Option<CoilPropertyIterator<'a>>;
+
+    fn coil_properties_at<'a>(&'a self, zone: Zone) -> Option<CoilProperties<'a>>;
+
+    fn is_stator(&self) -> bool;
+
     // =========================================================================
+
+    fn lin_or_rot(&self) -> stem_core::LinOrRot {
+        self.core().lin_or_rot()
+    }
 
     fn sleeve_mass(&self) -> VarQuantity<Mass> {
         self.sleeve().map(|s| s.mass()).unwrap_or_default()
@@ -122,7 +149,7 @@ pub trait AssemblyExt: crate::private::Sealed {
     fn wire_volume(&self) -> Volume {
         self.winding()
             .map(|w| {
-                w.coil_properties_iter(self.core())
+                w.coil_properties_iter(self.core().as_core_ref())
                     .map(|cp| cp.volume())
                     .sum()
             })
@@ -138,12 +165,12 @@ pub trait AssemblyExt: crate::private::Sealed {
     }
 
     #[cfg(feature = "cairo")]
-    fn zone_drawables<'a>(
+    fn winding_zone_drawables<'a>(
         &'a self,
         zone_config: &'a ZoneDrawablesConfig,
     ) -> Option<stem_winding::draw::WindingZoneDrawables<'a>> {
         self.winding()
-            .map(|wdg| wdg.zone_drawables(self.core(), zone_config))
+            .map(|wdg| wdg.zone_drawables(self.core().as_core_ref(), zone_config))
     }
 
     fn sleeve_shape(&self) -> Option<Shape> {
@@ -155,52 +182,52 @@ pub trait AssemblyExt: crate::private::Sealed {
         return self.sleeve().map(|sleeve| sleeve.drawable());
     }
 
-    // fn shapes(&self) -> Vec<Shape> {
-    //     let (core_shape, (mut zone_shapes, mut magnet_shapes)) = rayon::join(
-    //         || self.core_shape(),
-    //         || {
-    //             rayon::join(
-    //                 || self.zone_shapes(zone_config),
-    //                 || self.magnet_shapes(split_magnets),
-    //             )
-    //         },
-    //     );
+    fn components(&self) -> AssemblyComponents {
+        let core_air_gap = self.core_air_gap();
+        let linear_core_air_gap = if !self.is_stator()
+            && self.lin_or_rot() == stem_core::LinOrRot::Lin
+            && core_air_gap.is_finite()
+        {
+            Some(core_air_gap)
+        } else {
+            None
+        };
 
-    //     let mut shapes = vec![self.core_shape()];
-    //     shapes.append(&mut zone_shapes);
-    //     shapes.append(&mut magnet_shapes);
-    //     if let Some(sleeve_shape) = self.sleeve_shape() {
-    //         shapes.push(sleeve_shape);
-    //     }
+        AssemblyComponents {
+            core: Some(self.core().shape().clone()),
+            sleeve: self.sleeve_shape(),
+            surface_magnets: self.surface_magnets(false),
+            interior_magnets: self.interior_magnets(false),
+            winding_zones: self.winding_zones(),
+            linear_core_air_gap,
+        }
+    }
 
-    //     return shapes;
-    // }
+    #[cfg(feature = "cairo")]
+    fn drawables<'a>(
+        &'a self,
+        zone_config: &'a ZoneDrawablesConfig,
+        split: bool,
+    ) -> AssemblyDrawables<'a> {
+        let core_air_gap = self.core_air_gap();
+        let linear_core_air_gap = if !self.is_stator()
+            && self.lin_or_rot() == stem_core::LinOrRot::Lin
+            && core_air_gap.is_finite()
+        {
+            Some(core_air_gap)
+        } else {
+            None
+        };
 
-    // #[cfg(feature = "cairo")]
-    // fn drawables(
-    //     &self,
-    //     zone_config: &ZoneDrawablesConfig,
-    //     split_magnets: bool,
-    // ) -> Vec<DrawableShape> {
-    //     let (core_drawable, (mut zone_drawables, mut magnet_drawables)) =
-    // rayon::join(         || self.core_drawable(),
-    //         || {
-    //             rayon::join(
-    //                 || self.zone_drawables(zone_config),
-    //                 || self.magnet_drawables(split_magnets),
-    //             )
-    //         },
-    //     );
-
-    //     let mut drawables = vec![core_drawable];
-    //     drawables.append(&mut zone_drawables);
-    //     drawables.append(&mut magnet_drawables);
-    //     if let Some(sleeve_drawable) = self.sleeve_drawable() {
-    //         drawables.push(sleeve_drawable);
-    //     }
-
-    //     return drawables;
-    // }
+        AssemblyDrawables {
+            core: Some(self.core().drawable().into()),
+            sleeve: self.sleeve_drawable(),
+            surface_magnets: self.surface_magnets(split),
+            interior_magnets: self.interior_magnets(split),
+            winding_zones: self.winding_zone_drawables(zone_config),
+            linear_core_air_gap,
+        }
+    }
 
     fn slot_fill_factor_conductor_at(&self, slot: u16) -> Option<f64> {
         slot_fill_factor_at(self, slot, Wire::slot_fill_factor_conductor)
@@ -213,22 +240,12 @@ pub trait AssemblyExt: crate::private::Sealed {
     fn end_winding_half_turn_length(&self, zone: Zone) -> Length {
         return self
             .winding()
-            .map(|w| w.end_winding_half_turn_length(self.core(), zone))
+            .map(|w| w.end_winding_half_turn_length(self.core().as_core_ref(), zone))
             .unwrap_or_default();
     }
 
     fn carter_factor(&self) -> f64 {
         return self.core().carter_factor(self.core_air_gap());
-    }
-
-    fn coil_properties_iter<'a>(&'a self) -> Option<CoilPropertyIterator<'a>> {
-        self.winding().map(|w| w.coil_properties_iter(self.core()))
-    }
-
-    fn coil_properties_at<'a>(&'a self, zone: Zone) -> Option<CoilProperties<'a>> {
-        self.winding()
-            .map(|w| w.coil_properties_at(self.core(), zone))
-            .flatten()
     }
 
     fn air_gap_inductance(
@@ -261,18 +278,75 @@ pub trait AssemblyExt: crate::private::Sealed {
     }
 }
 
-pub enum AssemblyRef<'a> {
-    Rot(&'a RotAssembly),
-    Lin(&'a LinAssembly),
+#[derive(Clone)]
+#[cfg_attr(feature = "serde", derive(Serialize, DeserializeUntaggedVerboseError))]
+pub enum Assembly {
+    Rot(RotAssembly),
+    Lin(LinAssembly),
 }
 
-impl<'a> crate::private::Sealed for AssemblyRef<'a> {}
-
-impl<'a> AssemblyExt for AssemblyRef<'a> {
-    fn core<'core>(&'core self) -> CoreRef<'core> {
+impl Assembly {
+    pub fn set_is_stator(&mut self, is_stator: bool) {
         match self {
-            Self::Rot(rot_assembly) => rot_assembly.core(),
-            Self::Lin(lin_assembly) => lin_assembly.core(),
+            Self::Rot(rot_assembly) => rot_assembly.set_is_stator(is_stator),
+            Self::Lin(lin_assembly) => lin_assembly.set_is_stator(is_stator),
+        }
+    }
+
+    #[cfg(feature = "caching")]
+    pub fn set_caching(&mut self, enable: bool) {
+        match self {
+            Self::Rot(rot_assembly) => rot_assembly.set_caching(enable),
+            Self::Lin(lin_assembly) => lin_assembly.set_caching(enable),
+        }
+    }
+
+    pub fn set_core_air_gap(&mut self, core_air_gap: Length) -> Result<(), Comparison<Length>> {
+        match self {
+            Self::Rot(rot_assembly) => rot_assembly.set_core_air_gap(core_air_gap),
+            Self::Lin(lin_assembly) => lin_assembly.set_core_air_gap(core_air_gap),
+        }
+    }
+
+    pub fn set_effective_air_gap(
+        &mut self,
+        effective_air_gap: Length,
+    ) -> Result<(), Comparison<Length>> {
+        match self {
+            Self::Rot(rot_assembly) => rot_assembly.set_effective_air_gap(effective_air_gap),
+            Self::Lin(lin_assembly) => lin_assembly.set_effective_air_gap(effective_air_gap),
+        }
+    }
+}
+
+impl From<RotAssembly> for Assembly {
+    fn from(value: RotAssembly) -> Self {
+        Self::Rot(value)
+    }
+}
+
+impl From<LinAssembly> for Assembly {
+    fn from(value: LinAssembly) -> Self {
+        Self::Lin(value)
+    }
+}
+
+impl crate::private::Sealed for Assembly {}
+
+impl AssemblyExt for Assembly {
+    type Core<'a> = CoreRef<'a>;
+
+    fn is_stator(&self) -> bool {
+        match self {
+            Self::Rot(rot_assembly) => rot_assembly.is_stator(),
+            Self::Lin(lin_assembly) => lin_assembly.is_stator(),
+        }
+    }
+
+    fn core(&self) -> Self::Core<'_> {
+        match self {
+            Self::Rot(rot_assembly) => rot_assembly.core().as_core_ref(),
+            Self::Lin(lin_assembly) => lin_assembly.core().as_core_ref(),
         }
     }
 
@@ -381,6 +455,20 @@ impl<'a> AssemblyExt for AssemblyRef<'a> {
         }
     }
 
+    fn coil_properties_iter<'b>(&'b self) -> Option<CoilPropertyIterator<'b>> {
+        match self {
+            Self::Rot(rot_assembly) => rot_assembly.coil_properties_iter(),
+            Self::Lin(lin_assembly) => lin_assembly.coil_properties_iter(),
+        }
+    }
+
+    fn coil_properties_at<'b>(&'b self, zone: Zone) -> Option<CoilProperties<'b>> {
+        match self {
+            Self::Rot(rot_assembly) => rot_assembly.coil_properties_at(zone),
+            Self::Lin(lin_assembly) => lin_assembly.coil_properties_at(zone),
+        }
+    }
+
     fn flux_linkage_per_air_gap_flux_density(
         &self,
         phase: NonZeroU16,
@@ -477,6 +565,268 @@ impl<'a> AssemblyExt for AssemblyRef<'a> {
         match self {
             Self::Rot(rot_assembly) => rot_assembly.slot_leakage_inductance(phase, spatial_order),
             Self::Lin(lin_assembly) => lin_assembly.slot_leakage_inductance(phase, spatial_order),
+        }
+    }
+}
+
+pub enum AssemblyRef<'a> {
+    Rot(&'a RotAssembly),
+    Lin(&'a LinAssembly),
+}
+
+impl<'a> From<&'a RotAssembly> for AssemblyRef<'a> {
+    fn from(value: &'a RotAssembly) -> Self {
+        Self::Rot(value)
+    }
+}
+
+impl<'a> From<&'a LinAssembly> for AssemblyRef<'a> {
+    fn from(value: &'a LinAssembly) -> Self {
+        Self::Lin(value)
+    }
+}
+
+impl<'a> crate::private::Sealed for AssemblyRef<'a> {}
+
+impl<'a> AssemblyExt for AssemblyRef<'a> {
+    type Core<'b>
+        = CoreRef<'b>
+    where
+        Self: 'b;
+
+    fn is_stator(&self) -> bool {
+        match self {
+            Self::Rot(rot_assembly) => (*rot_assembly).is_stator(),
+            Self::Lin(lin_assembly) => (*lin_assembly).is_stator(),
+        }
+    }
+
+    fn core(&self) -> Self::Core<'_> {
+        match self {
+            Self::Rot(rot_assembly) => (*rot_assembly).core().as_core_ref(),
+            Self::Lin(lin_assembly) => (*lin_assembly).core().as_core_ref(),
+        }
+    }
+
+    fn winding(&self) -> Option<&dyn Winding> {
+        match self {
+            Self::Rot(rot_assembly) => (*rot_assembly).winding(),
+            Self::Lin(lin_assembly) => (*lin_assembly).winding(),
+        }
+    }
+
+    fn surface_magnet_assembly(&self) -> Option<&MagnetAssembly> {
+        match self {
+            Self::Rot(rot_assembly) => (*rot_assembly).surface_magnet_assembly(),
+            Self::Lin(lin_assembly) => (*lin_assembly).surface_magnet_assembly(),
+        }
+    }
+
+    fn sleeve<'b>(&'b self) -> Option<Sleeve<'b>> {
+        match self {
+            Self::Rot(rot_assembly) => (*rot_assembly).sleeve(),
+            Self::Lin(lin_assembly) => (*lin_assembly).sleeve(),
+        }
+    }
+
+    fn effective_air_gap(&self) -> Length {
+        match self {
+            Self::Rot(rot_assembly) => (*rot_assembly).effective_air_gap(),
+            Self::Lin(lin_assembly) => (*lin_assembly).effective_air_gap(),
+        }
+    }
+
+    fn core_air_gap(&self) -> Length {
+        match self {
+            Self::Rot(rot_assembly) => (*rot_assembly).core_air_gap(),
+            Self::Lin(lin_assembly) => (*lin_assembly).core_air_gap(),
+        }
+    }
+
+    fn pole_coverage(&self) -> f64 {
+        match self {
+            Self::Rot(rot_assembly) => (*rot_assembly).pole_coverage(),
+            Self::Lin(lin_assembly) => (*lin_assembly).pole_coverage(),
+        }
+    }
+
+    fn core_mass(&self) -> &VarQuantity<Mass> {
+        match self {
+            Self::Rot(rot_assembly) => (*rot_assembly).core_mass(),
+            Self::Lin(lin_assembly) => (*lin_assembly).core_mass(),
+        }
+    }
+
+    fn wire_mass(&self) -> &VarQuantity<Mass> {
+        match self {
+            Self::Rot(rot_assembly) => (*rot_assembly).wire_mass(),
+            Self::Lin(lin_assembly) => (*lin_assembly).wire_mass(),
+        }
+    }
+
+    fn surface_magnets_mass(&self) -> &VarQuantity<Mass> {
+        match self {
+            Self::Rot(rot_assembly) => (*rot_assembly).surface_magnets_mass(),
+            Self::Lin(lin_assembly) => (*lin_assembly).surface_magnets_mass(),
+        }
+    }
+
+    fn interior_magnets_mass(&self) -> &VarQuantity<Mass> {
+        match self {
+            Self::Rot(rot_assembly) => (*rot_assembly).interior_magnets_mass(),
+            Self::Lin(lin_assembly) => (*lin_assembly).interior_magnets_mass(),
+        }
+    }
+
+    fn is_symmetric(&self) -> bool {
+        match self {
+            Self::Rot(rot_assembly) => (*rot_assembly).is_symmetric(),
+            Self::Lin(lin_assembly) => (*lin_assembly).is_symmetric(),
+        }
+    }
+
+    fn pole_pairs(&self) -> NonZeroU16 {
+        match self {
+            Self::Rot(rot_assembly) => (*rot_assembly).pole_pairs(),
+            Self::Lin(lin_assembly) => (*lin_assembly).pole_pairs(),
+        }
+    }
+
+    fn slots(&self) -> u16 {
+        match self {
+            Self::Rot(rot_assembly) => (*rot_assembly).slots(),
+            Self::Lin(lin_assembly) => (*lin_assembly).slots(),
+        }
+    }
+
+    fn phases(&self) -> u16 {
+        match self {
+            Self::Rot(rot_assembly) => (*rot_assembly).phases(),
+            Self::Lin(lin_assembly) => (*lin_assembly).phases(),
+        }
+    }
+
+    fn num_surface_magnets(&self) -> usize {
+        match self {
+            Self::Rot(rot_assembly) => (*rot_assembly).num_surface_magnets(),
+            Self::Lin(lin_assembly) => (*lin_assembly).num_surface_magnets(),
+        }
+    }
+
+    fn coil_properties_iter<'b>(&'b self) -> Option<CoilPropertyIterator<'b>> {
+        match self {
+            Self::Rot(rot_assembly) => (*rot_assembly).coil_properties_iter(),
+            Self::Lin(lin_assembly) => (*lin_assembly).coil_properties_iter(),
+        }
+    }
+
+    fn coil_properties_at<'b>(&'b self, zone: Zone) -> Option<CoilProperties<'b>> {
+        match self {
+            Self::Rot(rot_assembly) => (*rot_assembly).coil_properties_at(zone),
+            Self::Lin(lin_assembly) => (*lin_assembly).coil_properties_at(zone),
+        }
+    }
+
+    fn flux_linkage_per_air_gap_flux_density(
+        &self,
+        phase: NonZeroU16,
+        spatial_order: SpatialOrder,
+    ) -> Area {
+        match self {
+            Self::Rot(rot_assembly) => {
+                (*rot_assembly).flux_linkage_per_air_gap_flux_density(phase, spatial_order)
+            }
+            Self::Lin(lin_assembly) => {
+                (*lin_assembly).flux_linkage_per_air_gap_flux_density(phase, spatial_order)
+            }
+        }
+    }
+
+    fn current_to_electric_loading_conversion_factor(&self, phase: NonZeroU16) -> ReciprocalLength {
+        match self {
+            Self::Rot(rot_assembly) => {
+                (*rot_assembly).current_to_electric_loading_conversion_factor(phase)
+            }
+            Self::Lin(lin_assembly) => {
+                (*lin_assembly).current_to_electric_loading_conversion_factor(phase)
+            }
+        }
+    }
+
+    fn slot_opening_factor(&self, spatial_order: SpatialOrder) -> f64 {
+        match self {
+            Self::Rot(rot_assembly) => (*rot_assembly).slot_opening_factor(spatial_order),
+            Self::Lin(lin_assembly) => (*lin_assembly).slot_opening_factor(spatial_order),
+        }
+    }
+
+    fn winding_factor(&self, phase: NonZeroU16, spatial_order: SpatialOrder) -> f64 {
+        match self {
+            Self::Rot(rot_assembly) => (*rot_assembly).winding_factor(phase, spatial_order),
+            Self::Lin(lin_assembly) => (*lin_assembly).winding_factor(phase, spatial_order),
+        }
+    }
+
+    fn resistance(&self, phase: NonZeroU16) -> VarQuantity<ElectricalResistance> {
+        match self {
+            Self::Rot(rot_assembly) => (*rot_assembly).resistance(phase),
+            Self::Lin(lin_assembly) => (*lin_assembly).resistance(phase),
+        }
+    }
+
+    fn main_inductance(
+        &self,
+        phase: NonZeroU16,
+        spatial_order: SpatialOrder,
+    ) -> VarQuantity<Inductance> {
+        match self {
+            Self::Rot(rot_assembly) => (*rot_assembly).main_inductance(phase, spatial_order),
+            Self::Lin(lin_assembly) => (*lin_assembly).main_inductance(phase, spatial_order),
+        }
+    }
+
+    fn air_gap_leakage_inductance(
+        &self,
+        phase: NonZeroU16,
+        spatial_order: SpatialOrder,
+    ) -> VarQuantity<Inductance> {
+        match self {
+            Self::Rot(rot_assembly) => {
+                (*rot_assembly).air_gap_leakage_inductance(phase, spatial_order)
+            }
+            Self::Lin(lin_assembly) => {
+                (*lin_assembly).air_gap_leakage_inductance(phase, spatial_order)
+            }
+        }
+    }
+
+    fn end_winding_leakage_inductance(
+        &self,
+        phase: NonZeroU16,
+        spatial_order: SpatialOrder,
+    ) -> VarQuantity<Inductance> {
+        match self {
+            Self::Rot(rot_assembly) => {
+                (*rot_assembly).end_winding_leakage_inductance(phase, spatial_order)
+            }
+            Self::Lin(lin_assembly) => {
+                (*lin_assembly).end_winding_leakage_inductance(phase, spatial_order)
+            }
+        }
+    }
+
+    fn slot_leakage_inductance(
+        &self,
+        phase: NonZeroU16,
+        spatial_order: SpatialOrder,
+    ) -> VarQuantity<Inductance> {
+        match self {
+            Self::Rot(rot_assembly) => {
+                (*rot_assembly).slot_leakage_inductance(phase, spatial_order)
+            }
+            Self::Lin(lin_assembly) => {
+                (*lin_assembly).slot_leakage_inductance(phase, spatial_order)
+            }
         }
     }
 }
@@ -486,11 +836,30 @@ pub enum AssemblyRefMut<'a> {
     Lin(&'a mut LinAssembly),
 }
 
+impl<'a> From<&'a mut RotAssembly> for AssemblyRefMut<'a> {
+    fn from(value: &'a mut RotAssembly) -> Self {
+        Self::Rot(value)
+    }
+}
+
+impl<'a> From<&'a mut LinAssembly> for AssemblyRefMut<'a> {
+    fn from(value: &'a mut LinAssembly) -> Self {
+        Self::Lin(value)
+    }
+}
+
 impl<'a> AssemblyRefMut<'a> {
+    pub fn set_is_stator(&mut self, is_stator: bool) {
+        match self {
+            Self::Rot(rot_assembly) => (*rot_assembly).set_is_stator(is_stator),
+            Self::Lin(lin_assembly) => (*lin_assembly).set_is_stator(is_stator),
+        }
+    }
+
     pub fn set_core_air_gap(&mut self, core_air_gap: Length) -> Result<(), Comparison<Length>> {
         match self {
-            AssemblyRefMut::Rot(rot_assembly) => rot_assembly.set_core_air_gap(core_air_gap),
-            AssemblyRefMut::Lin(lin_assembly) => lin_assembly.set_core_air_gap(core_air_gap),
+            Self::Rot(rot_assembly) => (*rot_assembly).set_core_air_gap(core_air_gap),
+            Self::Lin(lin_assembly) => (*lin_assembly).set_core_air_gap(core_air_gap),
         }
     }
 
@@ -499,20 +868,16 @@ impl<'a> AssemblyRefMut<'a> {
         effective_air_gap: Length,
     ) -> Result<(), Comparison<Length>> {
         match self {
-            AssemblyRefMut::Rot(rot_assembly) => {
-                rot_assembly.set_effective_air_gap(effective_air_gap)
-            }
-            AssemblyRefMut::Lin(lin_assembly) => {
-                lin_assembly.set_effective_air_gap(effective_air_gap)
-            }
+            Self::Rot(rot_assembly) => (*rot_assembly).set_effective_air_gap(effective_air_gap),
+            Self::Lin(lin_assembly) => (*lin_assembly).set_effective_air_gap(effective_air_gap),
         }
     }
 
     #[cfg(feature = "caching")]
     pub fn set_caching(&mut self, enable: bool) {
         match self {
-            AssemblyRefMut::Rot(rot_assembly) => rot_assembly.set_caching(enable),
-            AssemblyRefMut::Lin(lin_assembly) => lin_assembly.set_caching(enable),
+            AssemblyRefMut::Rot(rot_assembly) => (*rot_assembly).set_caching(enable),
+            AssemblyRefMut::Lin(lin_assembly) => (*lin_assembly).set_caching(enable),
         }
     }
 }
@@ -520,115 +885,141 @@ impl<'a> AssemblyRefMut<'a> {
 impl<'a> crate::private::Sealed for AssemblyRefMut<'a> {}
 
 impl<'a> AssemblyExt for AssemblyRefMut<'a> {
-    fn core<'core>(&'core self) -> CoreRef<'core> {
+    type Core<'b>
+        = CoreRef<'b>
+    where
+        Self: 'b;
+
+    fn is_stator(&self) -> bool {
         match self {
-            Self::Rot(rot_assembly) => rot_assembly.core(),
-            Self::Lin(lin_assembly) => lin_assembly.core(),
+            Self::Rot(rot_assembly) => (*rot_assembly).is_stator(),
+            Self::Lin(lin_assembly) => (*lin_assembly).is_stator(),
+        }
+    }
+
+    fn core(&self) -> Self::Core<'_> {
+        match self {
+            Self::Rot(rot_assembly) => (*rot_assembly).core().as_core_ref(),
+            Self::Lin(lin_assembly) => (*lin_assembly).core().as_core_ref(),
         }
     }
 
     fn winding(&self) -> Option<&dyn Winding> {
         match self {
-            Self::Rot(rot_assembly) => rot_assembly.winding(),
-            Self::Lin(lin_assembly) => lin_assembly.winding(),
+            Self::Rot(rot_assembly) => (*rot_assembly).winding(),
+            Self::Lin(lin_assembly) => (*lin_assembly).winding(),
         }
     }
 
     fn surface_magnet_assembly(&self) -> Option<&MagnetAssembly> {
         match self {
-            Self::Rot(rot_assembly) => rot_assembly.surface_magnet_assembly(),
-            Self::Lin(lin_assembly) => lin_assembly.surface_magnet_assembly(),
+            Self::Rot(rot_assembly) => (*rot_assembly).surface_magnet_assembly(),
+            Self::Lin(lin_assembly) => (*lin_assembly).surface_magnet_assembly(),
         }
     }
 
     fn sleeve<'b>(&'b self) -> Option<Sleeve<'b>> {
         match self {
-            Self::Rot(rot_assembly) => rot_assembly.sleeve(),
-            Self::Lin(lin_assembly) => lin_assembly.sleeve(),
+            Self::Rot(rot_assembly) => (*rot_assembly).sleeve(),
+            Self::Lin(lin_assembly) => (*lin_assembly).sleeve(),
         }
     }
 
     fn effective_air_gap(&self) -> Length {
         match self {
-            Self::Rot(rot_assembly) => rot_assembly.effective_air_gap(),
-            Self::Lin(lin_assembly) => lin_assembly.effective_air_gap(),
+            Self::Rot(rot_assembly) => (*rot_assembly).effective_air_gap(),
+            Self::Lin(lin_assembly) => (*lin_assembly).effective_air_gap(),
         }
     }
 
     fn core_air_gap(&self) -> Length {
         match self {
-            Self::Rot(rot_assembly) => rot_assembly.core_air_gap(),
-            Self::Lin(lin_assembly) => lin_assembly.core_air_gap(),
+            Self::Rot(rot_assembly) => (*rot_assembly).core_air_gap(),
+            Self::Lin(lin_assembly) => (*lin_assembly).core_air_gap(),
         }
     }
 
     fn pole_coverage(&self) -> f64 {
         match self {
-            Self::Rot(rot_assembly) => rot_assembly.pole_coverage(),
-            Self::Lin(lin_assembly) => lin_assembly.pole_coverage(),
+            Self::Rot(rot_assembly) => (*rot_assembly).pole_coverage(),
+            Self::Lin(lin_assembly) => (*lin_assembly).pole_coverage(),
         }
     }
 
     fn core_mass(&self) -> &VarQuantity<Mass> {
         match self {
-            Self::Rot(rot_assembly) => rot_assembly.core_mass(),
-            Self::Lin(lin_assembly) => lin_assembly.core_mass(),
+            Self::Rot(rot_assembly) => (*rot_assembly).core_mass(),
+            Self::Lin(lin_assembly) => (*lin_assembly).core_mass(),
         }
     }
 
     fn wire_mass(&self) -> &VarQuantity<Mass> {
         match self {
-            Self::Rot(rot_assembly) => rot_assembly.wire_mass(),
-            Self::Lin(lin_assembly) => lin_assembly.wire_mass(),
+            Self::Rot(rot_assembly) => (*rot_assembly).wire_mass(),
+            Self::Lin(lin_assembly) => (*lin_assembly).wire_mass(),
         }
     }
 
     fn surface_magnets_mass(&self) -> &VarQuantity<Mass> {
         match self {
-            Self::Rot(rot_assembly) => rot_assembly.surface_magnets_mass(),
-            Self::Lin(lin_assembly) => lin_assembly.surface_magnets_mass(),
+            Self::Rot(rot_assembly) => (*rot_assembly).surface_magnets_mass(),
+            Self::Lin(lin_assembly) => (*lin_assembly).surface_magnets_mass(),
         }
     }
 
     fn interior_magnets_mass(&self) -> &VarQuantity<Mass> {
         match self {
-            Self::Rot(rot_assembly) => rot_assembly.interior_magnets_mass(),
-            Self::Lin(lin_assembly) => lin_assembly.interior_magnets_mass(),
+            Self::Rot(rot_assembly) => (*rot_assembly).interior_magnets_mass(),
+            Self::Lin(lin_assembly) => (*lin_assembly).interior_magnets_mass(),
         }
     }
 
     fn is_symmetric(&self) -> bool {
         match self {
-            Self::Rot(rot_assembly) => rot_assembly.is_symmetric(),
-            Self::Lin(lin_assembly) => lin_assembly.is_symmetric(),
+            Self::Rot(rot_assembly) => (*rot_assembly).is_symmetric(),
+            Self::Lin(lin_assembly) => (*lin_assembly).is_symmetric(),
         }
     }
 
     fn pole_pairs(&self) -> NonZeroU16 {
         match self {
-            Self::Rot(rot_assembly) => rot_assembly.pole_pairs(),
-            Self::Lin(lin_assembly) => lin_assembly.pole_pairs(),
+            Self::Rot(rot_assembly) => (*rot_assembly).pole_pairs(),
+            Self::Lin(lin_assembly) => (*lin_assembly).pole_pairs(),
         }
     }
 
     fn slots(&self) -> u16 {
         match self {
-            Self::Rot(rot_assembly) => rot_assembly.slots(),
-            Self::Lin(lin_assembly) => lin_assembly.slots(),
+            Self::Rot(rot_assembly) => (*rot_assembly).slots(),
+            Self::Lin(lin_assembly) => (*lin_assembly).slots(),
         }
     }
 
     fn phases(&self) -> u16 {
         match self {
-            Self::Rot(rot_assembly) => rot_assembly.phases(),
-            Self::Lin(lin_assembly) => lin_assembly.phases(),
+            Self::Rot(rot_assembly) => (*rot_assembly).phases(),
+            Self::Lin(lin_assembly) => (*lin_assembly).phases(),
         }
     }
 
     fn num_surface_magnets(&self) -> usize {
         match self {
-            Self::Rot(rot_assembly) => rot_assembly.num_surface_magnets(),
-            Self::Lin(lin_assembly) => lin_assembly.num_surface_magnets(),
+            Self::Rot(rot_assembly) => (*rot_assembly).num_surface_magnets(),
+            Self::Lin(lin_assembly) => (*lin_assembly).num_surface_magnets(),
+        }
+    }
+
+    fn coil_properties_iter<'b>(&'b self) -> Option<CoilPropertyIterator<'b>> {
+        match self {
+            Self::Rot(rot_assembly) => (*rot_assembly).coil_properties_iter(),
+            Self::Lin(lin_assembly) => (*lin_assembly).coil_properties_iter(),
+        }
+    }
+
+    fn coil_properties_at<'b>(&'b self, zone: Zone) -> Option<CoilProperties<'b>> {
+        match self {
+            Self::Rot(rot_assembly) => (*rot_assembly).coil_properties_at(zone),
+            Self::Lin(lin_assembly) => (*lin_assembly).coil_properties_at(zone),
         }
     }
 
@@ -639,10 +1030,10 @@ impl<'a> AssemblyExt for AssemblyRefMut<'a> {
     ) -> Area {
         match self {
             Self::Rot(rot_assembly) => {
-                rot_assembly.flux_linkage_per_air_gap_flux_density(phase, spatial_order)
+                (*rot_assembly).flux_linkage_per_air_gap_flux_density(phase, spatial_order)
             }
             Self::Lin(lin_assembly) => {
-                lin_assembly.flux_linkage_per_air_gap_flux_density(phase, spatial_order)
+                (*lin_assembly).flux_linkage_per_air_gap_flux_density(phase, spatial_order)
             }
         }
     }
@@ -650,32 +1041,32 @@ impl<'a> AssemblyExt for AssemblyRefMut<'a> {
     fn current_to_electric_loading_conversion_factor(&self, phase: NonZeroU16) -> ReciprocalLength {
         match self {
             Self::Rot(rot_assembly) => {
-                rot_assembly.current_to_electric_loading_conversion_factor(phase)
+                (*rot_assembly).current_to_electric_loading_conversion_factor(phase)
             }
             Self::Lin(lin_assembly) => {
-                lin_assembly.current_to_electric_loading_conversion_factor(phase)
+                (*lin_assembly).current_to_electric_loading_conversion_factor(phase)
             }
         }
     }
 
     fn slot_opening_factor(&self, spatial_order: SpatialOrder) -> f64 {
         match self {
-            Self::Rot(rot_assembly) => rot_assembly.slot_opening_factor(spatial_order),
-            Self::Lin(lin_assembly) => lin_assembly.slot_opening_factor(spatial_order),
+            Self::Rot(rot_assembly) => (*rot_assembly).slot_opening_factor(spatial_order),
+            Self::Lin(lin_assembly) => (*lin_assembly).slot_opening_factor(spatial_order),
         }
     }
 
     fn winding_factor(&self, phase: NonZeroU16, spatial_order: SpatialOrder) -> f64 {
         match self {
-            Self::Rot(rot_assembly) => rot_assembly.winding_factor(phase, spatial_order),
-            Self::Lin(lin_assembly) => lin_assembly.winding_factor(phase, spatial_order),
+            Self::Rot(rot_assembly) => (*rot_assembly).winding_factor(phase, spatial_order),
+            Self::Lin(lin_assembly) => (*lin_assembly).winding_factor(phase, spatial_order),
         }
     }
 
     fn resistance(&self, phase: NonZeroU16) -> VarQuantity<ElectricalResistance> {
         match self {
-            Self::Rot(rot_assembly) => rot_assembly.resistance(phase),
-            Self::Lin(lin_assembly) => lin_assembly.resistance(phase),
+            Self::Rot(rot_assembly) => (*rot_assembly).resistance(phase),
+            Self::Lin(lin_assembly) => (*lin_assembly).resistance(phase),
         }
     }
 
@@ -685,8 +1076,8 @@ impl<'a> AssemblyExt for AssemblyRefMut<'a> {
         spatial_order: SpatialOrder,
     ) -> VarQuantity<Inductance> {
         match self {
-            Self::Rot(rot_assembly) => rot_assembly.main_inductance(phase, spatial_order),
-            Self::Lin(lin_assembly) => lin_assembly.main_inductance(phase, spatial_order),
+            Self::Rot(rot_assembly) => (*rot_assembly).main_inductance(phase, spatial_order),
+            Self::Lin(lin_assembly) => (*lin_assembly).main_inductance(phase, spatial_order),
         }
     }
 
@@ -697,10 +1088,10 @@ impl<'a> AssemblyExt for AssemblyRefMut<'a> {
     ) -> VarQuantity<Inductance> {
         match self {
             Self::Rot(rot_assembly) => {
-                rot_assembly.air_gap_leakage_inductance(phase, spatial_order)
+                (*rot_assembly).air_gap_leakage_inductance(phase, spatial_order)
             }
             Self::Lin(lin_assembly) => {
-                lin_assembly.air_gap_leakage_inductance(phase, spatial_order)
+                (*lin_assembly).air_gap_leakage_inductance(phase, spatial_order)
             }
         }
     }
@@ -712,10 +1103,10 @@ impl<'a> AssemblyExt for AssemblyRefMut<'a> {
     ) -> VarQuantity<Inductance> {
         match self {
             Self::Rot(rot_assembly) => {
-                rot_assembly.end_winding_leakage_inductance(phase, spatial_order)
+                (*rot_assembly).end_winding_leakage_inductance(phase, spatial_order)
             }
             Self::Lin(lin_assembly) => {
-                lin_assembly.end_winding_leakage_inductance(phase, spatial_order)
+                (*lin_assembly).end_winding_leakage_inductance(phase, spatial_order)
             }
         }
     }
@@ -726,8 +1117,12 @@ impl<'a> AssemblyExt for AssemblyRefMut<'a> {
         spatial_order: SpatialOrder,
     ) -> VarQuantity<Inductance> {
         match self {
-            Self::Rot(rot_assembly) => rot_assembly.slot_leakage_inductance(phase, spatial_order),
-            Self::Lin(lin_assembly) => lin_assembly.slot_leakage_inductance(phase, spatial_order),
+            Self::Rot(rot_assembly) => {
+                (*rot_assembly).slot_leakage_inductance(phase, spatial_order)
+            }
+            Self::Lin(lin_assembly) => {
+                (*lin_assembly).slot_leakage_inductance(phase, spatial_order)
+            }
         }
     }
 }
@@ -764,54 +1159,3 @@ fn slot_fill_factor_at<T: AssemblyExt + ?Sized>(
 
     return Some(sum_sff / f64::from(layers));
 }
-
-// /**
-// Calculate typical current values from empirical values for the current
-// density S. The values were taken from [MVP08], p. 580 (table 9.1.4)
-// The current density values are then transformed to current values by taking
-// the core and winding dimensions into account.
-// */
-// fn typical_currents(&self) -> Option<Vec<ElectricCurrent>> {
-//     let winding = match self.winding() {
-//         Some(wdg) => wdg,
-//         None => return None,
-//     };
-
-//     // Values from [MVP08], p. 580 (table 9.1.4)
-//     let current_densities = [
-//         ElectricCurrentDensity::new::<ampere_per_square_millimeter>(1.5),
-//         ElectricCurrentDensity::new::<ampere_per_square_millimeter>(3.0),
-//         ElectricCurrentDensity::new::<ampere_per_square_millimeter>(8.0),
-//     ];
-
-//     let parallel_paths = winding.parallel_paths();
-//     let turns_per_slot = winding.turns_in_slot(0);
-//     let area_electrical = self.zone_area() *
-// self.slot_fill_factor_conductor_at(0)?;
-
-//     // Convert current density to current
-//     let mut currents = Vec::with_capacity(current_densities.len());
-//     for current_density in current_densities.into_iter() {
-//         // SQRT_2 to go from effective to amplitude values
-//         let current = current_density * SQRT_2 * area_electrical *
-// parallel_paths as f64             / turns_per_slot as f64;
-//         currents.push(current);
-//     }
-//     return Some(currents);
-// }
-
-// /**
-// Calculate typical values for the electric loading. Those values are based on
-// the currents calculated with `self.typical_currents()` */
-// fn typical_electric_loading(&self) -> Option<Vec<ElectricCurrentLoading>> {
-//     let currents = match self.typical_currents() {
-//         Some(vals) => vals,
-//         None => return None,
-//     };
-
-//     let mut loadings = Vec::with_capacity(currents.len());
-//     for current in currents {
-//         loadings.push(current * self.convert_current_to_electric_loading());
-//     }
-//     return Some(loadings);
-// }

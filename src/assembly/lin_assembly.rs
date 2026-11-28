@@ -1,10 +1,10 @@
-use std::num::NonZeroU16;
+use std::{num::NonZeroU16, sync::Arc};
 
 use compare_variables::{Comparison, compare_variables};
 use stem_winding::prelude::*;
 
-use super::{AssemblyConstCache, AssemblyExt, Sleeve, SleeveDef};
-use crate::error::Error;
+use super::{AssemblyConstCache, Sleeve, SleeveDef, infinite_length};
+use crate::{error::Error, private};
 
 #[cfg(feature = "caching")]
 use super::AssemblyMapCache;
@@ -16,10 +16,11 @@ use serde::{Deserialize, Serialize};
 #[cfg_attr(feature = "serde", derive(Serialize))]
 pub struct LinAssembly {
     core: LinCore,
-    winding: Option<Box<dyn Winding>>,
+    winding: Option<Arc<dyn Winding>>,
     surface_magnet_assembly: Option<MagnetAssembly>,
     #[cfg_attr(feature = "serde", serde(default))]
     sleeve: Option<SleeveDef>,
+    is_stator: bool,
     #[cfg_attr(feature = "serde", serde(skip))]
     const_cache: AssemblyConstCache,
     #[cfg_attr(feature = "serde", serde(skip))]
@@ -30,7 +31,7 @@ pub struct LinAssembly {
 impl LinAssembly {
     pub fn new(
         core: LinCore,
-        winding: Option<Box<dyn Winding>>,
+        winding: Option<Arc<dyn Winding>>,
         surface_magnet_assembly: Option<MagnetAssembly>,
         sleeve: Option<SleeveDef>,
     ) -> Result<Self, Error> {
@@ -46,7 +47,7 @@ impl LinAssembly {
 
     pub fn with_tolerance(
         core: LinCore,
-        winding: Option<Box<dyn Winding>>,
+        winding: Option<Arc<dyn Winding>>,
         surface_magnet_assembly: Option<MagnetAssembly>,
         sleeve: Option<SleeveDef>,
         epsilon: f64,
@@ -84,7 +85,7 @@ impl LinAssembly {
 
         let const_cache = AssemblyConstCache::new(
             core.as_core_ref(),
-            winding.as_ref(),
+            winding.as_deref(),
             surface_magnet_assembly.as_ref(),
         );
 
@@ -94,13 +95,22 @@ impl LinAssembly {
             surface_magnet_assembly,
             sleeve,
             const_cache,
+            #[cfg(feature = "caching")]
             map_cache: None,
+            is_stator: true,
         });
     }
 
+    pub fn set_is_stator(&mut self, is_stator: bool) {
+        self.is_stator = is_stator;
+    }
+
+    #[cfg(feature = "caching")]
     pub fn set_caching(&mut self, enable: bool) {
         if enable {
-            self.map_cache = Some(AssemblyMapCache::new(self.phases().into()));
+            self.map_cache = Some(AssemblyMapCache::new(
+                super::AssemblyExt::phases(self).into(),
+            ));
         } else {
             self.map_cache = None;
         }
@@ -111,8 +121,11 @@ impl LinAssembly {
         compare_variables!(core_air_gap >= zero)?;
         self.const_cache.core_air_gap = core_air_gap;
 
-        // Setting a new air gap invalidates the cache
-        self.set_caching(false);
+        #[cfg(feature = "caching")]
+        {
+            // Setting a new air gap invalidates the cache
+            self.set_caching(false);
+        }
 
         Ok(())
     }
@@ -125,18 +138,27 @@ impl LinAssembly {
         compare_variables!(effective_air_gap >= zero)?;
         self.const_cache.effective_air_gap = effective_air_gap;
 
-        // Setting a new air gap invalidates the cache
-        self.set_caching(false);
+        #[cfg(feature = "caching")]
+        {
+            // Setting a new air gap invalidates the cache
+            self.set_caching(false);
+        }
 
         Ok(())
     }
 }
 
-impl crate::private::Sealed for LinAssembly {}
+impl private::Sealed for LinAssembly {}
 
 impl super::AssemblyExt for LinAssembly {
-    fn core<'core>(&'core self) -> CoreRef<'core> {
-        self.core.as_core_ref()
+    type Core<'a> = &'a LinCore;
+
+    fn is_stator(&self) -> bool {
+        self.is_stator
+    }
+
+    fn core(&self) -> Self::Core<'_> {
+        &self.core
     }
 
     fn winding(&self) -> Option<&dyn Winding> {
@@ -150,7 +172,7 @@ impl super::AssemblyExt for LinAssembly {
     fn sleeve<'a>(&'a self) -> Option<super::Sleeve<'a>> {
         self.sleeve
             .as_ref()
-            .map(|s| Sleeve::new(s, self.core(), self.surface_magnet_assembly()))
+            .map(|s| Sleeve::new(s, self.core().as_core_ref(), self.surface_magnet_assembly()))
     }
 
     fn effective_air_gap(&self) -> Length {
@@ -201,6 +223,17 @@ impl super::AssemblyExt for LinAssembly {
         self.const_cache.num_surface_magnets
     }
 
+    fn coil_properties_iter<'a>(&'a self) -> Option<CoilPropertyIterator<'a>> {
+        self.winding()
+            .map(|w| w.coil_properties_iter(self.core().as_core_ref()))
+    }
+
+    fn coil_properties_at<'a>(&'a self, zone: Zone) -> Option<CoilProperties<'a>> {
+        self.winding()
+            .map(|w| w.coil_properties_at(self.core().as_core_ref(), zone))
+            .flatten()
+    }
+
     fn flux_linkage_per_air_gap_flux_density(
         &self,
         phase: NonZeroU16,
@@ -208,14 +241,9 @@ impl super::AssemblyExt for LinAssembly {
     ) -> Area {
         self.winding()
             .map(|wdg| {
-                let key = super::PhaseSpatialOrderKey {
-                    phase,
-                    spatial_order,
-                };
-
                 let calculate = || {
                     wdg.flux_linkage_per_air_gap_flux_density(
-                        self.core(),
+                        self.core().as_core_ref(),
                         phase,
                         spatial_order,
                         self.effective_air_gap(),
@@ -224,6 +252,10 @@ impl super::AssemblyExt for LinAssembly {
 
                 #[cfg(feature = "caching")]
                 {
+                    let key = super::PhaseSpatialOrderKey {
+                        phase,
+                        spatial_order,
+                    };
                     crate::cached(
                         key,
                         self.map_cache.as_ref(),
@@ -247,7 +279,6 @@ impl super::AssemblyExt for LinAssembly {
     fn current_to_electric_loading_conversion_factor(&self, phase: NonZeroU16) -> ReciprocalLength {
         self.winding()
             .map(|wdg| {
-                let key = phase.get();
                 let calculate = || {
                     stem_winding::winding::current_to_electric_loading_conversion_factor(
                         wdg.series_turns_per_phase_float(phase),
@@ -258,6 +289,7 @@ impl super::AssemblyExt for LinAssembly {
 
                 #[cfg(feature = "caching")]
                 {
+                    let key = phase.get();
                     crate::cached(
                         key,
                         self.map_cache.as_ref(),
@@ -279,11 +311,11 @@ impl super::AssemblyExt for LinAssembly {
     }
 
     fn slot_opening_factor(&self, spatial_order: SpatialOrder) -> f64 {
-        let key = spatial_order;
         let calculate = || self.core().slot_opening_factor(spatial_order);
 
         #[cfg(feature = "caching")]
         {
+            let key = spatial_order;
             crate::cached(
                 key,
                 self.map_cache.as_ref(),
@@ -301,13 +333,9 @@ impl super::AssemblyExt for LinAssembly {
     fn winding_factor(&self, phase: NonZeroU16, spatial_order: SpatialOrder) -> f64 {
         self.winding()
             .map(|wdg| {
-                let key = super::PhaseSpatialOrderKey {
-                    phase,
-                    spatial_order,
-                };
                 let calculate = || {
                     wdg.effective_winding_factor(
-                        self.core(),
+                        self.core().as_core_ref(),
                         phase,
                         spatial_order,
                         self.effective_air_gap(),
@@ -316,6 +344,10 @@ impl super::AssemblyExt for LinAssembly {
 
                 #[cfg(feature = "caching")]
                 {
+                    let key = super::PhaseSpatialOrderKey {
+                        phase,
+                        spatial_order,
+                    };
                     crate::cached(
                         key,
                         self.map_cache.as_ref(),
@@ -335,11 +367,11 @@ impl super::AssemblyExt for LinAssembly {
     fn resistance(&self, phase: NonZeroU16) -> VarQuantity<ElectricalResistance> {
         self.winding()
             .map(|wdg| {
-                let key = phase.get();
-                let calculate = || wdg.resistance(self.core(), phase);
+                let calculate = || wdg.resistance(self.core().as_core_ref(), phase);
 
                 #[cfg(feature = "caching")]
                 {
+                    let key = phase.get();
                     crate::cached(
                         key,
                         self.map_cache.as_ref(),
@@ -363,16 +395,21 @@ impl super::AssemblyExt for LinAssembly {
     ) -> VarQuantity<Inductance> {
         self.winding()
             .map(|wdg| {
-                let key = super::PhaseSpatialOrderKey {
-                    phase,
-                    spatial_order,
-                };
                 let calculate = || {
-                    wdg.main_inductance(self.core(), phase, spatial_order, self.effective_air_gap())
+                    wdg.main_inductance(
+                        self.core().as_core_ref(),
+                        phase,
+                        spatial_order,
+                        self.effective_air_gap(),
+                    )
                 };
 
                 #[cfg(feature = "caching")]
                 {
+                    let key = super::PhaseSpatialOrderKey {
+                        phase,
+                        spatial_order,
+                    };
                     crate::cached(
                         key,
                         self.map_cache.as_ref(),
@@ -396,13 +433,9 @@ impl super::AssemblyExt for LinAssembly {
     ) -> VarQuantity<Inductance> {
         self.winding()
             .map(|wdg| {
-                let key = super::PhaseSpatialOrderKey {
-                    phase,
-                    spatial_order,
-                };
                 let calculate = || {
                     wdg.air_gap_leakage_inductance(
-                        self.core(),
+                        self.core().as_core_ref(),
                         phase,
                         spatial_order,
                         self.effective_air_gap(),
@@ -411,6 +444,10 @@ impl super::AssemblyExt for LinAssembly {
 
                 #[cfg(feature = "caching")]
                 {
+                    let key = super::PhaseSpatialOrderKey {
+                        phase,
+                        spatial_order,
+                    };
                     crate::cached(
                         key,
                         self.map_cache.as_ref(),
@@ -434,13 +471,9 @@ impl super::AssemblyExt for LinAssembly {
     ) -> VarQuantity<Inductance> {
         self.winding()
             .map(|wdg| {
-                let key = super::PhaseSpatialOrderKey {
-                    phase,
-                    spatial_order,
-                };
                 let calculate = || {
                     wdg.end_winding_leakage_inductance(
-                        self.core(),
+                        self.core().as_core_ref(),
                         phase,
                         spatial_order,
                         self.effective_air_gap(),
@@ -449,6 +482,10 @@ impl super::AssemblyExt for LinAssembly {
 
                 #[cfg(feature = "caching")]
                 {
+                    let key = super::PhaseSpatialOrderKey {
+                        phase,
+                        spatial_order,
+                    };
                     crate::cached(
                         key,
                         self.map_cache.as_ref(),
@@ -472,13 +509,9 @@ impl super::AssemblyExt for LinAssembly {
     ) -> VarQuantity<Inductance> {
         self.winding()
             .map(|wdg| {
-                let key = super::PhaseSpatialOrderKey {
-                    phase,
-                    spatial_order,
-                };
                 let calculate = || {
                     wdg.slot_leakage_inductance(
-                        self.core(),
+                        self.core().as_core_ref(),
                         phase,
                         spatial_order,
                         self.effective_air_gap(),
@@ -487,6 +520,10 @@ impl super::AssemblyExt for LinAssembly {
 
                 #[cfg(feature = "caching")]
                 {
+                    let key = super::PhaseSpatialOrderKey {
+                        phase,
+                        spatial_order,
+                    };
                     crate::cached(
                         key,
                         self.map_cache.as_ref(),
@@ -501,6 +538,150 @@ impl super::AssemblyExt for LinAssembly {
                 }
             })
             .unwrap_or_default()
+    }
+}
+
+impl<'a> private::Sealed for &'a LinAssembly {}
+
+impl<'a> super::AssemblyExt for &'a LinAssembly {
+    type Core<'b>
+        = &'b LinCore
+    where
+        Self: 'b;
+
+    fn core(&self) -> Self::Core<'_> {
+        (*self).core()
+    }
+
+    fn winding(&self) -> Option<&dyn Winding> {
+        (*self).winding()
+    }
+
+    fn surface_magnet_assembly(&self) -> Option<&MagnetAssembly> {
+        (*self).surface_magnet_assembly()
+    }
+
+    fn sleeve<'sleeve>(&'sleeve self) -> Option<Sleeve<'sleeve>> {
+        (*self).sleeve()
+    }
+
+    fn effective_air_gap(&self) -> Length {
+        (*self).effective_air_gap()
+    }
+
+    fn core_air_gap(&self) -> Length {
+        (*self).core_air_gap()
+    }
+
+    fn pole_coverage(&self) -> f64 {
+        (*self).pole_coverage()
+    }
+
+    fn core_mass(&self) -> &VarQuantity<Mass> {
+        (*self).core_mass()
+    }
+
+    fn wire_mass(&self) -> &VarQuantity<Mass> {
+        (*self).wire_mass()
+    }
+
+    fn surface_magnets_mass(&self) -> &VarQuantity<Mass> {
+        (*self).surface_magnets_mass()
+    }
+
+    fn interior_magnets_mass(&self) -> &VarQuantity<Mass> {
+        (*self).interior_magnets_mass()
+    }
+
+    fn is_symmetric(&self) -> bool {
+        (*self).is_symmetric()
+    }
+
+    fn pole_pairs(&self) -> NonZeroU16 {
+        (*self).pole_pairs()
+    }
+
+    fn slots(&self) -> u16 {
+        (*self).slots()
+    }
+
+    fn phases(&self) -> u16 {
+        (*self).phases()
+    }
+
+    fn num_surface_magnets(&self) -> usize {
+        (*self).num_surface_magnets()
+    }
+
+    fn flux_linkage_per_air_gap_flux_density(
+        &self,
+        phase: NonZeroU16,
+        spatial_order: SpatialOrder,
+    ) -> Area {
+        (*self).flux_linkage_per_air_gap_flux_density(phase, spatial_order)
+    }
+
+    fn current_to_electric_loading_conversion_factor(&self, phase: NonZeroU16) -> ReciprocalLength {
+        (*self).current_to_electric_loading_conversion_factor(phase)
+    }
+
+    fn slot_opening_factor(&self, spatial_order: SpatialOrder) -> f64 {
+        (*self).slot_opening_factor(spatial_order)
+    }
+
+    fn winding_factor(&self, phase: NonZeroU16, spatial_order: SpatialOrder) -> f64 {
+        (*self).winding_factor(phase, spatial_order)
+    }
+
+    fn resistance(&self, phase: NonZeroU16) -> VarQuantity<ElectricalResistance> {
+        (*self).resistance(phase)
+    }
+
+    fn main_inductance(
+        &self,
+        phase: NonZeroU16,
+        spatial_order: SpatialOrder,
+    ) -> VarQuantity<Inductance> {
+        (*self).main_inductance(phase, spatial_order)
+    }
+
+    fn air_gap_leakage_inductance(
+        &self,
+        phase: NonZeroU16,
+        spatial_order: SpatialOrder,
+    ) -> VarQuantity<Inductance> {
+        (*self).air_gap_leakage_inductance(phase, spatial_order)
+    }
+
+    fn end_winding_leakage_inductance(
+        &self,
+        phase: NonZeroU16,
+        spatial_order: SpatialOrder,
+    ) -> VarQuantity<Inductance> {
+        (*self).end_winding_leakage_inductance(phase, spatial_order)
+    }
+
+    fn slot_leakage_inductance(
+        &self,
+        phase: NonZeroU16,
+        spatial_order: SpatialOrder,
+    ) -> VarQuantity<Inductance> {
+        (*self).slot_leakage_inductance(phase, spatial_order)
+    }
+
+    fn coil_properties_iter<'assembly>(&'assembly self) -> Option<CoilPropertyIterator<'assembly>> {
+        (*self).coil_properties_iter()
+    }
+
+    fn coil_properties_at<'assembly>(
+        &'assembly self,
+        zone: Zone,
+    ) -> Option<CoilProperties<'assembly>> {
+        (*self).coil_properties_at(zone)
+    }
+
+    fn is_stator(&self) -> bool {
+        (*self).is_stator()
     }
 }
 
@@ -519,10 +700,11 @@ impl<'de> Deserialize<'de> for LinAssembly {
         }
 
         #[derive(Deserialize)]
-        pub struct LinAssemblyDe {
+        #[serde(rename = "LinAssembly")]
+        pub struct LinAssemblySerde {
             core: LinCore,
             #[serde(default)]
-            winding: Option<Box<dyn Winding>>,
+            winding: Option<Arc<dyn Winding>>,
             #[serde(default)]
             surface_magnet_assembly: Option<MagnetAssembly>,
             #[serde(default)]
@@ -531,17 +713,32 @@ impl<'de> Deserialize<'de> for LinAssembly {
             epsilon: f64,
             #[serde(default = "default_max_relative")]
             max_relative: f64,
+            #[serde(default = "infinite_length")]
+            core_air_gap: Length,
+            #[serde(default = "infinite_length")]
+            effective_air_gap: Length,
         }
 
-        let de = LinAssemblyDe::deserialize(deserializer)?;
-        LinAssembly::with_tolerance(
+        let de = LinAssemblySerde::deserialize(deserializer)?;
+
+        match LinAssembly::with_tolerance(
             de.core,
             de.winding,
             de.surface_magnet_assembly,
             de.sleeve,
             de.epsilon,
             de.max_relative,
-        )
-        .map_err(serde::de::Error::custom)
+        ) {
+            Ok(mut assembly) => {
+                assembly
+                    .set_core_air_gap(de.core_air_gap)
+                    .map_err(serde::de::Error::custom)?;
+                assembly
+                    .set_effective_air_gap(de.effective_air_gap)
+                    .map_err(serde::de::Error::custom)?;
+                Ok(assembly)
+            }
+            Err(err) => Err(serde::de::Error::custom(err)),
+        }
     }
 }

@@ -1,12 +1,12 @@
-use std::{f64::consts::PI, num::NonZeroU16};
+use std::{f64::consts::PI, num::NonZeroU16, sync::Arc};
 
 use compare_variables::{Comparison, compare_variables};
 use stem_winding::prelude::*;
 
 use planar_geo::prelude::ToBoundingBox;
 
-use super::{AssemblyConstCache, AssemblyExt, Sleeve, SleeveDef};
-use crate::error::Error;
+use super::{AssemblyConstCache, AssemblyExt, Sleeve, SleeveDef, infinite_length};
+use crate::{error::Error, private};
 
 #[cfg(feature = "caching")]
 use super::AssemblyMapCache;
@@ -18,7 +18,7 @@ use serde::{Deserialize, Serialize};
 #[cfg_attr(feature = "serde", derive(Serialize))]
 pub struct RotAssembly {
     core: RotCore,
-    winding: Option<Box<dyn Winding>>,
+    winding: Option<Arc<dyn Winding>>,
     surface_magnet_assembly: Option<MagnetAssembly>,
     sleeve: Option<SleeveDef>,
     #[cfg_attr(feature = "serde", serde(skip))]
@@ -26,12 +26,14 @@ pub struct RotAssembly {
     #[cfg_attr(feature = "serde", serde(skip))]
     #[cfg(feature = "caching")]
     map_cache: Option<AssemblyMapCache>,
+    #[cfg_attr(feature = "serde", serde(skip))]
+    is_stator: bool,
 }
 
 impl RotAssembly {
     pub fn new(
         core: RotCore,
-        winding: Option<Box<dyn Winding>>,
+        winding: Option<Arc<dyn Winding>>,
         surface_magnet_assembly: Option<MagnetAssembly>,
         sleeve: Option<SleeveDef>,
     ) -> Result<Self, Error> {
@@ -47,7 +49,7 @@ impl RotAssembly {
 
     pub fn with_tolerance(
         core: RotCore,
-        winding: Option<Box<dyn Winding>>,
+        winding: Option<Arc<dyn Winding>>,
         surface_magnet_assembly: Option<MagnetAssembly>,
         sleeve: Option<SleeveDef>,
         epsilon: f64,
@@ -85,7 +87,7 @@ impl RotAssembly {
 
         let const_cache = AssemblyConstCache::new(
             core.as_core_ref(),
-            winding.as_ref(),
+            winding.as_deref(),
             surface_magnet_assembly.as_ref(),
         );
 
@@ -94,11 +96,18 @@ impl RotAssembly {
             winding,
             surface_magnet_assembly,
             sleeve,
+            is_stator: true,
             const_cache,
+            #[cfg(feature = "caching")]
             map_cache: None,
         });
     }
 
+    pub fn set_is_stator(&mut self, is_stator: bool) {
+        self.is_stator = is_stator;
+    }
+
+    #[cfg(feature = "caching")]
     pub fn set_caching(&mut self, enable: bool) {
         if enable {
             self.map_cache = Some(AssemblyMapCache::new(self.phases().into()));
@@ -112,8 +121,11 @@ impl RotAssembly {
         compare_variables!(core_air_gap >= zero)?;
         self.const_cache.core_air_gap = core_air_gap;
 
-        // Setting a new air gap invalidates the cache
-        self.set_caching(false);
+        #[cfg(feature = "caching")]
+        {
+            // Setting a new air gap invalidates the cache
+            self.set_caching(false);
+        }
 
         Ok(())
     }
@@ -126,15 +138,13 @@ impl RotAssembly {
         compare_variables!(effective_air_gap >= zero)?;
         self.const_cache.effective_air_gap = effective_air_gap;
 
-        // Setting a new air gap invalidates the cache
-        self.set_caching(false);
+        #[cfg(feature = "caching")]
+        {
+            // Setting a new air gap invalidates the cache
+            self.set_caching(false);
+        }
 
         Ok(())
-    }
-
-    /// Return the core of the component.
-    pub fn core_rot(&self) -> &RotCore {
-        return &self.core;
     }
 
     /// Return the air gap radius of the component.
@@ -148,7 +158,7 @@ impl RotAssembly {
 
     /// Return the yoke radius of the component.
     pub fn yoke_radius(&self) -> Length {
-        return self.core_rot().yoke_radius();
+        return self.core().yoke_radius();
     }
 
     /// Return true if the component is an outer part of the motor motor.
@@ -193,86 +203,31 @@ impl RotAssembly {
     /**
     Return the inertia of the component in kg * m^2. This is a simple approximation where the core is assumed to be a hollow cylinder.
      */
-    pub fn inertia(&self) -> MomentOfInertia {
+    pub fn inertia(&self) -> VarQuantity<MomentOfInertia> {
         use uom::typenum::P4;
 
-        let core = self.core_rot();
-        return 1.0 / 2.0
-            * core.material().mass_density().eval(&[])
-            * core.axial_length()
-            * PI
-            * (core.air_gap_radius().powi(P4::new()) - core.yoke_radius().powi(P4::new())).abs();
-    }
-
-    /**
-    Return an approximation for the steady state torque in Nm which can be expected for a well designed electrical machine defined by `self`.
-    This is no simulation value, but rather an empirical value as described in [MVP08], section 9.1. It can therefore be used to get a quick
-    estimation of the machine capabilities for preliminary designs without creating and solving a machine model from the motor.
-
-    # Arguments
-    * `electric_loading`: Electric loading of the stator winding in A/m. If no value is given, a default value of 30.000 A/m is assumed,
-    which is the lower value for indirect air cooling from [MVP08], table 9.1.4. This should be seen as a rather conservative assumption.
-    * `air_gap_induction_amp`: Air gap induction amplitude in T. If no value is given, a default value of 1.0 T is assumed
-     */
-    pub fn steady_state_torque_approximation(
-        &self,
-        electric_current: Option<ElectricCurrent>,
-        air_gap_induction_amp: Option<MagneticFluxDensity>,
-    ) -> Torque {
-        use uom::typenum::P2;
-
-        let wdg = match self.winding.as_ref() {
-            Some(wdg) => wdg,
-            None => return Default::default(),
-        };
-
-        // Default values for the arguments
-        let electric_loading = match electric_current {
-            Some(val) => {
-                let phases = wdg.phases().get();
-
-                let sum_conversion_factor: ReciprocalLength = (1..(phases + 1))
-                    .into_iter()
-                    .map(|phase| {
-                        self.current_to_electric_loading_conversion_factor(
-                            phase.try_into().expect("not zero"),
-                        )
-                    })
-                    .sum();
-                val * sum_conversion_factor / f64::from(phases)
-            }
-            None => ElectricCurrent::new::<ampere>(30_000.0) / Length::new::<meter>(1.0),
-        };
-        let air_gap_induction_amp = match air_gap_induction_amp {
-            Some(val) => val,
-            None => MagneticFluxDensity::new::<tesla>(1.0),
-        };
-
-        let winding_factor = self.winding_factor(NonZeroU16::MIN, SpatialOrder::Electrical(1));
-
-        // Assume power factor and efficiency to be 1 for simplicity.
-        // Since the electric loading and the air gap induction are assumption anyway,
-        // this is a sensible approximation. Then, eq. (9.1.10) can be applied
-        // directly.
-        let specific_torque = std::f64::consts::TAU / 60.0 * PI.powi(2) / std::f64::consts::SQRT_2
-            * winding_factor
-            * electric_loading
-            * air_gap_induction_amp;
-
-        // Eq. (9.1.1)
-        return (specific_torque
-            * 4.0
-            * self.air_gap_radius().powi(P2::new())
-            * self.core_rot().axial_length())
-        .into();
+        let core = self.core();
+        return VarQuantity::from(
+            1.0 / 2.0
+                * core.axial_length()
+                * PI
+                * (core.air_gap_radius().powi(P4::new()) - core.yoke_radius().powi(P4::new()))
+                    .abs(),
+        ) * core.material().mass_density();
     }
 }
 
 impl crate::private::Sealed for RotAssembly {}
 
-impl super::AssemblyExt for RotAssembly {
-    fn core<'core>(&'core self) -> CoreRef<'core> {
-        self.core.as_core_ref()
+impl AssemblyExt for RotAssembly {
+    type Core<'a> = &'a RotCore;
+
+    fn is_stator(&self) -> bool {
+        self.is_stator
+    }
+
+    fn core(&self) -> Self::Core<'_> {
+        &self.core
     }
 
     fn winding(&self) -> Option<&dyn Winding> {
@@ -286,7 +241,7 @@ impl super::AssemblyExt for RotAssembly {
     fn sleeve<'a>(&'a self) -> Option<super::Sleeve<'a>> {
         self.sleeve
             .as_ref()
-            .map(|s| Sleeve::new(s, self.core(), self.surface_magnet_assembly()))
+            .map(|s| Sleeve::new(s, self.core().as_core_ref(), self.surface_magnet_assembly()))
     }
 
     fn effective_air_gap(&self) -> Length {
@@ -337,6 +292,17 @@ impl super::AssemblyExt for RotAssembly {
         self.const_cache.num_surface_magnets
     }
 
+    fn coil_properties_iter<'a>(&'a self) -> Option<CoilPropertyIterator<'a>> {
+        self.winding()
+            .map(|w| w.coil_properties_iter(self.core().as_core_ref()))
+    }
+
+    fn coil_properties_at<'a>(&'a self, zone: Zone) -> Option<CoilProperties<'a>> {
+        self.winding()
+            .map(|w| w.coil_properties_at(self.core().as_core_ref(), zone))
+            .flatten()
+    }
+
     fn flux_linkage_per_air_gap_flux_density(
         &self,
         phase: NonZeroU16,
@@ -344,14 +310,9 @@ impl super::AssemblyExt for RotAssembly {
     ) -> Area {
         self.winding()
             .map(|wdg| {
-                let key = super::PhaseSpatialOrderKey {
-                    phase,
-                    spatial_order,
-                };
-
                 let calculate = || {
                     wdg.flux_linkage_per_air_gap_flux_density(
-                        self.core(),
+                        self.core().as_core_ref(),
                         phase,
                         spatial_order,
                         self.effective_air_gap(),
@@ -360,6 +321,10 @@ impl super::AssemblyExt for RotAssembly {
 
                 #[cfg(feature = "caching")]
                 {
+                    let key = super::PhaseSpatialOrderKey {
+                        phase,
+                        spatial_order,
+                    };
                     crate::cached(
                         key,
                         self.map_cache.as_ref(),
@@ -383,7 +348,6 @@ impl super::AssemblyExt for RotAssembly {
     fn current_to_electric_loading_conversion_factor(&self, phase: NonZeroU16) -> ReciprocalLength {
         self.winding()
             .map(|wdg| {
-                let key = phase.get();
                 let calculate = || {
                     stem_winding::winding::current_to_electric_loading_conversion_factor(
                         wdg.series_turns_per_phase_float(phase),
@@ -394,6 +358,7 @@ impl super::AssemblyExt for RotAssembly {
 
                 #[cfg(feature = "caching")]
                 {
+                    let key = phase.get();
                     crate::cached(
                         key,
                         self.map_cache.as_ref(),
@@ -415,11 +380,11 @@ impl super::AssemblyExt for RotAssembly {
     }
 
     fn slot_opening_factor(&self, spatial_order: SpatialOrder) -> f64 {
-        let key = spatial_order;
         let calculate = || self.core().slot_opening_factor(spatial_order);
 
         #[cfg(feature = "caching")]
         {
+            let key = spatial_order;
             crate::cached(
                 key,
                 self.map_cache.as_ref(),
@@ -437,13 +402,9 @@ impl super::AssemblyExt for RotAssembly {
     fn winding_factor(&self, phase: NonZeroU16, spatial_order: SpatialOrder) -> f64 {
         self.winding()
             .map(|wdg| {
-                let key = super::PhaseSpatialOrderKey {
-                    phase,
-                    spatial_order,
-                };
                 let calculate = || {
                     wdg.effective_winding_factor(
-                        self.core(),
+                        self.core().as_core_ref(),
                         phase,
                         spatial_order,
                         self.effective_air_gap(),
@@ -452,6 +413,10 @@ impl super::AssemblyExt for RotAssembly {
 
                 #[cfg(feature = "caching")]
                 {
+                    let key = super::PhaseSpatialOrderKey {
+                        phase,
+                        spatial_order,
+                    };
                     crate::cached(
                         key,
                         self.map_cache.as_ref(),
@@ -471,11 +436,11 @@ impl super::AssemblyExt for RotAssembly {
     fn resistance(&self, phase: NonZeroU16) -> VarQuantity<ElectricalResistance> {
         self.winding()
             .map(|wdg| {
-                let key = phase.get();
-                let calculate = || wdg.resistance(self.core(), phase);
+                let calculate = || wdg.resistance(self.core().as_core_ref(), phase);
 
                 #[cfg(feature = "caching")]
                 {
+                    let key = phase.get();
                     crate::cached(
                         key,
                         self.map_cache.as_ref(),
@@ -499,16 +464,21 @@ impl super::AssemblyExt for RotAssembly {
     ) -> VarQuantity<Inductance> {
         self.winding()
             .map(|wdg| {
-                let key = super::PhaseSpatialOrderKey {
-                    phase,
-                    spatial_order,
-                };
                 let calculate = || {
-                    wdg.main_inductance(self.core(), phase, spatial_order, self.effective_air_gap())
+                    wdg.main_inductance(
+                        self.core().as_core_ref(),
+                        phase,
+                        spatial_order,
+                        self.effective_air_gap(),
+                    )
                 };
 
                 #[cfg(feature = "caching")]
                 {
+                    let key = super::PhaseSpatialOrderKey {
+                        phase,
+                        spatial_order,
+                    };
                     crate::cached(
                         key,
                         self.map_cache.as_ref(),
@@ -532,13 +502,9 @@ impl super::AssemblyExt for RotAssembly {
     ) -> VarQuantity<Inductance> {
         self.winding()
             .map(|wdg| {
-                let key = super::PhaseSpatialOrderKey {
-                    phase,
-                    spatial_order,
-                };
                 let calculate = || {
                     wdg.air_gap_leakage_inductance(
-                        self.core(),
+                        self.core().as_core_ref(),
                         phase,
                         spatial_order,
                         self.effective_air_gap(),
@@ -547,6 +513,10 @@ impl super::AssemblyExt for RotAssembly {
 
                 #[cfg(feature = "caching")]
                 {
+                    let key = super::PhaseSpatialOrderKey {
+                        phase,
+                        spatial_order,
+                    };
                     crate::cached(
                         key,
                         self.map_cache.as_ref(),
@@ -570,13 +540,9 @@ impl super::AssemblyExt for RotAssembly {
     ) -> VarQuantity<Inductance> {
         self.winding()
             .map(|wdg| {
-                let key = super::PhaseSpatialOrderKey {
-                    phase,
-                    spatial_order,
-                };
                 let calculate = || {
                     wdg.end_winding_leakage_inductance(
-                        self.core(),
+                        self.core().as_core_ref(),
                         phase,
                         spatial_order,
                         self.effective_air_gap(),
@@ -585,6 +551,10 @@ impl super::AssemblyExt for RotAssembly {
 
                 #[cfg(feature = "caching")]
                 {
+                    let key = super::PhaseSpatialOrderKey {
+                        phase,
+                        spatial_order,
+                    };
                     crate::cached(
                         key,
                         self.map_cache.as_ref(),
@@ -608,13 +578,9 @@ impl super::AssemblyExt for RotAssembly {
     ) -> VarQuantity<Inductance> {
         self.winding()
             .map(|wdg| {
-                let key = super::PhaseSpatialOrderKey {
-                    phase,
-                    spatial_order,
-                };
                 let calculate = || {
                     wdg.slot_leakage_inductance(
-                        self.core(),
+                        self.core().as_core_ref(),
                         phase,
                         spatial_order,
                         self.effective_air_gap(),
@@ -623,6 +589,10 @@ impl super::AssemblyExt for RotAssembly {
 
                 #[cfg(feature = "caching")]
                 {
+                    let key = super::PhaseSpatialOrderKey {
+                        phase,
+                        spatial_order,
+                    };
                     crate::cached(
                         key,
                         self.map_cache.as_ref(),
@@ -637,6 +607,150 @@ impl super::AssemblyExt for RotAssembly {
                 }
             })
             .unwrap_or_default()
+    }
+}
+
+impl<'a> private::Sealed for &'a RotAssembly {}
+
+impl<'a> AssemblyExt for &'a RotAssembly {
+    type Core<'b>
+        = &'b RotCore
+    where
+        Self: 'b;
+
+    fn core(&self) -> Self::Core<'_> {
+        (*self).core()
+    }
+
+    fn winding(&self) -> Option<&dyn Winding> {
+        (*self).winding()
+    }
+
+    fn surface_magnet_assembly(&self) -> Option<&MagnetAssembly> {
+        (*self).surface_magnet_assembly()
+    }
+
+    fn sleeve<'sleeve>(&'sleeve self) -> Option<Sleeve<'sleeve>> {
+        (*self).sleeve()
+    }
+
+    fn effective_air_gap(&self) -> Length {
+        (*self).effective_air_gap()
+    }
+
+    fn core_air_gap(&self) -> Length {
+        (*self).core_air_gap()
+    }
+
+    fn pole_coverage(&self) -> f64 {
+        (*self).pole_coverage()
+    }
+
+    fn core_mass(&self) -> &VarQuantity<Mass> {
+        (*self).core_mass()
+    }
+
+    fn wire_mass(&self) -> &VarQuantity<Mass> {
+        (*self).wire_mass()
+    }
+
+    fn surface_magnets_mass(&self) -> &VarQuantity<Mass> {
+        (*self).surface_magnets_mass()
+    }
+
+    fn interior_magnets_mass(&self) -> &VarQuantity<Mass> {
+        (*self).interior_magnets_mass()
+    }
+
+    fn is_symmetric(&self) -> bool {
+        (*self).is_symmetric()
+    }
+
+    fn pole_pairs(&self) -> NonZeroU16 {
+        (*self).pole_pairs()
+    }
+
+    fn slots(&self) -> u16 {
+        (*self).slots()
+    }
+
+    fn phases(&self) -> u16 {
+        (*self).phases()
+    }
+
+    fn num_surface_magnets(&self) -> usize {
+        (*self).num_surface_magnets()
+    }
+
+    fn flux_linkage_per_air_gap_flux_density(
+        &self,
+        phase: NonZeroU16,
+        spatial_order: SpatialOrder,
+    ) -> Area {
+        (*self).flux_linkage_per_air_gap_flux_density(phase, spatial_order)
+    }
+
+    fn current_to_electric_loading_conversion_factor(&self, phase: NonZeroU16) -> ReciprocalLength {
+        (*self).current_to_electric_loading_conversion_factor(phase)
+    }
+
+    fn slot_opening_factor(&self, spatial_order: SpatialOrder) -> f64 {
+        (*self).slot_opening_factor(spatial_order)
+    }
+
+    fn winding_factor(&self, phase: NonZeroU16, spatial_order: SpatialOrder) -> f64 {
+        (*self).winding_factor(phase, spatial_order)
+    }
+
+    fn resistance(&self, phase: NonZeroU16) -> VarQuantity<ElectricalResistance> {
+        (*self).resistance(phase)
+    }
+
+    fn main_inductance(
+        &self,
+        phase: NonZeroU16,
+        spatial_order: SpatialOrder,
+    ) -> VarQuantity<Inductance> {
+        (*self).main_inductance(phase, spatial_order)
+    }
+
+    fn air_gap_leakage_inductance(
+        &self,
+        phase: NonZeroU16,
+        spatial_order: SpatialOrder,
+    ) -> VarQuantity<Inductance> {
+        (*self).air_gap_leakage_inductance(phase, spatial_order)
+    }
+
+    fn end_winding_leakage_inductance(
+        &self,
+        phase: NonZeroU16,
+        spatial_order: SpatialOrder,
+    ) -> VarQuantity<Inductance> {
+        (*self).end_winding_leakage_inductance(phase, spatial_order)
+    }
+
+    fn slot_leakage_inductance(
+        &self,
+        phase: NonZeroU16,
+        spatial_order: SpatialOrder,
+    ) -> VarQuantity<Inductance> {
+        (*self).slot_leakage_inductance(phase, spatial_order)
+    }
+
+    fn coil_properties_iter<'assembly>(&'assembly self) -> Option<CoilPropertyIterator<'assembly>> {
+        (*self).coil_properties_iter()
+    }
+
+    fn coil_properties_at<'assembly>(
+        &'assembly self,
+        zone: Zone,
+    ) -> Option<CoilProperties<'assembly>> {
+        (*self).coil_properties_at(zone)
+    }
+
+    fn is_stator(&self) -> bool {
+        (*self).is_stator()
     }
 }
 
@@ -655,10 +769,11 @@ impl<'de> Deserialize<'de> for RotAssembly {
         }
 
         #[derive(Deserialize)]
-        pub struct RotAssemblyDe {
+        #[serde(rename = "RotAssembly")]
+        pub struct RotAssemblySerde {
             core: RotCore,
             #[serde(default)]
-            winding: Option<Box<dyn Winding>>,
+            winding: Option<Arc<dyn Winding>>,
             #[serde(default)]
             surface_magnet_assembly: Option<MagnetAssembly>,
             #[serde(default)]
@@ -667,18 +782,33 @@ impl<'de> Deserialize<'de> for RotAssembly {
             epsilon: f64,
             #[serde(default = "default_max_relative")]
             max_relative: f64,
+            #[serde(default = "infinite_length")]
+            core_air_gap: Length,
+            #[serde(default = "infinite_length")]
+            effective_air_gap: Length,
         }
 
-        let de = RotAssemblyDe::deserialize(deserializer)?;
-        RotAssembly::with_tolerance(
+        let de = RotAssemblySerde::deserialize(deserializer)?;
+
+        match RotAssembly::with_tolerance(
             de.core,
             de.winding,
             de.surface_magnet_assembly,
             de.sleeve,
             de.epsilon,
             de.max_relative,
-        )
-        .map_err(serde::de::Error::custom)
+        ) {
+            Ok(mut assembly) => {
+                assembly
+                    .set_core_air_gap(de.core_air_gap)
+                    .map_err(serde::de::Error::custom)?;
+                assembly
+                    .set_effective_air_gap(de.effective_air_gap)
+                    .map_err(serde::de::Error::custom)?;
+                Ok(assembly)
+            }
+            Err(err) => Err(serde::de::Error::custom(err)),
+        }
     }
 }
 

@@ -1,9 +1,30 @@
 pub mod assembly;
 pub mod error;
-// pub mod machine;
+pub mod machine;
+
+#[doc(hidden)]
+pub use stem_winding;
+
+#[doc(hidden)]
+pub use stem_winding::stem_core;
+
+#[doc(hidden)]
+pub use stem_winding::stem_magnet;
+
+#[doc(hidden)]
+pub use stem_winding::stem_material;
+
+#[doc(hidden)]
+pub use stem_winding::stem_slot;
+
+#[doc(hidden)]
+pub use stem_winding::stem_wire;
 
 pub mod prelude {
     pub use crate::assembly::*;
+    pub use crate::machine::*;
+
+    #[doc(hidden)]
     pub use stem_winding::prelude::*;
 }
 

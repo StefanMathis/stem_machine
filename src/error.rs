@@ -10,6 +10,11 @@ pub enum Error {
     InvalidU16(Comparison<u16>),
     AssemblyFailure(AssemblyFailure),
     CoreNotWindable,
+    TwoInnerAssemblies,
+    TwoOuterAssemblies,
+    StatorHasNoWinding,
+    StatorSegmentedRotorSkewed,
+    RotorSegmentedStatorSkewed,
 }
 
 impl From<Comparison<Length>> for Error {
@@ -32,7 +37,7 @@ impl From<AssemblyFailure> for Error {
 
 impl std::fmt::Display for Error {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        todo!()
+        write!(f, "{:?}", self)
     }
 }
 
