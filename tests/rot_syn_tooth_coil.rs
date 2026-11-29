@@ -262,6 +262,35 @@ fn resistance_assessment(machine: &RotMachine) {
         0.8713,
         epsilon = 1e-3
     );
+
+    // Compare to direct calculation via the winding
+    let wdg = machine.stator().winding().expect("has winding");
+
+    let conditions = &[ThermodynamicTemperature::new::<degree_celsius>(20.0).into()];
+    assert_abs_diff_eq!(
+        machine
+            .stator()
+            .resistance(NonZeroU16::MIN)
+            .eval(conditions)
+            .get::<ohm>(),
+        wdg.resistance(machine.stator().core().as_core_ref(), NonZeroU16::MIN)
+            .eval(conditions)
+            .get::<ohm>(),
+        epsilon = 1e-3
+    );
+
+    let conditions = &[ThermodynamicTemperature::new::<degree_celsius>(120.0).into()];
+    assert_abs_diff_eq!(
+        machine
+            .stator()
+            .resistance(NonZeroU16::MIN)
+            .eval(conditions)
+            .get::<ohm>(),
+        wdg.resistance(machine.stator().core().as_core_ref(), NonZeroU16::MIN)
+            .eval(conditions)
+            .get::<ohm>(),
+        epsilon = 1e-3
+    );
 }
 
 #[test]
@@ -325,6 +354,105 @@ fn test_inductance() {
             .eval(&[])
             .get::<millihenry>(),
         4.7429,
+        epsilon = 1e-3
+    );
+
+    // Compare to direct calculation via the winding
+    let wdg = motor.stator().winding().expect("has winding");
+    assert_abs_diff_eq!(
+        motor
+            .stator()
+            .main_inductance(NonZeroU16::MIN, SpatialOrder::Electrical(1))
+            .eval(&[])
+            .get::<millihenry>(),
+        wdg.main_inductance(
+            motor.stator().core().as_core_ref(),
+            NonZeroU16::MIN,
+            SpatialOrder::Electrical(1),
+            motor.effective_air_gap()
+        )
+        .eval(&[])
+        .get::<millihenry>(),
+        epsilon = 1e-3
+    );
+    assert_abs_diff_eq!(
+        motor
+            .stator()
+            .slot_leakage_inductance(NonZeroU16::MIN, SpatialOrder::Electrical(1))
+            .eval(&[])
+            .get::<millihenry>(),
+        wdg.slot_leakage_inductance(
+            motor.stator().core().as_core_ref(),
+            NonZeroU16::MIN,
+            SpatialOrder::Electrical(1),
+            motor.effective_air_gap()
+        )
+        .eval(&[])
+        .get::<millihenry>(),
+        epsilon = 1e-3
+    );
+    assert_abs_diff_eq!(
+        motor
+            .stator()
+            .end_winding_leakage_inductance(NonZeroU16::MIN, SpatialOrder::Electrical(1))
+            .eval(&[])
+            .get::<millihenry>(),
+        wdg.end_winding_leakage_inductance(
+            motor.stator().core().as_core_ref(),
+            NonZeroU16::MIN,
+            SpatialOrder::Electrical(1),
+            motor.effective_air_gap()
+        )
+        .eval(&[])
+        .get::<millihenry>(),
+        epsilon = 1e-3
+    );
+    assert_abs_diff_eq!(
+        motor
+            .stator()
+            .air_gap_leakage_inductance(NonZeroU16::MIN, SpatialOrder::Electrical(1))
+            .eval(&[])
+            .get::<millihenry>(),
+        wdg.air_gap_leakage_inductance(
+            motor.stator().core().as_core_ref(),
+            NonZeroU16::MIN,
+            SpatialOrder::Electrical(1),
+            motor.effective_air_gap()
+        )
+        .eval(&[])
+        .get::<millihenry>(),
+        epsilon = 1e-3
+    );
+    assert_abs_diff_eq!(
+        motor
+            .stator()
+            .air_gap_inductance(NonZeroU16::MIN, SpatialOrder::Electrical(1))
+            .eval(&[])
+            .get::<millihenry>(),
+        wdg.air_gap_inductance(
+            motor.stator().core().as_core_ref(),
+            NonZeroU16::MIN,
+            SpatialOrder::Electrical(1),
+            motor.effective_air_gap()
+        )
+        .eval(&[])
+        .get::<millihenry>(),
+        epsilon = 1e-3
+    );
+    assert_abs_diff_eq!(
+        motor
+            .stator()
+            .inductance(NonZeroU16::MIN, SpatialOrder::Electrical(1))
+            .eval(&[])
+            .get::<millihenry>(),
+        wdg.inductance(
+            motor.stator().core().as_core_ref(),
+            NonZeroU16::MIN,
+            SpatialOrder::Electrical(1),
+            motor.effective_air_gap()
+        )
+        .eval(&[])
+        .get::<millihenry>(),
         epsilon = 1e-3
     );
 
@@ -455,6 +583,30 @@ fn test_sleeve() {
         6.55,
         epsilon = 1e-3
     );
+}
+
+#[test]
+fn test_slot_fill_factor() {
+    let motor = create_msd_1510_dl();
+
+    for slot in 0..15 {
+        assert_abs_diff_eq!(
+            motor
+                .stator()
+                .slot_fill_factor_conductor_at(slot)
+                .unwrap_or_default(),
+            0.375,
+            epsilon = 1e-3
+        );
+        assert_abs_diff_eq!(
+            motor
+                .stator()
+                .slot_fill_factor_overall_at(slot)
+                .unwrap_or_default(),
+            0.4,
+            epsilon = 1e-3
+        );
+    }
 }
 
 #[cfg(feature = "cairo")]

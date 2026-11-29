@@ -133,7 +133,7 @@ fn create_fls_364_v1() -> RotMachine {
     })
     .expect("valid winding");
 
-    let rotor_slot = SemiTrapezoidSlot::try_from(SemiTrapezoidAnglesTopSideWidthBuilder {
+    let rotor_slot = SemiTrapezoidSlot::try_from(SemiTrapezoidWidthsAndHeightsBuilder {
         opening_width: Length::new::<millimeter>(1.5),
         opening_height: Length::new::<millimeter>(0.75),
         consider_tooth_tip_leakage: true,
@@ -141,24 +141,14 @@ fn create_fls_364_v1() -> RotMachine {
         opening_radius: Length::new::<millimeter>(0.0),
         bottom_radius: Length::new::<millimeter>(0.0),
         bottom_width: Length::new::<millimeter>(6.76),
-        height: Length::new::<millimeter>(6.79),
-        slot_angle: 10.0 / 180.0 * PI,
         top_width: Length::new::<millimeter>(1.5),
-        bottom_angle: BottomAngle::FromWidthAndHeight {
-            bottom_width: Length::new::<millimeter>(6.76),
-            bottom_side_width: Length::new::<millimeter>(6.76),
-            bottom_height: Length::new::<millimeter>(0.0),
-            slot_angle: -PI / 14.0,
-        },
-        top_angle: TopAngle::FromWidthAndHeight {
-            top_width: Length::new::<millimeter>(1.5),
-            top_side_width: Length::new::<millimeter>(8.0),
-            top_height: Length::new::<millimeter>(0.5),
-            slot_angle: -PI / 14.0,
-        },
         bottom_side_radius: Length::new::<millimeter>(0.0),
         top_side_radius: Length::new::<millimeter>(0.0),
         top_side_width: Length::new::<millimeter>(8.0),
+        bottom_side_width: Length::new::<millimeter>(6.76),
+        bottom_height: Length::new::<millimeter>(0.0),
+        side_height: Length::new::<millimeter>(5.54),
+        top_height: Length::new::<millimeter>(0.5),
     })
     .expect("valid slot");
 
@@ -206,6 +196,25 @@ fn test_mass_and_inertia() {
     let motor = create_fls_364_v1();
 
     assert_abs_diff_eq!(
+        motor.stator().wire_mass().eval(&[]).get::<kilogram>(),
+        5.4534,
+        epsilon = 1e-3
+    );
+
+    let wire_mass: VarQuantity<Mass> = motor
+        .stator()
+        .winding()
+        .expect("has winding")
+        .coil_properties_iter(motor.stator().core().as_core_ref())
+        .map(|cp| VarQuantity::from(cp.volume()) * cp.material().mass_density())
+        .sum();
+    assert_abs_diff_eq!(
+        motor.stator().wire_mass().eval(&[]).get::<kilogram>(),
+        wire_mass.eval(&[]).get::<kilogram>(),
+        epsilon = 1e-3
+    );
+
+    assert_abs_diff_eq!(
         motor.stator().mass().eval(&[]).get::<kilogram>(),
         15.564,
         epsilon = 1e-3
@@ -217,7 +226,7 @@ fn test_mass_and_inertia() {
     );
     assert_abs_diff_eq!(
         motor.mass().eval(&[]).get::<kilogram>(),
-        25.597,
+        25.598,
         epsilon = 1e-3
     );
     assert_abs_diff_eq!(
@@ -272,4 +281,383 @@ fn test_plot_fls_364_v1() {
         })
     };
     assert!(compare_or_create(path, &callback, 0.99).is_ok());
+}
+
+#[test]
+fn test_inductance() {
+    let motor = create_fls_364_v1();
+
+    assert_abs_diff_eq!(
+        motor
+            .stator()
+            .main_inductance(NonZeroU16::MIN, SpatialOrder::Electrical(1))
+            .eval(&[])
+            .get::<millihenry>(),
+        235.123,
+        epsilon = 1e-3
+    );
+    assert_abs_diff_eq!(
+        motor
+            .stator()
+            .slot_leakage_inductance(NonZeroU16::MIN, SpatialOrder::Electrical(1))
+            .eval(&[])
+            .get::<millihenry>(),
+        2.8839,
+        epsilon = 1e-3
+    );
+    assert_abs_diff_eq!(
+        motor
+            .stator()
+            .end_winding_leakage_inductance(NonZeroU16::MIN, SpatialOrder::Electrical(1))
+            .eval(&[])
+            .get::<millihenry>(),
+        1.3645,
+        epsilon = 1e-3
+    );
+    assert_abs_diff_eq!(
+        motor
+            .stator()
+            .air_gap_leakage_inductance(NonZeroU16::MIN, SpatialOrder::Electrical(1))
+            .eval(&[])
+            .get::<millihenry>(),
+        3.3061,
+        epsilon = 1e-3
+    );
+    assert_abs_diff_eq!(
+        motor
+            .stator()
+            .air_gap_inductance(NonZeroU16::MIN, SpatialOrder::Electrical(1))
+            .eval(&[])
+            .get::<millihenry>(),
+        238.4298,
+        epsilon = 1e-3
+    );
+    assert_abs_diff_eq!(
+        motor
+            .stator()
+            .inductance(NonZeroU16::MIN, SpatialOrder::Electrical(1))
+            .eval(&[])
+            .get::<millihenry>(),
+        242.6783,
+        epsilon = 1e-3
+    );
+
+    // Compare to direct calculation via the winding
+    let wdg = motor.stator().winding().expect("has winding");
+    assert_abs_diff_eq!(
+        motor
+            .stator()
+            .main_inductance(NonZeroU16::MIN, SpatialOrder::Electrical(1))
+            .eval(&[])
+            .get::<millihenry>(),
+        wdg.main_inductance(
+            motor.stator().core().as_core_ref(),
+            NonZeroU16::MIN,
+            SpatialOrder::Electrical(1),
+            motor.effective_air_gap()
+        )
+        .eval(&[])
+        .get::<millihenry>(),
+        epsilon = 1e-3
+    );
+    assert_abs_diff_eq!(
+        motor
+            .stator()
+            .slot_leakage_inductance(NonZeroU16::MIN, SpatialOrder::Electrical(1))
+            .eval(&[])
+            .get::<millihenry>(),
+        wdg.slot_leakage_inductance(
+            motor.stator().core().as_core_ref(),
+            NonZeroU16::MIN,
+            SpatialOrder::Electrical(1),
+            motor.effective_air_gap()
+        )
+        .eval(&[])
+        .get::<millihenry>(),
+        epsilon = 1e-3
+    );
+    assert_abs_diff_eq!(
+        motor
+            .stator()
+            .end_winding_leakage_inductance(NonZeroU16::MIN, SpatialOrder::Electrical(1))
+            .eval(&[])
+            .get::<millihenry>(),
+        wdg.end_winding_leakage_inductance(
+            motor.stator().core().as_core_ref(),
+            NonZeroU16::MIN,
+            SpatialOrder::Electrical(1),
+            motor.effective_air_gap()
+        )
+        .eval(&[])
+        .get::<millihenry>(),
+        epsilon = 1e-3
+    );
+    assert_abs_diff_eq!(
+        motor
+            .stator()
+            .air_gap_leakage_inductance(NonZeroU16::MIN, SpatialOrder::Electrical(1))
+            .eval(&[])
+            .get::<millihenry>(),
+        wdg.air_gap_leakage_inductance(
+            motor.stator().core().as_core_ref(),
+            NonZeroU16::MIN,
+            SpatialOrder::Electrical(1),
+            motor.effective_air_gap()
+        )
+        .eval(&[])
+        .get::<millihenry>(),
+        epsilon = 1e-3
+    );
+    assert_abs_diff_eq!(
+        motor
+            .stator()
+            .air_gap_inductance(NonZeroU16::MIN, SpatialOrder::Electrical(1))
+            .eval(&[])
+            .get::<millihenry>(),
+        wdg.air_gap_inductance(
+            motor.stator().core().as_core_ref(),
+            NonZeroU16::MIN,
+            SpatialOrder::Electrical(1),
+            motor.effective_air_gap()
+        )
+        .eval(&[])
+        .get::<millihenry>(),
+        epsilon = 1e-3
+    );
+    assert_abs_diff_eq!(
+        motor
+            .stator()
+            .inductance(NonZeroU16::MIN, SpatialOrder::Electrical(1))
+            .eval(&[])
+            .get::<millihenry>(),
+        wdg.inductance(
+            motor.stator().core().as_core_ref(),
+            NonZeroU16::MIN,
+            SpatialOrder::Electrical(1),
+            motor.effective_air_gap()
+        )
+        .eval(&[])
+        .get::<millihenry>(),
+        epsilon = 1e-3
+    );
+
+    assert_abs_diff_eq!(
+        motor
+            .rotor()
+            .main_inductance(NonZeroU16::MIN, SpatialOrder::Electrical(1))
+            .eval(&[])
+            .get::<microhenry>(),
+        18.643,
+        epsilon = 1e-3
+    );
+    assert_abs_diff_eq!(
+        motor
+            .rotor()
+            .slot_leakage_inductance(NonZeroU16::MIN, SpatialOrder::Electrical(1))
+            .eval(&[])
+            .get::<microhenry>(),
+        0.1919,
+        epsilon = 1e-3
+    );
+    assert_abs_diff_eq!(
+        motor
+            .rotor()
+            .end_winding_leakage_inductance(NonZeroU16::MIN, SpatialOrder::Electrical(1))
+            .eval(&[])
+            .get::<microhenry>(),
+        0.0243,
+        epsilon = 1e-3
+    );
+    assert_abs_diff_eq!(
+        motor
+            .rotor()
+            .air_gap_leakage_inductance(NonZeroU16::MIN, SpatialOrder::Electrical(1))
+            .eval(&[])
+            .get::<microhenry>(),
+        0.3161,
+        epsilon = 1e-3
+    );
+    assert_abs_diff_eq!(
+        motor
+            .rotor()
+            .air_gap_inductance(NonZeroU16::MIN, SpatialOrder::Electrical(1))
+            .eval(&[])
+            .get::<microhenry>(),
+        18.959,
+        epsilon = 1e-3
+    );
+    assert_abs_diff_eq!(
+        motor
+            .rotor()
+            .inductance(NonZeroU16::MIN, SpatialOrder::Electrical(1))
+            .eval(&[])
+            .get::<microhenry>(),
+        19.17584,
+        epsilon = 1e-3
+    );
+}
+
+fn resistance_assessment(machine: &RotMachine) {
+    // Check the calculated phase resistance
+    assert_abs_diff_eq!(
+        machine
+            .stator()
+            .resistance(NonZeroU16::MIN)
+            .eval(&[ThermodynamicTemperature::new::<degree_celsius>(20.0).into()])
+            .get::<ohm>(),
+        1.0156,
+        epsilon = 1e-3
+    );
+    assert_abs_diff_eq!(
+        machine
+            .stator()
+            .resistance(NonZeroU16::MIN)
+            .eval(&[ThermodynamicTemperature::new::<degree_celsius>(120.0).into()])
+            .get::<ohm>(),
+        1.4148,
+        epsilon = 1e-3
+    );
+
+    assert_abs_diff_eq!(
+        machine
+            .rotor()
+            .resistance(NonZeroU16::MIN)
+            .eval(&[ThermodynamicTemperature::new::<degree_celsius>(20.0).into()])
+            .get::<microohm>(),
+        97.029,
+        epsilon = 1e-3
+    );
+    assert_abs_diff_eq!(
+        machine
+            .rotor()
+            .resistance(NonZeroU16::MIN)
+            .eval(&[ThermodynamicTemperature::new::<degree_celsius>(120.0).into()])
+            .get::<microohm>(),
+        135.1619,
+        epsilon = 1e-3
+    );
+
+    // Compare to direct calculation via the winding
+    {
+        let wdg = machine.stator().winding().expect("has winding");
+
+        let conditions = &[ThermodynamicTemperature::new::<degree_celsius>(20.0).into()];
+        assert_abs_diff_eq!(
+            machine
+                .stator()
+                .resistance(NonZeroU16::MIN)
+                .eval(conditions)
+                .get::<ohm>(),
+            wdg.resistance(machine.stator().core().as_core_ref(), NonZeroU16::MIN)
+                .eval(conditions)
+                .get::<ohm>(),
+            epsilon = 1e-3
+        );
+
+        let conditions = &[ThermodynamicTemperature::new::<degree_celsius>(120.0).into()];
+        assert_abs_diff_eq!(
+            machine
+                .stator()
+                .resistance(NonZeroU16::MIN)
+                .eval(conditions)
+                .get::<ohm>(),
+            wdg.resistance(machine.stator().core().as_core_ref(), NonZeroU16::MIN)
+                .eval(conditions)
+                .get::<ohm>(),
+            epsilon = 1e-3
+        );
+    }
+    {
+        let wdg = machine.rotor().winding().expect("has winding");
+
+        let conditions = &[ThermodynamicTemperature::new::<degree_celsius>(20.0).into()];
+        assert_abs_diff_eq!(
+            machine
+                .rotor()
+                .resistance(NonZeroU16::MIN)
+                .eval(conditions)
+                .get::<microohm>(),
+            wdg.resistance(machine.rotor().core().as_core_ref(), NonZeroU16::MIN)
+                .eval(conditions)
+                .get::<microohm>(),
+            epsilon = 1e-3
+        );
+
+        let conditions = &[ThermodynamicTemperature::new::<degree_celsius>(120.0).into()];
+        assert_abs_diff_eq!(
+            machine
+                .rotor()
+                .resistance(NonZeroU16::MIN)
+                .eval(conditions)
+                .get::<microohm>(),
+            wdg.resistance(machine.rotor().core().as_core_ref(), NonZeroU16::MIN)
+                .eval(conditions)
+                .get::<microohm>(),
+            epsilon = 1e-3
+        );
+    }
+}
+
+#[test]
+fn test_resistance() {
+    resistance_assessment(&&create_fls_364_v1())
+}
+
+#[test]
+fn test_slot_fill_factor() {
+    let motor = create_fls_364_v1();
+
+    for slot in 0..36 {
+        assert_abs_diff_eq!(
+            motor
+                .stator()
+                .slot_fill_factor_conductor_at(slot)
+                .unwrap_or_default(),
+            0.434,
+            epsilon = 1e-3
+        );
+        assert_abs_diff_eq!(
+            motor
+                .stator()
+                .slot_fill_factor_overall_at(slot)
+                .unwrap_or_default(),
+            0.574,
+            epsilon = 1e-3
+        );
+    }
+
+    for slot in 0..28 {
+        assert_abs_diff_eq!(
+            motor
+                .rotor()
+                .slot_fill_factor_conductor_at(slot)
+                .unwrap_or_default(),
+            0.851,
+            epsilon = 1e-3
+        );
+        assert_abs_diff_eq!(
+            motor
+                .rotor()
+                .slot_fill_factor_overall_at(slot)
+                .unwrap_or_default(),
+            0.851,
+            epsilon = 1e-3
+        );
+    }
+}
+
+#[cfg(feature = "serde")]
+mod serde_test {
+    use super::*;
+    use serde_mosaic::*;
+
+    fn create_dbm() -> DatabaseManager {
+        return DatabaseManager::open("stem_test_database/src", SerdeYaml).expect("must exist");
+    }
+
+    #[test]
+    fn test_resistance() {
+        let machine: RotMachine = create_dbm().read("FLS-364 V1").unwrap();
+        resistance_assessment(&machine)
+    }
 }
