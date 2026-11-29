@@ -144,6 +144,7 @@ pub enum AssemblyDrawable {
     },
 }
 
+#[cfg(feature = "cairo")]
 impl Transformation for AssemblyDrawable {
     fn translate(&mut self, shift: [f64; 2]) {
         match self {

@@ -4,11 +4,11 @@ use stem_winding::prelude::*;
 use crate::{
     assembly::{AssemblyExt, RotAssembly},
     error::Error,
-    machine::MachineExt,
+    machine::{MachineConstCache, MachineExt},
 };
 
 #[cfg(feature = "caching")]
-use super::{MachineConstCache, MachineMapCache};
+use super::MachineMapCache;
 
 #[cfg(feature = "serde")]
 use serde::{Deserialize, Serialize};

@@ -4,14 +4,14 @@ use stem_winding::prelude::*;
 use crate::{
     assembly::{AssemblyExt, LinAssembly},
     error::Error,
-    machine::MachineExt,
+    machine::{MachineConstCache, MachineExt},
     private,
 };
 
 use planar_geo::prelude::ToBoundingBox;
 
 #[cfg(feature = "caching")]
-use super::{MachineConstCache, MachineMapCache};
+use super::MachineMapCache;
 
 #[cfg(feature = "serde")]
 use serde::{Deserialize, Serialize};
