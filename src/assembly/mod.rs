@@ -1,17 +1,95 @@
-pub mod assembly_ext;
+/*!
+Types and traits for stator and rotor assemblies, each consisting of a
+magnetic [`Core`] and optional components such as [`Winding`]s,
+[`MagnetAssembly`]s or [`Sleeve`]s.
+
+[stem_machine](crate) defines two types of electrical machines: rotary
+machines ([`RotMachine`](crate::machine::RotMachine)) and linear machines
+([`LinMachine`](crate::machine::LinMachine)). Correspondingly, this module
+provides [`RotAssembly`] and [`LinAssembly`] types, representing the stator
+or rotor of the respective machine type.
+
+In addition to these two base types, there are several enum types, such as
+[`Assembly`], [`AssemblyRef`] and [`AssemblyRefMut`], which provide owning
+and borrowing variants for working with either assembly type. The
+[`AssemblyExt`] trait defines a common interface implemented by all these
+assembly types.
+
+Every assembly is built around either a [`RotCore`] or a [`LinCore`],
+depending on the machine type. Additional components can be mounted on or
+inside the core, including a [`Winding`], surface-mounted or interior
+[`MagnetAssembly`]s, and a [`Sleeve`] covering the air-gap surface of the
+core.
+
+The following images show examples for rotary and linear assemblies:
+
+ */
+#![cfg_attr(feature = "doc-images",
+cfg_attr(all(),
+doc = ::embed_doc_image::embed_image!("lin_rotor.svg", "docs/img/lin_rotor.svg"),
+doc = ::embed_doc_image::embed_image!("rot_rotor.svg", "docs/img/rot_rotor.svg"),
+))]
+#![cfg_attr(feature = "doc-images", doc = "")]
+#![cfg_attr(
+    feature = "doc-images",
+    doc = "![Linear rotor with surface magnets][lin_rotor.svg]"
+)]
+#![cfg_attr(
+    feature = "doc-images",
+    doc = "_A linear assembly with surface magnets_"
+)]
+#![cfg_attr(
+    feature = "doc-images",
+    doc = "![Rotary rotor with interior magnets and a winding][rot_rotor.svg]"
+)]
+#![cfg_attr(
+    feature = "doc-images",
+    doc = "_A rotary assembly with interior magnets and a cage winding_"
+)]
+#![cfg_attr(
+    not(feature = "doc-images"),
+    doc = "**Doc images not enabled**. Compile docs with `cargo doc --features 'doc-images'` and Rust version >= 1.54."
+)]
+/*!
+
+Many methods provided by [`AssemblyExt`] delegate to methods of
+[`CoreExt`] and [`Winding`], providing a convenient assembly-level interface
+that handles the absence of optional components. For example,
+[`AssemblyExt::resistance`] calls [`Winding::resistance`] if the assembly
+contains a [`winding`](AssemblyExt::winding), passing [`AssemblyExt::core`]
+as the second argument. If no winding is present, it returns 0 Ω instead.
+
+# Caching
+
+If the `caching` feature is enabled, assemblies containing a winding are
+initialized with a bounded LRU cache by default. The cache avoids repeated
+expensive calculations, particularly those involving winding properties.
+Assemblies without a winding can also use a cache, although it then only
+applies to a few non-winding properties such as
+[`AssemblyExt::slot_opening_factor`] (which wraps
+[`CoreExt::slot_opening_factor`]). aching is less beneficial in these cases, it
+is disabled by default and must be enabled manually.
+
+Caching can be enabled or disabled at runtime on owning or mutable assembly
+types via [`RotAssembly::set_caching`], [`LinAssembly::set_caching`],
+[`Assembly::set_caching`] and [`AssemblyRefMut::set_caching`]. Disabling
+caching discards the current cache. A new cache is created when caching is
+enabled again.
+*/
 
 use planar_geo::prelude::*;
 use std::num::NonZeroU16;
 
+mod assembly_ext;
 pub use assembly_ext::*;
 
-pub mod lin_assembly;
+mod lin_assembly;
 pub use lin_assembly::*;
 
-pub mod rot_assembly;
+mod rot_assembly;
 pub use rot_assembly::*;
 
-pub mod sleeve;
+mod sleeve;
 pub use sleeve::*;
 
 use stem_winding::prelude::*;

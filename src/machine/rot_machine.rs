@@ -58,10 +58,10 @@ impl DatabaseEntry for RotMachine {
 
 impl RotMachine {
     pub fn new(name: String, stator: RotAssembly, rotor: RotAssembly) -> Result<Self, Error> {
-        if stator.is_outer_part() && rotor.is_outer_part() {
+        if stator.is_outer() && rotor.is_outer() {
             return Err(Error::TwoOuterAssemblies);
         }
-        if !stator.is_outer_part() && !rotor.is_outer_part() {
+        if !stator.is_outer() && !rotor.is_outer() {
             return Err(Error::TwoInnerAssemblies);
         }
 
@@ -149,6 +149,16 @@ impl RotMachine {
 
     pub fn inertia(&self) -> VarQuantity<MomentOfInertia> {
         self.rotor().inertia()
+    }
+}
+
+impl planar_geo::prelude::ToBoundingBox for RotMachine {
+    fn bounding_box(&self) -> planar_geo::prelude::BoundingBox {
+        if self.stator.is_outer() {
+            self.stator.bounding_box()
+        } else {
+            self.rotor.bounding_box()
+        }
     }
 }
 

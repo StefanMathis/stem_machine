@@ -1,9 +1,12 @@
+//! This module provides [`RotAssembly`] - a stator or rotor assembly for rotary
+//! machines. See [crate::assembly] for details.
+
 use std::{f64::consts::PI, num::NonZeroU16, sync::Arc};
 
 use compare_variables::{Comparison, compare_variables};
 use stem_winding::prelude::*;
 
-use planar_geo::prelude::ToBoundingBox;
+use planar_geo::prelude::{BoundingBox, ToBoundingBox};
 
 use super::{AssemblyConstCache, AssemblyExt, Sleeve, SleeveDef, infinite_length};
 use crate::{error::Error, private};
@@ -91,6 +94,12 @@ impl RotAssembly {
             surface_magnet_assembly.as_ref(),
         );
 
+        #[cfg(feature = "caching")]
+        let map_cache = match winding.as_ref() {
+            Some(wdg) => Some(AssemblyMapCache::new(wdg.phases().get().into())),
+            None => None,
+        };
+
         return Ok(Self {
             core,
             winding,
@@ -99,7 +108,7 @@ impl RotAssembly {
             is_stator: true,
             const_cache,
             #[cfg(feature = "caching")]
-            map_cache: None,
+            map_cache,
         });
     }
 
@@ -162,7 +171,7 @@ impl RotAssembly {
     }
 
     /// Return true if the component is an outer part of the motor motor.
-    pub fn is_outer_part(&self) -> bool {
+    pub fn is_outer(&self) -> bool {
         return self.yoke_radius() > self.air_gap_radius();
     }
 
@@ -191,7 +200,7 @@ impl RotAssembly {
             }
             None => Length::new::<meter>(0.0),
         };
-        if self.is_outer_part() {
+        if self.is_outer() {
             return self.air_gap_radius() - offset;
         } else {
             return self.air_gap_radius() + offset;
@@ -218,6 +227,17 @@ impl RotAssembly {
 }
 
 impl crate::private::Sealed for RotAssembly {}
+
+impl ToBoundingBox for RotAssembly {
+    fn bounding_box(&self) -> BoundingBox {
+        if self.is_outer() {
+            self.core().shape().bounding_box()
+        } else {
+            let ag = self.air_gap_radius().get::<meter>();
+            BoundingBox::new(-ag, ag, -ag, ag)
+        }
+    }
+}
 
 impl AssemblyExt for RotAssembly {
     type Core<'a> = &'a RotCore;
@@ -612,6 +632,12 @@ impl AssemblyExt for RotAssembly {
 
 impl<'a> private::Sealed for &'a RotAssembly {}
 
+impl<'a> ToBoundingBox for &'a RotAssembly {
+    fn bounding_box(&self) -> BoundingBox {
+        (*self).bounding_box()
+    }
+}
+
 impl<'a> AssemblyExt for &'a RotAssembly {
     type Core<'b>
         = &'b RotCore
@@ -786,6 +812,9 @@ impl<'de> Deserialize<'de> for RotAssembly {
             core_air_gap: Length,
             #[serde(default = "infinite_length")]
             effective_air_gap: Length,
+            #[cfg(feature = "caching")]
+            #[serde(default)]
+            enable_caching: Option<bool>,
         }
 
         let de = RotAssemblySerde::deserialize(deserializer)?;
@@ -805,6 +834,11 @@ impl<'de> Deserialize<'de> for RotAssembly {
                 assembly
                     .set_effective_air_gap(de.effective_air_gap)
                     .map_err(serde::de::Error::custom)?;
+
+                if let Some(enable) = de.enable_caching {
+                    assembly.set_caching(enable);
+                }
+
                 Ok(assembly)
             }
             Err(err) => Err(serde::de::Error::custom(err)),

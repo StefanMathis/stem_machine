@@ -72,7 +72,7 @@ impl From<AngularVelocity> for LinearOrAngularVelocity {
     }
 }
 
-pub trait MachineExt: crate::private::Sealed {
+pub trait MachineExt: crate::private::Sealed + planar_geo::prelude::ToBoundingBox {
     type Assembly<'a>: AssemblyExt
     where
         Self: 'a;
@@ -200,6 +200,15 @@ impl From<LinMachine> for Machine {
 
 impl crate::private::Sealed for Machine {}
 
+impl planar_geo::prelude::ToBoundingBox for Machine {
+    fn bounding_box(&self) -> planar_geo::prelude::BoundingBox {
+        match self {
+            Self::Rot(rot_machine) => rot_machine.bounding_box(),
+            Self::Lin(lin_machine) => lin_machine.bounding_box(),
+        }
+    }
+}
+
 impl MachineExt for Machine {
     type Assembly<'a> = AssemblyRef<'a>;
 
@@ -283,6 +292,15 @@ impl<'a> From<&'a LinMachine> for MachineRef<'a> {
 }
 
 impl<'a> crate::private::Sealed for MachineRef<'a> {}
+
+impl<'a> planar_geo::prelude::ToBoundingBox for MachineRef<'a> {
+    fn bounding_box(&self) -> planar_geo::prelude::BoundingBox {
+        match self {
+            Self::Rot(rot_machine) => rot_machine.bounding_box(),
+            Self::Lin(lin_machine) => lin_machine.bounding_box(),
+        }
+    }
+}
 
 impl<'a> MachineExt for MachineRef<'a> {
     type Assembly<'b>
@@ -376,6 +394,15 @@ impl<'a> From<&'a mut LinMachine> for MachineRefMut<'a> {
 }
 
 impl<'a> crate::private::Sealed for MachineRefMut<'a> {}
+
+impl<'a> planar_geo::prelude::ToBoundingBox for MachineRefMut<'a> {
+    fn bounding_box(&self) -> planar_geo::prelude::BoundingBox {
+        match self {
+            Self::Rot(rot_machine) => rot_machine.bounding_box(),
+            Self::Lin(lin_machine) => lin_machine.bounding_box(),
+        }
+    }
+}
 
 impl<'a> MachineExt for MachineRefMut<'a> {
     type Assembly<'b>

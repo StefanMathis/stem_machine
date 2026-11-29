@@ -1,0 +1,202 @@
+use std::{num::NonZeroU16, sync::Arc};
+
+use approxim::assert_abs_diff_eq;
+use cairo_viewport::bounding_box::ToBoundingBox;
+use stem_machine::prelude::*;
+
+fn create_stator() -> LinAssembly {
+    let mut conductor_material = Material::default();
+    conductor_material.set_electrical_resistivity(
+        VarQuantity::new(
+            unary::FirstOrderTaylor::new(
+                DynQuantity::new(1e-6 / 56.0, PredefUnit::ElectricalResistivity),
+                DynQuantity::new(0.00393, PredefUnit::None)
+                    / DynQuantity::new(1.0, PredefUnit::Temperature),
+                DynQuantity::new(293.15, PredefUnit::Temperature),
+            )
+            .expect("valid resistivity"),
+        )
+        .expect("valid quantity"),
+    );
+    conductor_material
+        .set_mass_density(MassDensity::new::<kilogram_per_cubic_meter>(8920.0).into());
+
+    let mut core_material = Material::default();
+    core_material.set_mass_density(MassDensity::new::<kilogram_per_cubic_meter>(7650.0).into());
+
+    let wire = SffWire::new(Arc::new(conductor_material), 0.375, 0.4).expect("valid wire");
+
+    let winding = ToothCoilWinding::new(ToothCoilBuilder {
+        slots: NonZeroU16::new(12).expect("not zero"),
+        pole_pairs: NonZeroU16::new(5).expect("not zero"),
+        phases: NonZeroU16::new(3).expect("not zero"),
+        layers: NonZeroU16::new(2).expect("not zero"),
+        winding_table_constructor: WindingTableConstructor::Tingley,
+        turns_per_coil: 10.try_into().expect("not zero"),
+        parallel_paths: 1.try_into().expect("not zero"),
+        connection: Connection::Star,
+        end_winding_leakage_coefficient: 0.25,
+        wire: Arc::new(wire),
+        end_winding_half_turn_length_override: None,
+    })
+    .expect("valid winding");
+
+    let stator_slot = RectangularSlot::new(
+        Length::new::<millimeter>(10.0),
+        Length::new::<millimeter>(2.0),
+        Length::new::<millimeter>(12.0),
+        Length::new::<millimeter>(1.0),
+        true,
+    )
+    .expect("valid slot");
+
+    let stator_core = LinCore::new(LinCoreBuilder {
+        axial_length: Length::new::<millimeter>(165.0),
+        axial_coil_overhang: Length::new::<millimeter>(6.0),
+        skew_angle: 0.0,
+        iron_fill_factor: 0.95,
+        material: Arc::new(Material::default()),
+        pole_pairs: NonZeroU16::new(5).expect("not zero"),
+        air_gap: Box::new(SlottedAirGap::new(
+            NonZeroU16::new(12).expect("not zero"),
+            true,
+            CarterFactorModel::Bin12,
+            Arc::new(stator_slot),
+        )),
+        flux_barrier: None,
+        height: Length::new::<millimeter>(20.0),
+        width: Length::new::<millimeter>(200.0),
+    })
+    .expect("valid core");
+
+    return LinAssembly::new(stator_core, Some(Arc::new(winding)), None, None)
+        .expect("valid assembly");
+}
+
+fn create_rotor() -> LinAssembly {
+    let mut magnet_material = Material::default();
+    magnet_material.set_mass_density(MassDensity::new::<kilogram_per_cubic_meter>(8300.0).into());
+
+    let core = LinCore::new(LinCoreBuilder {
+        axial_length: Length::new::<millimeter>(165.0),
+        axial_coil_overhang: Length::new::<millimeter>(0.0),
+        skew_angle: 0.0,
+        iron_fill_factor: 0.95,
+        material: Arc::new(Material::default()),
+        pole_pairs: NonZeroU16::new(5).expect("not zero"),
+        air_gap: Box::new(PlainAirGap {
+            num_segments: 0,
+            air_gap_winding_height: Length::new::<millimeter>(0.0),
+            winding_coverage: 0.0,
+            starts_in_slot_middle: false,
+            slots: 0,
+        }),
+        flux_barrier: None,
+        height: Length::new::<millimeter>(10.0),
+        width: Length::new::<millimeter>(200.0),
+    })
+    .expect("valid core");
+
+    let magnet = BlockMagnet::new(
+        Length::new::<millimeter>(20.0),
+        Length::new::<millimeter>(8.0),
+        Length::new::<millimeter>(5.0),
+        Length::new::<millimeter>(0.0),
+        Arc::new(magnet_material),
+    )
+    .expect("valid magnet");
+    let surface_magnet_assembly = MagnetAssembly::new(
+        magnet,
+        1.try_into().expect("not zero"),
+        2.try_into().expect("not zero"),
+    );
+
+    return LinAssembly::new(core, None, Some(surface_magnet_assembly), None)
+        .expect("valid assembly");
+}
+
+fn create_machine() -> LinMachine {
+    LinMachine::new(
+        "Linear machine".into(),
+        create_stator(),
+        create_rotor(),
+        Length::new::<millimeter>(1.0),
+    )
+    .expect("valid machine")
+}
+
+#[test]
+fn test_resistance() {
+    let machine = create_machine();
+
+    // Check the calculated phase resistance
+    assert_abs_diff_eq!(
+        machine
+            .stator()
+            .resistance(NonZeroU16::MIN)
+            .eval(&[ThermodynamicTemperature::new::<degree_celsius>(20.0).into()])
+            .get::<ohm>(),
+        0.1311,
+        epsilon = 1e-3
+    );
+}
+
+#[test]
+fn test_bounding_box() {
+    let machine = create_machine();
+
+    let bbs = machine.stator().bounding_box();
+    assert_abs_diff_eq!(bbs.xmin(), 0.0, epsilon = 1e-3);
+    assert_abs_diff_eq!(bbs.xmax(), 0.2, epsilon = 1e-3);
+    assert_abs_diff_eq!(bbs.ymin(), 0.0, epsilon = 1e-3);
+    assert_abs_diff_eq!(bbs.ymax(), 0.02, epsilon = 1e-3);
+
+    let bbr = machine.rotor().bounding_box();
+    assert_abs_diff_eq!(bbr.xmin(), 0.0, epsilon = 1e-3);
+    assert_abs_diff_eq!(bbr.xmax(), 0.2, epsilon = 1e-3);
+    assert_abs_diff_eq!(bbr.ymin(), -0.016, epsilon = 1e-3);
+    assert_abs_diff_eq!(bbr.ymax(), -0.006, epsilon = 1e-3);
+
+    let bb = machine.bounding_box();
+    assert_abs_diff_eq!(bb.xmin(), 0.0, epsilon = 1e-3);
+    assert_abs_diff_eq!(bb.xmax(), 0.2, epsilon = 1e-3);
+    assert_abs_diff_eq!(bb.ymin(), -0.016, epsilon = 1e-3);
+    assert_abs_diff_eq!(bb.ymax(), 0.02, epsilon = 1e-3);
+}
+
+#[cfg(feature = "cairo")]
+#[test]
+fn test_plot() {
+    use cairo_viewport::*;
+
+    let motor = create_machine();
+
+    let view = Viewport::from_bounded_entity(&motor, SideLength::Long(500));
+    let path = std::path::Path::new("tests/img/lin_machine.png");
+
+    let stator_zone_config = ZoneDrawablesConfig::new(
+        ZoneBackgroundColor::Phase,
+        ZoneCenterConfig::Arrow(ZoneArrowConfig::new(false, 0.8, None)),
+        true,
+    );
+    let rotor_zone_config =
+        ZoneDrawablesConfig::new(ZoneBackgroundColor::Default, ZoneCenterConfig::None, true);
+
+    let callback = |path: &std::path::Path| {
+        view.write_to_file(path, |cr| {
+            cr.set_source_rgb(1.0, 1.0, 1.0);
+            cr.paint()?;
+
+            for d in motor.stator().drawables(&stator_zone_config, true) {
+                d.draw(cr)?;
+            }
+
+            for d in motor.rotor().drawables(&rotor_zone_config, true) {
+                d.draw(cr)?;
+            }
+
+            Ok(())
+        })
+    };
+    assert!(compare_or_create(path, &callback, 0.99).is_ok());
+}

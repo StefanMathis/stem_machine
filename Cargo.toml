@@ -37,3 +37,7 @@ approxim = { version = "0.6" }
 
 [target.'cfg(target_os = "linux")'.dev-dependencies]
 cairo_viewport = { version = "0.3", features = ["image-compare"] }
+
+[[example]]
+name = "plot"
+required-features = ["cairo"]

@@ -1,10 +1,15 @@
+//! This module provides [`LinAssembly`] - a stator or rotor assembly for linear
+//! machines. See [crate::assembly] for details.
+
 use std::{num::NonZeroU16, sync::Arc};
 
 use compare_variables::{Comparison, compare_variables};
 use stem_winding::prelude::*;
 
+use planar_geo::prelude::{BoundingBox, ToBoundingBox};
+
 use super::{AssemblyConstCache, Sleeve, SleeveDef, infinite_length};
-use crate::{error::Error, private};
+use crate::{assembly::AssemblyExt, error::Error, private};
 
 #[cfg(feature = "caching")]
 use super::AssemblyMapCache;
@@ -89,6 +94,12 @@ impl LinAssembly {
             surface_magnet_assembly.as_ref(),
         );
 
+        #[cfg(feature = "caching")]
+        let map_cache = match winding.as_ref() {
+            Some(wdg) => Some(AssemblyMapCache::new(wdg.phases().get().into())),
+            None => None,
+        };
+
         return Ok(Self {
             core,
             winding,
@@ -96,7 +107,7 @@ impl LinAssembly {
             sleeve,
             const_cache,
             #[cfg(feature = "caching")]
-            map_cache: None,
+            map_cache,
             is_stator: true,
         });
     }
@@ -149,6 +160,24 @@ impl LinAssembly {
 }
 
 impl private::Sealed for LinAssembly {}
+
+impl ToBoundingBox for LinAssembly {
+    fn bounding_box(&self) -> BoundingBox {
+        let width = self.core.width().get::<meter>();
+        let core_height = self.core.height().get::<meter>();
+        if self.is_stator {
+            let magnet_height = self
+                .surface_magnet_assembly
+                .as_ref()
+                .map(|m| m.magnet().shape().bounding_box().height())
+                .unwrap_or_default();
+            BoundingBox::new(0.0, width, -magnet_height, core_height)
+        } else {
+            let core_air_gap = self.core_air_gap().get::<meter>();
+            BoundingBox::new(0.0, width, -(core_air_gap + core_height), -core_air_gap)
+        }
+    }
+}
 
 impl super::AssemblyExt for LinAssembly {
     type Core<'a> = &'a LinCore;
@@ -543,6 +572,12 @@ impl super::AssemblyExt for LinAssembly {
 
 impl<'a> private::Sealed for &'a LinAssembly {}
 
+impl<'a> ToBoundingBox for &'a LinAssembly {
+    fn bounding_box(&self) -> BoundingBox {
+        (*self).bounding_box()
+    }
+}
+
 impl<'a> super::AssemblyExt for &'a LinAssembly {
     type Core<'b>
         = &'b LinCore
@@ -717,6 +752,9 @@ impl<'de> Deserialize<'de> for LinAssembly {
             core_air_gap: Length,
             #[serde(default = "infinite_length")]
             effective_air_gap: Length,
+            #[cfg(feature = "caching")]
+            #[serde(default)]
+            enable_caching: Option<bool>,
         }
 
         let de = LinAssemblySerde::deserialize(deserializer)?;
@@ -736,6 +774,11 @@ impl<'de> Deserialize<'de> for LinAssembly {
                 assembly
                     .set_effective_air_gap(de.effective_air_gap)
                     .map_err(serde::de::Error::custom)?;
+
+                if let Some(enable) = de.enable_caching {
+                    assembly.set_caching(enable);
+                }
+
                 Ok(assembly)
             }
             Err(err) => Err(serde::de::Error::custom(err)),

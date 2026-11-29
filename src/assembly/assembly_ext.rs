@@ -1,3 +1,6 @@
+//! This module provides [`AssemblyExt`] which defines the common interface of
+//! all assemblies. See [crate::assembly] for details.
+
 use std::num::NonZeroU16;
 
 use compare_variables::Comparison;
@@ -33,7 +36,7 @@ pub type ElectricCurrentLoading = uom::si::Quantity<
 /// winding are needed or which are expensive to calculate and are therefore
 /// cached. All other functions can be found by accessing the
 /// [`core`](AssemblyExt:core) or [`winding`](AssemblyExt:winding)directly.
-pub trait AssemblyExt: crate::private::Sealed {
+pub trait AssemblyExt: crate::private::Sealed + planar_geo::prelude::ToBoundingBox {
     type Core<'a>: CoreExt
     where
         Self: 'a;
@@ -333,6 +336,15 @@ impl From<LinAssembly> for Assembly {
 
 impl crate::private::Sealed for Assembly {}
 
+impl ToBoundingBox for Assembly {
+    fn bounding_box(&self) -> BoundingBox {
+        match self {
+            Self::Rot(rot_assembly) => rot_assembly.bounding_box(),
+            Self::Lin(lin_assembly) => lin_assembly.bounding_box(),
+        }
+    }
+}
+
 impl AssemblyExt for Assembly {
     type Core<'a> = CoreRef<'a>;
 
@@ -587,6 +599,15 @@ impl<'a> From<&'a LinAssembly> for AssemblyRef<'a> {
 }
 
 impl<'a> crate::private::Sealed for AssemblyRef<'a> {}
+
+impl<'a> ToBoundingBox for AssemblyRef<'a> {
+    fn bounding_box(&self) -> BoundingBox {
+        match self {
+            Self::Rot(rot_assembly) => rot_assembly.bounding_box(),
+            Self::Lin(lin_assembly) => lin_assembly.bounding_box(),
+        }
+    }
+}
 
 impl<'a> AssemblyExt for AssemblyRef<'a> {
     type Core<'b>
@@ -883,6 +904,15 @@ impl<'a> AssemblyRefMut<'a> {
 }
 
 impl<'a> crate::private::Sealed for AssemblyRefMut<'a> {}
+
+impl<'a> ToBoundingBox for AssemblyRefMut<'a> {
+    fn bounding_box(&self) -> BoundingBox {
+        match self {
+            Self::Rot(rot_assembly) => rot_assembly.bounding_box(),
+            Self::Lin(lin_assembly) => lin_assembly.bounding_box(),
+        }
+    }
+}
 
 impl<'a> AssemblyExt for AssemblyRefMut<'a> {
     type Core<'b>

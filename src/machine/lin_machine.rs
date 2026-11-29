@@ -104,15 +104,7 @@ impl LinMachine {
         motor.rotor.set_is_stator(false);
 
         // Calculate the effective air gap and set it for stator and rotor
-        let [core_air_gap, effective_air_gap] =
-            air_gaps(motor.stator(), motor.rotor(), geometric_air_gap);
-
-        motor.stator.set_core_air_gap(core_air_gap)?;
-        motor.rotor.set_core_air_gap(core_air_gap)?;
-
-        motor.stator.set_effective_air_gap(effective_air_gap)?;
-        motor.rotor.set_effective_air_gap(effective_air_gap)?;
-
+        air_gaps(&mut motor.stator, &mut motor.rotor, geometric_air_gap)?;
         return Ok(motor);
     }
 
@@ -146,25 +138,34 @@ impl LinMachine {
         geometric_air_gap: Length,
     ) -> Result<(), Comparison<Length>> {
         let zero_length = Length::new::<meter>(0.0);
-
-        let [core_air_gap, effective_air_gap] =
-            air_gaps(self.stator(), self.rotor(), geometric_air_gap);
-
         compare_variables!(geometric_air_gap > zero_length)?;
-        self.const_cache.geometric_air_gap = geometric_air_gap;
 
-        self.stator.set_core_air_gap(core_air_gap)?;
-        self.rotor.set_core_air_gap(core_air_gap)?;
+        let old_core_air_gap = self.stator.core_air_gap();
+        let old_effective_air_gap = self.stator.effective_air_gap();
 
-        self.stator.set_effective_air_gap(effective_air_gap)?;
-        self.rotor.set_effective_air_gap(effective_air_gap)?;
+        match air_gaps(&mut self.stator, &mut self.rotor, geometric_air_gap) {
+            Ok(_) => {
+                self.const_cache.geometric_air_gap = geometric_air_gap;
+                Ok(())
+            }
+            Err(err) => {
+                self.stator.set_core_air_gap(old_core_air_gap)?;
+                self.rotor.set_core_air_gap(old_core_air_gap)?;
 
-        Ok(())
+                self.stator.set_effective_air_gap(old_effective_air_gap)?;
+                self.rotor.set_effective_air_gap(old_effective_air_gap)?;
+                Err(err)
+            }
+        }
     }
 }
 
 /// Returns `[core_air_gap, effective_air_gap]`.
-fn air_gaps(stator: &LinAssembly, rotor: &LinAssembly, geometric_air_gap: Length) -> [Length; 2] {
+fn air_gaps(
+    stator: &mut LinAssembly,
+    rotor: &mut LinAssembly,
+    geometric_air_gap: Length,
+) -> Result<(), Comparison<Length>> {
     let stator_offset = {
         let sleeve_thickness = stator
             .sleeve()
@@ -198,8 +199,22 @@ fn air_gaps(stator: &LinAssembly, rotor: &LinAssembly, geometric_air_gap: Length
     };
 
     let core_air_gap = geometric_air_gap + stator_offset + rotor_offset;
+
+    stator.set_core_air_gap(core_air_gap)?;
+    rotor.set_core_air_gap(core_air_gap)?;
+
     let effective_air_gap = core_air_gap * stator.carter_factor() * rotor.carter_factor();
-    [core_air_gap, effective_air_gap]
+
+    stator.set_effective_air_gap(effective_air_gap)?;
+    rotor.set_effective_air_gap(effective_air_gap)?;
+
+    Ok(())
+}
+
+impl planar_geo::prelude::ToBoundingBox for LinMachine {
+    fn bounding_box(&self) -> planar_geo::prelude::BoundingBox {
+        self.stator.bounding_box().union(&self.rotor.bounding_box())
+    }
 }
 
 impl MachineExt for LinMachine {
