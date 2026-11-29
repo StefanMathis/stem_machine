@@ -1,6 +1,5 @@
 #[cfg(feature = "caching")]
 mod caching_tests {
-
     use std::{
         num::NonZeroU16,
         sync::{
