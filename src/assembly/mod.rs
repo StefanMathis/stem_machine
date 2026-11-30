@@ -54,20 +54,31 @@ doc = ::embed_doc_image::embed_image!("rot_rotor.svg", "docs/img/rot_rotor.svg")
 
 # Caching
 
-If the `caching` feature is enabled, assemblies containing a winding are
-initialized with a bounded LRU cache by default. The cache avoids repeated
-expensive calculations, particularly those involving winding properties.
-Assemblies without a winding can also use a cache, although it then only
-applies to a few non-winding properties such as
-[`AssemblyExt::slot_opening_factor`] (which wraps
-[`CoreExt::slot_opening_factor`]). aching is less beneficial in these cases, it
-is disabled by default and must be enabled manually.
+Some constant properties that are expensive to calculate, such as
+[`AssemblyExt::pole_coverage`], are precomputed during construction and
+stored in a static cache associated with the assembly. When a property is
+available both through [`AssemblyExt`] and one of its components (see, for
+example, [`AssemblyExt::pole_coverage`] and [`CoreExt::pole_coverage`]),
+it is recommended to use the assembly-level method. It simply returns the
+precomputed value and is therefore very cheap.
 
-Caching can be enabled or disabled at runtime on owning or mutable assembly
-types via [`RotAssembly::set_caching`], [`LinAssembly::set_caching`],
-[`Assembly::set_caching`] and [`AssemblyRefMut::set_caching`]. Disabling
-caching discards the current cache. A new cache is created when caching is
-enabled again.
+If the `caching` feature is enabled, a dynamic, thread-safe bounded LRU
+cache is used for expensive calculations that depend on runtime inputs,
+such as [`AssemblyExt::main_inductance`], which requires specifying the
+phase and spatial order. This cache is enabled automatically during
+construction if the assembly contains a winding.
+
+Assemblies without a winding can also use the cache, although it then only
+benefits a few non-winding properties, such as
+[`AssemblyExt::slot_opening_factor`] (which wraps
+[`CoreExt::slot_opening_factor`]). Since caching is less valuable in these
+cases, it is disabled by default and must be enabled manually.
+
+Caching can be enabled or disabled at runtime on owning or mutable
+assembly types via [`RotAssembly::set_caching`], [`LinAssembly::set_caching`],
+[`Assembly::set_caching`] and [`AssemblyRefMut::set_caching`]. Disabling caching
+discards the current cache. A new cache is created when caching is enabled
+again.
 */
 
 use planar_geo::prelude::*;
