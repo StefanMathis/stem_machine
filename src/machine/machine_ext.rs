@@ -99,6 +99,8 @@ pub trait MachineExt: crate::private::Sealed + planar_geo::prelude::ToBoundingBo
 
     fn skew_factor(&self, spatial_order: SpatialOrder) -> f64;
 
+    fn as_machine_ref(&self) -> MachineRef<'_>;
+
     // ===================================================================
 
     fn lin_or_rot(&self) -> LinOrRot {
@@ -261,6 +263,13 @@ impl MachineExt for Machine {
             Self::Lin(lin_machine) => lin_machine.skew_factor(spatial_order),
         }
     }
+
+    fn as_machine_ref(&self) -> MachineRef<'_> {
+        match self {
+            Self::Rot(rot_machine) => rot_machine.into(),
+            Self::Lin(lin_machine) => lin_machine.into(),
+        }
+    }
 }
 
 #[cfg(feature = "serde")]
@@ -274,6 +283,7 @@ impl DatabaseEntry for Machine {
     }
 }
 
+#[derive(Clone)]
 pub enum MachineRef<'a> {
     Rot(&'a RotMachine),
     Lin(&'a LinMachine),
@@ -356,6 +366,10 @@ impl<'a> MachineExt for MachineRef<'a> {
             Self::Rot(rot_machine) => (*rot_machine).skew_factor(spatial_order),
             Self::Lin(lin_machine) => (*lin_machine).skew_factor(spatial_order),
         }
+    }
+
+    fn as_machine_ref(&self) -> MachineRef<'_> {
+        self.clone()
     }
 }
 
@@ -457,6 +471,13 @@ impl<'a> MachineExt for MachineRefMut<'a> {
         match self {
             Self::Rot(rot_machine) => (*rot_machine).skew_factor(spatial_order),
             Self::Lin(lin_machine) => (*lin_machine).skew_factor(spatial_order),
+        }
+    }
+
+    fn as_machine_ref(&self) -> MachineRef<'_> {
+        match self {
+            Self::Rot(rot_machine) => (&**rot_machine).into(),
+            Self::Lin(lin_machine) => (&**lin_machine).into(),
         }
     }
 }

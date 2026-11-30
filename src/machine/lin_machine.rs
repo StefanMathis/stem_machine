@@ -280,6 +280,10 @@ impl MachineExt for LinMachine {
             calculate()
         }
     }
+
+    fn as_machine_ref(&self) -> super::MachineRef<'_> {
+        super::MachineRef::Lin(self)
+    }
 }
 
 impl private::Sealed for LinMachine {}

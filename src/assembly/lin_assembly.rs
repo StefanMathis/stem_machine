@@ -190,6 +190,10 @@ impl super::AssemblyExt for LinAssembly {
         &self.core
     }
 
+    fn core_ref<'a>(&'a self) -> CoreRef<'a> {
+        self.core.as_core_ref()
+    }
+
     fn winding(&self) -> Option<&dyn Winding> {
         self.winding.as_ref().map(|w| &**w)
     }
@@ -250,17 +254,6 @@ impl super::AssemblyExt for LinAssembly {
 
     fn num_surface_magnets(&self) -> usize {
         self.const_cache.num_surface_magnets
-    }
-
-    fn coil_properties_iter<'a>(&'a self) -> Option<CoilPropertyIterator<'a>> {
-        self.winding()
-            .map(|w| w.coil_properties_iter(self.core().as_core_ref()))
-    }
-
-    fn coil_properties_at<'a>(&'a self, zone: Zone) -> Option<CoilProperties<'a>> {
-        self.winding()
-            .map(|w| w.coil_properties_at(self.core().as_core_ref(), zone))
-            .flatten()
     }
 
     fn flux_linkage_per_air_gap_flux_density(
@@ -568,6 +561,10 @@ impl super::AssemblyExt for LinAssembly {
             })
             .unwrap_or_default()
     }
+
+    fn as_assembly_ref(&self) -> super::AssemblyRef<'_> {
+        super::AssemblyRef::Lin(self)
+    }
 }
 
 impl<'a> private::Sealed for &'a LinAssembly {}
@@ -586,6 +583,10 @@ impl<'a> super::AssemblyExt for &'a LinAssembly {
 
     fn core(&self) -> Self::Core<'_> {
         (*self).core()
+    }
+
+    fn core_ref<'b>(&'b self) -> CoreRef<'b> {
+        self.core.as_core_ref()
     }
 
     fn winding(&self) -> Option<&dyn Winding> {
@@ -704,10 +705,6 @@ impl<'a> super::AssemblyExt for &'a LinAssembly {
         (*self).slot_leakage_inductance(phase, spatial_order)
     }
 
-    fn coil_properties_iter<'assembly>(&'assembly self) -> Option<CoilPropertyIterator<'assembly>> {
-        (*self).coil_properties_iter()
-    }
-
     fn coil_properties_at<'assembly>(
         &'assembly self,
         zone: Zone,
@@ -717,6 +714,10 @@ impl<'a> super::AssemblyExt for &'a LinAssembly {
 
     fn is_stator(&self) -> bool {
         (*self).is_stator()
+    }
+
+    fn as_assembly_ref(&self) -> super::AssemblyRef<'_> {
+        super::AssemblyRef::Lin(*self)
     }
 }
 

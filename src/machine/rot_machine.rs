@@ -239,6 +239,10 @@ impl MachineExt for RotMachine {
             calculate()
         }
     }
+
+    fn as_machine_ref(&self) -> super::MachineRef<'_> {
+        super::MachineRef::Rot(self)
+    }
 }
 
 impl crate::private::Sealed for RotMachine {}

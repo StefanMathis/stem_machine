@@ -18,6 +18,7 @@ use serde::Serialize;
 #[cfg(feature = "serde")]
 use deserialize_untagged_verbose_error::DeserializeUntaggedVerboseError;
 
+/// TODO Move me to upper-level crate
 pub type ElectricCurrentLoading = uom::si::Quantity<
     uom::si::ISQ<
         uom::typenum::N1,
@@ -41,15 +42,14 @@ pub trait AssemblyExt: crate::private::Sealed + planar_geo::prelude::ToBoundingB
     where
         Self: 'a;
 
-    fn core(&self) -> Self::Core<'_>;
+    fn core<'a>(&'a self) -> Self::Core<'a>;
+
+    fn core_ref<'b>(&'b self) -> CoreRef<'b>;
 
     fn winding(&self) -> Option<&dyn Winding>;
 
     fn surface_magnet_assembly(&self) -> Option<&MagnetAssembly>;
 
-    /**
-    Return a reference to the sleeve, if the component has one.
-     */
     fn sleeve<'a>(&'a self) -> Option<Sleeve<'a>>;
 
     fn effective_air_gap(&self) -> Length;
@@ -86,41 +86,130 @@ pub trait AssemblyExt: crate::private::Sealed + planar_geo::prelude::ToBoundingB
 
     fn slot_opening_factor(&self, spatial_order: SpatialOrder) -> f64;
 
+    /// Returns the effective winding factor for the given phase and spatial
+    /// order.
+    ///
+    /// This delegates to [`Winding::effective_winding_factor`] using the
+    /// assembly's [`winding`](AssemblyExt::winding) and
+    /// [`core`](AssemblyExt::core). If the assembly has no winding, this
+    /// function returns 0.
+    ///
+    /// If caching is enabled, this method first checks whether a cached value
+    /// exists for the given `phase` and `spatial_order` combination. If so, it
+    /// returns that value; otherwise, it calculates the resistance and stores
+    /// the result in the cache. See the
+    /// [module-level documentation](crate::assembly) for details.
     fn winding_factor(&self, phase: NonZeroU16, spatial_order: SpatialOrder) -> f64;
 
+    /// Returns the winding resistance for the given phase.
+    ///
+    /// This delegates to [`Winding::resistance`] using the assembly's
+    /// [`winding`](AssemblyExt::winding) and [`core`](AssemblyExt::core). If
+    /// the assembly has no winding, this function returns 0 Ω.
+    ///
+    /// If caching is enabled, this method first checks whether a cached value
+    /// exists for the given `phase`. If so, it returns that value; otherwise,
+    /// it calculates the resistance and stores the result in the cache.. See
+    /// the [module-level documentation](crate::assembly) for details.
     fn resistance(&self, phase: NonZeroU16) -> VarQuantity<ElectricalResistance>;
 
+    /// Returns the main winding inductance for the given phase and spatial
+    /// order.
+    ///
+    /// This delegates to [`Winding::main_inductance`] using the assembly's
+    /// [`winding`](AssemblyExt::winding) and [`core`](AssemblyExt::core). If
+    /// the assembly has no winding, this function returns 0 H.
+    ///
+    /// If caching is enabled, this method first checks whether a cached value
+    /// exists for the given `phase` and `spatial_order` combination. If so, it
+    /// returns that value; otherwise, it calculates the resistance and stores
+    /// the result in the cache. See the
+    /// [module-level documentation](crate::assembly) for details.
     fn main_inductance(
         &self,
         phase: NonZeroU16,
         spatial_order: SpatialOrder,
     ) -> VarQuantity<Inductance>;
 
+    /// Returns the air gap leakage winding inductance for the given phase and
+    /// spatial order.
+    ///
+    /// This delegates to [`Winding::air_gap_leakage_inductance`] using the
+    /// assembly's [`winding`](AssemblyExt::winding) and
+    /// [`core`](AssemblyExt::core). If the assembly has no winding, this
+    /// function returns 0 H.
+    ///
+    /// If caching is enabled, this method first checks whether a cached value
+    /// exists for the given `phase` and `spatial_order` combination. If so, it
+    /// returns that value; otherwise, it calculates the resistance and stores
+    /// the result in the cache. See the
+    /// [module-level documentation](crate::assembly) for details.
     fn air_gap_leakage_inductance(
         &self,
         phase: NonZeroU16,
         spatial_order: SpatialOrder,
     ) -> VarQuantity<Inductance>;
 
+    /// Returns the end winding leakage inductance for the given phase and
+    /// spatial order.
+    ///
+    /// This delegates to [`Winding::end_winding_leakage_inductance`] using the
+    /// assembly's [`winding`](AssemblyExt::winding) and
+    /// [`core`](AssemblyExt::core). If the assembly has no winding, this
+    /// function returns 0 H.
+    ///
+    /// If caching is enabled, this method first checks whether a cached value
+    /// exists for the given `phase` and `spatial_order` combination. If so, it
+    /// returns that value; otherwise, it calculates the resistance and stores
+    /// the result in the cache. See the
+    /// [module-level documentation](crate::assembly) for details.
     fn end_winding_leakage_inductance(
         &self,
         phase: NonZeroU16,
         spatial_order: SpatialOrder,
     ) -> VarQuantity<Inductance>;
 
+    /// Returns the slot leakage inductance for the given phase and spatial
+    /// order.
+    ///
+    /// This delegates to [`Winding::slot_leakage_inductance`] using the
+    /// assembly's [`winding`](AssemblyExt::winding) and
+    /// [`core`](AssemblyExt::core). If the assembly has no winding, this
+    /// function returns 0 H.
+    ///
+    /// If caching is enabled, this method first checks whether a cached value
+    /// exists for the given `phase` and `spatial_order` combination. If so, it
+    /// returns that value; otherwise, it calculates the resistance and stores
+    /// the result in the cache. See the
+    /// [module-level documentation](crate::assembly) for details.
     fn slot_leakage_inductance(
         &self,
         phase: NonZeroU16,
         spatial_order: SpatialOrder,
     ) -> VarQuantity<Inductance>;
 
-    fn coil_properties_iter<'a>(&'a self) -> Option<CoilPropertyIterator<'a>>;
-
-    fn coil_properties_at<'a>(&'a self, zone: Zone) -> Option<CoilProperties<'a>>;
-
     fn is_stator(&self) -> bool;
 
+    fn as_assembly_ref(&self) -> AssemblyRef<'_>;
+
     // =========================================================================
+
+    /// Returns an iterator over the [`CoilProperties`], if the assembly holds
+    /// a winding. Otherwise, returns `None` instead.
+    ///
+    /// This delegates to [`Winding::coil_properties_iter`] using the
+    /// assembly's [`winding`](AssemblyExt::winding) and
+    /// [`core`](AssemblyExt::core).
+    fn coil_properties_iter<'a>(&'a self) -> Option<CoilPropertyIterator<'a>> {
+        self.winding()
+            .map(move |w| w.coil_properties_iter(self.core_ref()))
+    }
+
+    fn coil_properties_at<'a>(&'a self, zone: Zone) -> Option<CoilProperties<'a>> {
+        self.winding()
+            .map(|w| w.coil_properties_at(self.core_ref(), zone))
+            .flatten()
+    }
 
     fn lin_or_rot(&self) -> stem_core::LinOrRot {
         self.core().lin_or_rot()
@@ -362,6 +451,13 @@ impl AssemblyExt for Assembly {
         }
     }
 
+    fn core_ref<'a>(&'a self) -> CoreRef<'a> {
+        match self {
+            Self::Rot(rot_assembly) => rot_assembly.core_ref(),
+            Self::Lin(lin_assembly) => lin_assembly.core_ref(),
+        }
+    }
+
     fn winding(&self) -> Option<&dyn Winding> {
         match self {
             Self::Rot(rot_assembly) => rot_assembly.winding(),
@@ -467,20 +563,6 @@ impl AssemblyExt for Assembly {
         }
     }
 
-    fn coil_properties_iter<'b>(&'b self) -> Option<CoilPropertyIterator<'b>> {
-        match self {
-            Self::Rot(rot_assembly) => rot_assembly.coil_properties_iter(),
-            Self::Lin(lin_assembly) => lin_assembly.coil_properties_iter(),
-        }
-    }
-
-    fn coil_properties_at<'b>(&'b self, zone: Zone) -> Option<CoilProperties<'b>> {
-        match self {
-            Self::Rot(rot_assembly) => rot_assembly.coil_properties_at(zone),
-            Self::Lin(lin_assembly) => lin_assembly.coil_properties_at(zone),
-        }
-    }
-
     fn flux_linkage_per_air_gap_flux_density(
         &self,
         phase: NonZeroU16,
@@ -579,8 +661,16 @@ impl AssemblyExt for Assembly {
             Self::Lin(lin_assembly) => lin_assembly.slot_leakage_inductance(phase, spatial_order),
         }
     }
+
+    fn as_assembly_ref(&self) -> AssemblyRef<'_> {
+        match self {
+            Self::Rot(rot_assembly) => rot_assembly.into(),
+            Self::Lin(lin_assembly) => lin_assembly.into(),
+        }
+    }
 }
 
+#[derive(Clone)]
 pub enum AssemblyRef<'a> {
     Rot(&'a RotAssembly),
     Lin(&'a LinAssembly),
@@ -626,6 +716,13 @@ impl<'a> AssemblyExt for AssemblyRef<'a> {
         match self {
             Self::Rot(rot_assembly) => (*rot_assembly).core().as_core_ref(),
             Self::Lin(lin_assembly) => (*lin_assembly).core().as_core_ref(),
+        }
+    }
+
+    fn core_ref<'b>(&'b self) -> CoreRef<'b> {
+        match self {
+            Self::Rot(rot_assembly) => (*rot_assembly).core_ref(),
+            Self::Lin(lin_assembly) => (*lin_assembly).core_ref(),
         }
     }
 
@@ -734,20 +831,6 @@ impl<'a> AssemblyExt for AssemblyRef<'a> {
         }
     }
 
-    fn coil_properties_iter<'b>(&'b self) -> Option<CoilPropertyIterator<'b>> {
-        match self {
-            Self::Rot(rot_assembly) => (*rot_assembly).coil_properties_iter(),
-            Self::Lin(lin_assembly) => (*lin_assembly).coil_properties_iter(),
-        }
-    }
-
-    fn coil_properties_at<'b>(&'b self, zone: Zone) -> Option<CoilProperties<'b>> {
-        match self {
-            Self::Rot(rot_assembly) => (*rot_assembly).coil_properties_at(zone),
-            Self::Lin(lin_assembly) => (*lin_assembly).coil_properties_at(zone),
-        }
-    }
-
     fn flux_linkage_per_air_gap_flux_density(
         &self,
         phase: NonZeroU16,
@@ -849,6 +932,10 @@ impl<'a> AssemblyExt for AssemblyRef<'a> {
                 (*lin_assembly).slot_leakage_inductance(phase, spatial_order)
             }
         }
+    }
+
+    fn as_assembly_ref(&self) -> AssemblyRef<'_> {
+        self.clone()
     }
 }
 
@@ -934,6 +1021,13 @@ impl<'a> AssemblyExt for AssemblyRefMut<'a> {
         }
     }
 
+    fn core_ref<'b>(&'b self) -> CoreRef<'b> {
+        match self {
+            Self::Rot(rot_assembly) => (*rot_assembly).core_ref(),
+            Self::Lin(lin_assembly) => (*lin_assembly).core_ref(),
+        }
+    }
+
     fn winding(&self) -> Option<&dyn Winding> {
         match self {
             Self::Rot(rot_assembly) => (*rot_assembly).winding(),
@@ -1039,20 +1133,6 @@ impl<'a> AssemblyExt for AssemblyRefMut<'a> {
         }
     }
 
-    fn coil_properties_iter<'b>(&'b self) -> Option<CoilPropertyIterator<'b>> {
-        match self {
-            Self::Rot(rot_assembly) => (*rot_assembly).coil_properties_iter(),
-            Self::Lin(lin_assembly) => (*lin_assembly).coil_properties_iter(),
-        }
-    }
-
-    fn coil_properties_at<'b>(&'b self, zone: Zone) -> Option<CoilProperties<'b>> {
-        match self {
-            Self::Rot(rot_assembly) => (*rot_assembly).coil_properties_at(zone),
-            Self::Lin(lin_assembly) => (*lin_assembly).coil_properties_at(zone),
-        }
-    }
-
     fn flux_linkage_per_air_gap_flux_density(
         &self,
         phase: NonZeroU16,
@@ -1153,6 +1233,13 @@ impl<'a> AssemblyExt for AssemblyRefMut<'a> {
             Self::Lin(lin_assembly) => {
                 (*lin_assembly).slot_leakage_inductance(phase, spatial_order)
             }
+        }
+    }
+
+    fn as_assembly_ref(&self) -> AssemblyRef<'_> {
+        match self {
+            Self::Rot(rot_assembly) => (&**rot_assembly).into(),
+            Self::Lin(lin_assembly) => (&**lin_assembly).into(),
         }
     }
 }
