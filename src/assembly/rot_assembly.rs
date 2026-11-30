@@ -284,8 +284,8 @@ impl AssemblyExt for RotAssembly {
         &self.const_cache.core_mass
     }
 
-    fn wire_mass(&self) -> &VarQuantity<Mass> {
-        &self.const_cache.wire_mass
+    fn winding_mass(&self) -> &VarQuantity<Mass> {
+        &self.const_cache.winding_mass
     }
 
     fn surface_magnets_mass(&self) -> &VarQuantity<Mass> {
@@ -677,8 +677,8 @@ impl<'a> AssemblyExt for &'a RotAssembly {
         (*self).core_mass()
     }
 
-    fn wire_mass(&self) -> &VarQuantity<Mass> {
-        (*self).wire_mass()
+    fn winding_mass(&self) -> &VarQuantity<Mass> {
+        (*self).winding_mass()
     }
 
     fn surface_magnets_mass(&self) -> &VarQuantity<Mass> {

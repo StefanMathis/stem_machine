@@ -196,12 +196,12 @@ fn test_mass_and_inertia() {
     let motor = create_fls_364_v1();
 
     assert_abs_diff_eq!(
-        motor.stator().wire_mass().eval(&[]).get::<kilogram>(),
+        motor.stator().winding_mass().eval(&[]).get::<kilogram>(),
         5.4534,
         epsilon = 1e-3
     );
 
-    let wire_mass: VarQuantity<Mass> = motor
+    let winding_mass: VarQuantity<Mass> = motor
         .stator()
         .winding()
         .expect("has winding")
@@ -209,8 +209,8 @@ fn test_mass_and_inertia() {
         .map(|cp| VarQuantity::from(cp.volume()) * cp.material().mass_density())
         .sum();
     assert_abs_diff_eq!(
-        motor.stator().wire_mass().eval(&[]).get::<kilogram>(),
-        wire_mass.eval(&[]).get::<kilogram>(),
+        motor.stator().winding_mass().eval(&[]).get::<kilogram>(),
+        winding_mass.eval(&[]).get::<kilogram>(),
         epsilon = 1e-3
     );
 

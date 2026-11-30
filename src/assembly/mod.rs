@@ -52,13 +52,6 @@ doc = ::embed_doc_image::embed_image!("rot_rotor.svg", "docs/img/rot_rotor.svg")
 )]
 /*!
 
-Many methods provided by [`AssemblyExt`] delegate to methods of
-[`CoreExt`] and [`Winding`], providing a convenient assembly-level interface
-that handles the absence of optional components. For example,
-[`AssemblyExt::resistance`] calls [`Winding::resistance`] if the assembly
-contains a [`winding`](AssemblyExt::winding), passing [`AssemblyExt::core`]
-as the second argument. If no winding is present, it returns 0 Ω instead.
-
 # Caching
 
 If the `caching` feature is enabled, assemblies containing a winding are
@@ -385,7 +378,7 @@ struct AssemblyConstCache {
     core_air_gap: Length,
     pole_coverage: f64,
     core_mass: VarQuantity<Mass>,
-    wire_mass: VarQuantity<Mass>,
+    winding_mass: VarQuantity<Mass>,
     surface_magnets_mass: VarQuantity<Mass>,
     interior_magnets_mass: VarQuantity<Mass>,
     is_symmetric: bool,
@@ -406,7 +399,7 @@ impl AssemblyConstCache {
             core_air_gap: infinite_length(),
             pole_coverage: core.pole_coverage(surface_magnet_assembly),
             core_mass: core.mass(),
-            wire_mass: winding
+            winding_mass: winding
                 .map(|w| {
                     w.coil_properties_iter(core.as_core_ref())
                         .map(|cp| VarQuantity::from(cp.volume()) * cp.material().mass_density())

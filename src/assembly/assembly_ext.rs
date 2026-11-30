@@ -18,72 +18,215 @@ use serde::Serialize;
 #[cfg(feature = "serde")]
 use deserialize_untagged_verbose_error::DeserializeUntaggedVerboseError;
 
-/// TODO Move me to upper-level crate
-pub type ElectricCurrentLoading = uom::si::Quantity<
-    uom::si::ISQ<
-        uom::typenum::N1,
-        uom::typenum::Z0,
-        uom::typenum::Z0,
-        uom::typenum::P1,
-        uom::typenum::Z0,
-        uom::typenum::Z0,
-        uom::typenum::Z0,
-    >,
-    uom::si::SI<f64>,
-    f64,
->;
+/**
+A sealed trait providing a common interface for the [`RotAssembly`] and
+[`LinAssembly`] types as well as the [`Assembly`], [`AssemblyRef`] and
+[`AssemblyRefMut`] enums. It enables polymorphic access to shared assembly
+functionality while restricting implementations to the intended assembly
+types.
 
-/// Reexports functions from [`Winding`] and [`CoreExt`] where both core and
-/// winding are needed or which are expensive to calculate and are therefore
-/// cached. All other functions can be found by accessing the
-/// [`core`](AssemblyExt:core) or [`winding`](AssemblyExt:winding)directly.
+Many methods provided by this trait delegate to methods of [`CoreExt`] and
+[`Winding`], providing a convenient assembly-level interface that handles
+the absence of optional components. For example,
+[`AssemblyExt::resistance`] calls [`Winding::resistance`] if the assembly
+contains a [`winding`](AssemblyExt::winding), passing [`AssemblyExt::core`]
+as the second argument. If no winding is present, it returns 0 Ω instead.
+
+Some methods require access to the magnetic
+[`effective_air_gap`](AssemblyExt::effective_air_gap) or
+[`core_air_gap`](AssemblyExt::core_air_gap). These values are therefore stored
+as part of the assembly, and owning or mutable assembly types provide
+setter methods to configure them (see, for example,
+[`Assembly::set_effective_air_gap`]).
+
+When working with a stand-alone assembly, these values default to infinity,
+representing an assembly without a counterpart. Users can explicitly set
+them to finite values to account for the presence of a second assembly.
+For example, [`AssemblyExt::carter_factor`] falls back to
+[`CoreExt::carter_factor`], which requires the
+[`core_air_gap`](AssemblyExt::core_air_gap).
+
+When two assemblies are combined to form the stator and rotor of an
+electrical [machine](crate::machine), the air gaps are calculated and set
+automatically during construction.
+
+See the [module-level documentation](crate::assembly) for an overview.
+*/
 pub trait AssemblyExt: crate::private::Sealed + planar_geo::prelude::ToBoundingBox {
+    /// A reference to the magnetic core type associated with this assembly.
+    /// This is a [`RotCore`] for [`RotAssembly`] and a [`LinCore`] for
+    /// [`LinAssembly`]. The assembly enums use [`CoreRef`], a borrowing
+    /// enum over both core types.
     type Core<'a>: CoreExt
     where
         Self: 'a;
 
+    /// Returns a reference to the magnetic core of this assembly.
+    ///
+    /// The concrete core type depends on the assembly type. See
+    /// [`AssemblyExt::Core`].
     fn core<'a>(&'a self) -> Self::Core<'a>;
 
+    /// Returns a [`CoreRef`] borrowing the magnetic core of this assembly.
+    ///
+    /// This method is primarily intended for use in default implementations
+    /// within this trait. In most cases, prefer [`AssemblyExt::core`], which
+    /// returns the concrete core type associated with the assembly.
     fn core_ref<'b>(&'b self) -> CoreRef<'b>;
 
+    /// Returns a reference to the assembly's [`Winding`], if present.
     fn winding(&self) -> Option<&dyn Winding>;
 
+    /// Returns a reference to the assembly's surface [`MagnetAssembly`], if
+    /// present.
     fn surface_magnet_assembly(&self) -> Option<&MagnetAssembly>;
 
+    /// Returns a reference to the assembly's air gap [`Sleeve`], if present.
     fn sleeve<'a>(&'a self) -> Option<Sleeve<'a>>;
 
-    fn effective_air_gap(&self) -> Length;
-
+    /// Returns the distance between the stator and rotor cores.
+    ///
+    /// Note that this distance can differ from the
+    /// [`geometric_air_gap`](crate::machine::MachineExt::geometric_air_gap)
+    /// between the assemblies if surface magnets or sleeves are present. See
+    /// the [`LinMachine`](crate::machine::LinMachine) and
+    /// [`RotMachine`](crate::machine::RotMachine) documentation for
+    /// illustrations of the differences.
     fn core_air_gap(&self) -> Length;
 
+    /// Returns the magnetically effective air gap between the stator and rotor
+    /// cores.
+    ///
+    /// This value accounts for the Carter factors (`kc`) of both cores and is
+    /// calculated as their product multiplied by the
+    /// [`AssemblyExt::core_air_gap`]:
+    ///
+    /// `effective_air_gap = kc_stator * kc_rotor * core_air_gap`
+    ///
+    /// The Carter factor of the counterpart's core is also required for this
+    /// calculation. Consequently, when evaluating a standalone assembly, this
+    /// value cannot be determined independently and can instead be set
+    /// directly, as discussed in the [trait documentation](AssemblyExt).
+    fn effective_air_gap(&self) -> Length;
+
+    /// Returns the d-axis pole coverage of `self` as a relative fraction of the
+    /// entire air gap surface (value between 0 and 1). 0 means that the entire
+    /// air gap surface is covered by the q-axis, 1 means that it is completely
+    /// covered by the d-axis.
+    ///
+    /// This delegates to [`CoreExt::pole_coverage`] using the
+    /// assembly's [`core`](AssemblyExt::core) and
+    /// [`surface_magnet_assembly`](AssemblyExt::surface_magnet_assembly).
     fn pole_coverage(&self) -> f64;
 
+    /// Returns the mass of the [`core`](AssemblyExt::core).
+    ///
+    /// This value is calculated and cached at construction time and therefore
+    /// should be preferred over `self.core().mass()`.
     fn core_mass(&self) -> &VarQuantity<Mass>;
 
-    fn wire_mass(&self) -> &VarQuantity<Mass>;
+    /// Returns the mass of the [`winding`](AssemblyExt::winding).
+    ///
+    /// This value is calculated and cached at construction time and therefore
+    /// should be preferred over deriving the winding mass manually. If no
+    /// winding is present, this method returns 0 kg.
+    fn winding_mass(&self) -> &VarQuantity<Mass>;
 
+    /// Returns the mass of the
+    /// [`surface_magnet_assembly`](AssemblyExt::surface_magnet_assembly).
+    ///
+    /// This value is calculated and cached at construction time and therefore
+    /// should be preferred over deriving the magnet mass manually. If no
+    /// surface magnet assembly is present, this method returns 0 kg.
     fn surface_magnets_mass(&self) -> &VarQuantity<Mass>;
 
+    /// Returns the mass of all interior magnet assemblies within the
+    /// [`core`](AssemblyExt::core).
+    ///
+    /// This value is calculated and cached at construction time and therefore
+    /// should be preferred over deriving the magnet mass manually. If no
+    /// interior magnet assembly is present, this method returns 0 kg.
     fn interior_magnets_mass(&self) -> &VarQuantity<Mass>;
 
+    /// Checks whether the [`winding`](AssemblyExt::winding) exhibits phase
+    /// symmetry.
+    ///
+    /// If no winding is present, this method returns true. Otherwise, it uses
+    /// [`Winding::is_symmetric_in_core`] together with the assembly's
+    /// [`core`](AssemblyExt::core) to determine this value. This value is
+    /// calculated and cached at construction time and should therefore be
+    /// preferred over manual calculation.
     fn is_symmetric(&self) -> bool;
 
+    /// Returns the number of pole pairs of the assembly.
+    ///
+    /// This method delegates to [`CoreExt::pole_pairs`]. If a winding is
+    /// present, its number of pole pairs ([`Winding::pole_pairs`]) must match
+    /// this value; otherwise, building the assembly fails.
     fn pole_pairs(&self) -> NonZeroU16;
 
+    /// Returns the number of slots of the assembly.
+    ///
+    /// This method delegates to [`CoreExt::slots`]. If a winding is present,
+    /// its number of slots ([`Winding::slots`]) must match this value;
+    /// otherwise, building the assembly fails.
     fn slots(&self) -> u16;
 
+    /// Returns the number of phases of the winding, or 0 if no winding is
+    /// present. Returning 0 in the latter case allows callers to use this
+    /// method directly in numerical calculations without handling an
+    /// optional value.
     fn phases(&self) -> u16;
 
+    /// Returns the total number of surface magnets.
+    ///
+    /// If a surface magnet assembly is present, this value is
+    /// [`MagnetAssembly::num_magnets`] times the number of
+    /// [`poles`](AssemblyExt::poles).
     fn num_surface_magnets(&self) -> usize;
 
+    /// Returns the flux linkage per air-gap flux density for the given phase
+    /// and spatial order.
+    ///
+    /// This delegates to [`Winding::flux_linkage_per_air_gap_flux_density`]
+    /// using the assembly's [`winding`](AssemblyExt::winding),
+    /// [`core`](AssemblyExt::core) and the stored
+    /// [`effective_air_gap`](AssemblyExt::effective_air_gap). If the assembly
+    /// has no winding, this function returns 0 m².
+    ///
+    /// If caching is enabled, this method first checks whether a cached value
+    /// exists for the given `phase` and `spatial_order` combination. If so, it
+    /// returns that value; otherwise, it calculates the value and stores
+    /// it in the cache. See the [module-level documentation](crate::assembly)
+    /// for details.
     fn flux_linkage_per_air_gap_flux_density(
         &self,
         phase: NonZeroU16,
         spatial_order: SpatialOrder,
     ) -> Area;
 
+    /// Returns the conversion factor that relates RMS phase current to the
+    /// electric loading of the machine.
+    ///
+    /// This delegates to
+    /// [`stem_winding::winding::current_to_electric_loading_conversion_factor`]
+    /// using the properties of [`winding`](AssemblyExt::winding) and
+    /// [`core`](AssemblyExt::core). If the assembly has no winding, this
+    /// function returns 0 1/m.
+    ///
+    /// If caching is enabled, this method first checks whether a cached value
+    /// exists for the given `phase`. If so, it returns that value; otherwise,
+    /// it calculates the value and stores it in the cache. See the
+    /// [module-level documentation](crate::assembly) for details.
     fn current_to_electric_loading_conversion_factor(&self, phase: NonZeroU16) -> ReciprocalLength;
 
+    /// Returns the slot opening factor for the given `spatial_order`.
+    ///
+    /// This method delegates to [`CoreExt::slot_opening_factor`]. If caching is
+    /// enabled, this method first checks whether a cached value exists for
+    /// the given `spatial_order`. If so, it returns that value; otherwise, it
+    /// calculates the value and stores it in the cache. See the
+    /// [module-level documentation](crate::assembly) for details.
     fn slot_opening_factor(&self, spatial_order: SpatialOrder) -> f64;
 
     /// Returns the effective winding factor for the given phase and spatial
@@ -96,9 +239,9 @@ pub trait AssemblyExt: crate::private::Sealed + planar_geo::prelude::ToBoundingB
     ///
     /// If caching is enabled, this method first checks whether a cached value
     /// exists for the given `phase` and `spatial_order` combination. If so, it
-    /// returns that value; otherwise, it calculates the resistance and stores
-    /// the result in the cache. See the
-    /// [module-level documentation](crate::assembly) for details.
+    /// returns that value; otherwise, it calculates the value and stores
+    /// it in the cache. See the [module-level documentation](crate::assembly)
+    /// for details.
     fn winding_factor(&self, phase: NonZeroU16, spatial_order: SpatialOrder) -> f64;
 
     /// Returns the winding resistance for the given phase.
@@ -108,9 +251,10 @@ pub trait AssemblyExt: crate::private::Sealed + planar_geo::prelude::ToBoundingB
     /// the assembly has no winding, this function returns 0 Ω.
     ///
     /// If caching is enabled, this method first checks whether a cached value
-    /// exists for the given `phase`. If so, it returns that value; otherwise,
-    /// it calculates the resistance and stores the result in the cache.. See
-    /// the [module-level documentation](crate::assembly) for details.
+    /// exists for the given `phase` and `spatial_order` combination. If so, it
+    /// returns that value; otherwise, it calculates the value and stores
+    /// it in the cache. See the [module-level documentation](crate::assembly)
+    /// for details.
     fn resistance(&self, phase: NonZeroU16) -> VarQuantity<ElectricalResistance>;
 
     /// Returns the main winding inductance for the given phase and spatial
@@ -122,9 +266,9 @@ pub trait AssemblyExt: crate::private::Sealed + planar_geo::prelude::ToBoundingB
     ///
     /// If caching is enabled, this method first checks whether a cached value
     /// exists for the given `phase` and `spatial_order` combination. If so, it
-    /// returns that value; otherwise, it calculates the resistance and stores
-    /// the result in the cache. See the
-    /// [module-level documentation](crate::assembly) for details.
+    /// returns that value; otherwise, it calculates the value and stores
+    /// it in the cache. See the [module-level documentation](crate::assembly)
+    /// for details.
     fn main_inductance(
         &self,
         phase: NonZeroU16,
@@ -141,9 +285,9 @@ pub trait AssemblyExt: crate::private::Sealed + planar_geo::prelude::ToBoundingB
     ///
     /// If caching is enabled, this method first checks whether a cached value
     /// exists for the given `phase` and `spatial_order` combination. If so, it
-    /// returns that value; otherwise, it calculates the resistance and stores
-    /// the result in the cache. See the
-    /// [module-level documentation](crate::assembly) for details.
+    /// returns that value; otherwise, it calculates the value and stores
+    /// it in the cache. See the [module-level documentation](crate::assembly)
+    /// for details.
     fn air_gap_leakage_inductance(
         &self,
         phase: NonZeroU16,
@@ -160,9 +304,9 @@ pub trait AssemblyExt: crate::private::Sealed + planar_geo::prelude::ToBoundingB
     ///
     /// If caching is enabled, this method first checks whether a cached value
     /// exists for the given `phase` and `spatial_order` combination. If so, it
-    /// returns that value; otherwise, it calculates the resistance and stores
-    /// the result in the cache. See the
-    /// [module-level documentation](crate::assembly) for details.
+    /// returns that value; otherwise, it calculates the value and stores
+    /// it in the cache. See the [module-level documentation](crate::assembly)
+    /// for details.
     fn end_winding_leakage_inductance(
         &self,
         phase: NonZeroU16,
@@ -179,20 +323,49 @@ pub trait AssemblyExt: crate::private::Sealed + planar_geo::prelude::ToBoundingB
     ///
     /// If caching is enabled, this method first checks whether a cached value
     /// exists for the given `phase` and `spatial_order` combination. If so, it
-    /// returns that value; otherwise, it calculates the resistance and stores
-    /// the result in the cache. See the
-    /// [module-level documentation](crate::assembly) for details.
+    /// returns that value; otherwise, it calculates the value and stores
+    /// it in the cache. See the [module-level documentation](crate::assembly)
+    /// for details.
     fn slot_leakage_inductance(
         &self,
         phase: NonZeroU16,
         spatial_order: SpatialOrder,
     ) -> VarQuantity<Inductance>;
 
+    /// Returns whether `self` represents the stator (non-moving part) of a
+    /// [machine](crate::machine).
+    ///
+    /// This property is mainly used to determine the position and orientation
+    /// of the [`AssemblyComponents`] and [`AssemblyDrawables`] returned by
+    /// [`AssemblyExt::components`] and [`AssemblyExt::drawables`],
+    /// respectively, in the common stator–rotor coordinate system. For a
+    /// linear rotor assembly, the assembly is mirrored about the x-axis and
+    /// shifted according
+    /// to the [`core_air_gap`](AssemblyExt::core_air_gap). See the
+    /// documentation of [`AssemblyExt::drawables`] for an example.
+    ///
+    /// Owning or mutable assembly types provide setter methods to configure
+    /// this property (see, for example, [`Assembly::set_is_stator`]). When two
+    /// assemblies are combined to form the stator and rotor of an electrical
+    /// [machine](crate::machine), this property is set automatically during
+    /// construction.
     fn is_stator(&self) -> bool;
 
+    /// Converts the reference of `self` into a [`AssemblyRef`] enum.
+    ///
+    /// The [`AssemblyRef`] enum acts as a type-erased wrapper around the
+    /// assembly, allowing for dynamic dispatch and polymorphism. This can be
+    /// useful when using an assembly as an argument for a trait object method.
     fn as_assembly_ref(&self) -> AssemblyRef<'_>;
 
     // =========================================================================
+
+    /// Returns the number of poles of the assembly.
+    ///
+    /// This is two times [`AssemblyExt::poles`].
+    fn poles(&self) -> NonZeroU16 {
+        NonZeroU16::new(2 * self.pole_pairs().get()).expect("2 times nonzero is nonzero")
+    }
 
     /// Returns an iterator over the [`CoilProperties`], if the assembly holds
     /// a winding. Otherwise, returns `None` instead.
@@ -205,12 +378,23 @@ pub trait AssemblyExt: crate::private::Sealed + planar_geo::prelude::ToBoundingB
             .map(move |w| w.coil_properties_iter(self.core_ref()))
     }
 
+    /// Returns a [`CoilProperties`] context for the [`Coil`] containing the
+    /// specified [`Zone`]. If there is no coil at the specified zone (which is
+    /// particularly true if the assembly has no winding), returns None instead.
+    ///
+    /// This delegates to [`Winding::coil_properties_at`] using the
+    /// assembly's [`winding`](AssemblyExt::winding) and
+    /// [`core`](AssemblyExt::core).
     fn coil_properties_at<'a>(&'a self, zone: Zone) -> Option<CoilProperties<'a>> {
         self.winding()
             .map(|w| w.coil_properties_at(self.core_ref(), zone))
             .flatten()
     }
 
+    /// Returns if the assembly is linear or rotary.
+    ///
+    /// This property is determined by the [`core`](AssemblyExt::core) and
+    /// therefore forwards directly to [`CoreExt::lin_or_rot`].
     fn lin_or_rot(&self) -> stem_core::LinOrRot {
         self.core().lin_or_rot()
     }
@@ -221,7 +405,7 @@ pub trait AssemblyExt: crate::private::Sealed + planar_geo::prelude::ToBoundingB
 
     fn mass(&self) -> VarQuantity<Mass> {
         self.core_mass().clone()
-            + self.wire_mass()
+            + self.winding_mass()
             + self.sleeve_mass()
             + self.surface_magnets_mass()
             + self.interior_magnets_mass()
@@ -507,10 +691,10 @@ impl AssemblyExt for Assembly {
         }
     }
 
-    fn wire_mass(&self) -> &VarQuantity<Mass> {
+    fn winding_mass(&self) -> &VarQuantity<Mass> {
         match self {
-            Self::Rot(rot_assembly) => rot_assembly.wire_mass(),
-            Self::Lin(lin_assembly) => lin_assembly.wire_mass(),
+            Self::Rot(rot_assembly) => rot_assembly.winding_mass(),
+            Self::Lin(lin_assembly) => lin_assembly.winding_mass(),
         }
     }
 
@@ -775,10 +959,10 @@ impl<'a> AssemblyExt for AssemblyRef<'a> {
         }
     }
 
-    fn wire_mass(&self) -> &VarQuantity<Mass> {
+    fn winding_mass(&self) -> &VarQuantity<Mass> {
         match self {
-            Self::Rot(rot_assembly) => (*rot_assembly).wire_mass(),
-            Self::Lin(lin_assembly) => (*lin_assembly).wire_mass(),
+            Self::Rot(rot_assembly) => (*rot_assembly).winding_mass(),
+            Self::Lin(lin_assembly) => (*lin_assembly).winding_mass(),
         }
     }
 
@@ -1077,10 +1261,10 @@ impl<'a> AssemblyExt for AssemblyRefMut<'a> {
         }
     }
 
-    fn wire_mass(&self) -> &VarQuantity<Mass> {
+    fn winding_mass(&self) -> &VarQuantity<Mass> {
         match self {
-            Self::Rot(rot_assembly) => (*rot_assembly).wire_mass(),
-            Self::Lin(lin_assembly) => (*lin_assembly).wire_mass(),
+            Self::Rot(rot_assembly) => (*rot_assembly).winding_mass(),
+            Self::Lin(lin_assembly) => (*lin_assembly).winding_mass(),
         }
     }
 

@@ -224,8 +224,8 @@ impl super::AssemblyExt for LinAssembly {
         &self.const_cache.core_mass
     }
 
-    fn wire_mass(&self) -> &VarQuantity<Mass> {
-        &self.const_cache.wire_mass
+    fn winding_mass(&self) -> &VarQuantity<Mass> {
+        &self.const_cache.winding_mass
     }
 
     fn surface_magnets_mass(&self) -> &VarQuantity<Mass> {
@@ -617,8 +617,8 @@ impl<'a> super::AssemblyExt for &'a LinAssembly {
         (*self).core_mass()
     }
 
-    fn wire_mass(&self) -> &VarQuantity<Mass> {
-        (*self).wire_mass()
+    fn winding_mass(&self) -> &VarQuantity<Mass> {
+        (*self).winding_mass()
     }
 
     fn surface_magnets_mass(&self) -> &VarQuantity<Mass> {

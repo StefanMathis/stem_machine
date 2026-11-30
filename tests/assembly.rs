@@ -221,7 +221,7 @@ fn test_winding_properties_asymmetric_winding() {
         );
 
         assert_abs_diff_eq!(
-            assembly.wire_mass().eval(&[]).get::<kilogram>(),
+            assembly.winding_mass().eval(&[]).get::<kilogram>(),
             4.8703,
             epsilon = 1e-3
         );
