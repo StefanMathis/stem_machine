@@ -50,6 +50,8 @@ When two assemblies are combined to form the stator and rotor of an
 electrical [machine](crate::machine), the air gaps are calculated and set
 automatically during construction.
 
+TODO: What does the result of ToBoundingBox::bounding_box mean -> Calculated bounding box over [`AssemblyExt::components`].
+
 See the [module-level documentation](crate::assembly) for an overview.
 */
 pub trait AssemblyExt: crate::private::Sealed + planar_geo::prelude::ToBoundingBox {
