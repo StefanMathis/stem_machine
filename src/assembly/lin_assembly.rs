@@ -170,8 +170,12 @@ impl ToBoundingBox for LinAssembly {
             .as_ref()
             .map(|m| m.magnet().shape().bounding_box().height())
             .unwrap_or_default();
+        let sleeve_height = self
+            .sleeve()
+            .map(|s| s.thickness().get::<meter>())
+            .unwrap_or_default();
         if self.is_stator {
-            BoundingBox::new(0.0, width, -magnet_height, core_height)
+            BoundingBox::new(0.0, width, -(magnet_height + sleeve_height), core_height)
         } else {
             let core_air_gap = self.core_air_gap().get::<meter>();
             let core_air_gap = if core_air_gap.is_normal() {
@@ -182,8 +186,8 @@ impl ToBoundingBox for LinAssembly {
             BoundingBox::new(
                 0.0,
                 width,
-                -(core_air_gap + core_height + magnet_height),
-                -core_air_gap,
+                -core_air_gap - core_height,
+                -core_air_gap + magnet_height + sleeve_height,
             )
         }
     }

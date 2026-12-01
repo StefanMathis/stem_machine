@@ -101,6 +101,7 @@ use stem_winding::prelude::*;
 #[cfg(feature = "caching")]
 use mini_moka::sync::Cache;
 
+#[derive(Debug, Clone)]
 pub enum AssemblyComponent {
     Core(Shape),
     Sleeve(Shape),

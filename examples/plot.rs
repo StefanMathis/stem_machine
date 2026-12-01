@@ -6,6 +6,7 @@ use stem_machine::prelude::*;
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     plot_lin_rotor()?;
     plot_rot_rotor()?;
+    plot_lin_machine()?;
     return Ok(());
 }
 
@@ -168,6 +169,122 @@ fn plot_rot_rotor() -> Result<(), Box<dyn std::error::Error>> {
         cr.paint()?;
 
         for d in rotor.drawables(&rotor_zone_config, true) {
+            d.draw(cr)?;
+        }
+
+        return Ok(());
+    })?;
+
+    Ok(())
+}
+
+fn plot_lin_machine() -> Result<(), Box<dyn std::error::Error>> {
+    let winding = ToothCoilWinding::new(ToothCoilMinimalBuilder {
+        slots: NonZeroU16::new(12).expect("not zero"),
+        pole_pairs: NonZeroU16::new(5).expect("not zero"),
+        phases: NonZeroU16::new(3).expect("not zero"),
+        layers: NonZeroU16::new(2).expect("not zero"),
+        winding_table_constructor: WindingTableConstructor::Tingley,
+    })?;
+
+    let slot = RectangularSlot::new(
+        Length::new::<millimeter>(10.0),
+        Length::new::<millimeter>(2.0),
+        Length::new::<millimeter>(12.0),
+        Length::new::<millimeter>(1.0),
+        true,
+    )?;
+
+    let core = LinCore::new(LinCoreBuilder {
+        axial_length: Length::new::<millimeter>(165.0),
+        axial_coil_overhang: Length::new::<millimeter>(6.0),
+        skew_angle: 0.0,
+        iron_fill_factor: 0.95,
+        material: Arc::new(Material::default()),
+        pole_pairs: NonZeroU16::new(5).expect("not zero"),
+        air_gap: Box::new(SlottedAirGap::new(
+            NonZeroU16::new(12).expect("not zero"),
+            true,
+            CarterFactorModel::Bin12,
+            Arc::new(slot),
+        )),
+        flux_barrier: None,
+        height: Length::new::<millimeter>(20.0),
+        width: Length::new::<millimeter>(200.0),
+    })?;
+
+    let sleeve = SleeveDef::new(
+        Arc::new(Material::default()),
+        Length::new::<millimeter>(2.0),
+    )?;
+
+    let stator = LinAssembly::new(core, Some(Arc::new(winding)), None, Some(sleeve))?;
+
+    let core = LinCore::new(LinCoreBuilder {
+        axial_length: Length::new::<millimeter>(165.0),
+        axial_coil_overhang: Length::new::<millimeter>(0.0),
+        skew_angle: 0.0,
+        iron_fill_factor: 0.95,
+        material: Arc::new(Material::default()),
+        pole_pairs: NonZeroU16::new(5).expect("not zero"),
+        air_gap: Box::new(PlainAirGap::with_num_segments(0)),
+        flux_barrier: None,
+        height: Length::new::<millimeter>(10.0),
+        width: Length::new::<millimeter>(200.0),
+    })?;
+
+    let magnet = BlockMagnet::new(
+        Length::new::<millimeter>(20.0),
+        Length::new::<millimeter>(8.0),
+        Length::new::<millimeter>(5.0),
+        Length::new::<millimeter>(0.0),
+        Arc::new(Material::default()),
+    )?;
+
+    let surface_magnet_assembly = MagnetAssembly::new(
+        magnet,
+        1.try_into().expect("not zero"),
+        2.try_into().expect("not zero"),
+    );
+
+    let sleeve = SleeveDef::new(
+        Arc::new(Material::default()),
+        Length::new::<millimeter>(2.0),
+    )?;
+
+    let rotor = LinAssembly::new(core, None, Some(surface_magnet_assembly), Some(sleeve))?;
+
+    let machine = LinMachine::new(
+        "Linear machine".into(),
+        stator,
+        rotor,
+        Length::new::<millimeter>(2.0),
+    )?;
+
+    let zone_config = ZoneDrawablesConfig::new(
+        ZoneBackgroundColor::Phase,
+        ZoneCenterConfig::Arrow(ZoneArrowConfig::new(false, 0.8, None)),
+        true,
+    );
+
+    let fp = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(&format!("docs/img/lin_machine.svg"));
+
+    let mut bb = machine.bounding_box();
+    bb.try_set_xmin(bb.xmin() - 0.001);
+    bb.try_set_xmax(bb.xmax() + 0.001);
+    bb.try_set_ymin(bb.ymin() - 0.001);
+    bb.try_set_ymax(bb.ymax() + 0.001);
+
+    let view = Viewport::from_bounding_box(&bb, SideLength::Long(800));
+    view.write_to_file(&fp, |cr| {
+        cr.set_source_rgb(1.0, 1.0, 1.0);
+        cr.paint()?;
+
+        for d in machine.stator().drawables(&zone_config, true) {
+            d.draw(cr)?;
+        }
+
+        for d in machine.rotor().drawables(&zone_config, true) {
             d.draw(cr)?;
         }
 

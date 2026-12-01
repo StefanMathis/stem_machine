@@ -64,11 +64,11 @@ impl<'a> Sleeve<'a> {
         core: CoreRef<'a>,
         surface_magnet_assembly: Option<&'a MagnetAssembly>,
     ) -> Self {
-        return Self {
+        Self {
             sleeve_def,
             core,
             surface_magnet_assembly,
-        };
+        }
     }
 
     pub fn definition(&self) -> &SleeveDef {
@@ -132,27 +132,29 @@ impl<'a> Sleeve<'a> {
 
     pub fn shape(&self) -> planar_geo::prelude::Shape {
         match self.core {
-            CoreRef::Lin(_) => {
-                let polysegment = Polysegment::from_points(&[
-                    [0.0, 0.0],
-                    [self.thickness().get::<meter>(), 0.0],
-                    [
-                        self.thickness().get::<meter>(),
-                        self.axial_length().get::<meter>(),
-                    ],
-                    [0.0, self.axial_length().get::<meter>()],
-                ]);
-                let contour = Contour::new(polysegment);
+            CoreRef::Lin(lin_core) => {
+                let width = lin_core.width().get::<meter>();
+                let magnet_height = self
+                    .surface_magnet_assembly
+                    .as_ref()
+                    .map(|m| m.magnet().shape().bounding_box().height())
+                    .unwrap_or_default();
+                let sleeve_height = self.thickness().get::<meter>();
+
+                let contour = Contour::rectangle(
+                    [0.0, -magnet_height],
+                    [width, -(magnet_height + sleeve_height)],
+                );
                 return Shape::new(vec![contour])
                     .expect("dimensions are nonzero (checked at construction time)");
             }
-            CoreRef::Rot(core) => {
+            CoreRef::Rot(rot_core) => {
                 let ag_radius = super::air_gap_radius(
-                    core,
+                    rot_core,
                     self.surface_magnet_assembly,
                     Some(&self.sleeve_def),
                 );
-                let (inner_radius, outer_radius) = if core.is_outer() {
+                let (inner_radius, outer_radius) = if rot_core.is_outer() {
                     (ag_radius, ag_radius + self.thickness())
                 } else {
                     (ag_radius - self.thickness(), ag_radius)

@@ -69,7 +69,13 @@ fn create_stator() -> LinAssembly {
     })
     .expect("valid core");
 
-    return LinAssembly::new(stator_core, Some(Arc::new(winding)), None, None)
+    let sleeve = SleeveDef::new(
+        Arc::new(Material::default()),
+        Length::new::<millimeter>(2.0),
+    )
+    .expect("valid sleeve");
+
+    return LinAssembly::new(stator_core, Some(Arc::new(winding)), None, Some(sleeve))
         .expect("valid assembly");
 }
 
@@ -105,7 +111,13 @@ fn create_rotor() -> LinAssembly {
         2.try_into().expect("not zero"),
     );
 
-    return LinAssembly::new(core, None, Some(surface_magnet_assembly), None)
+    let sleeve = SleeveDef::new(
+        Arc::new(Material::default()),
+        Length::new::<millimeter>(2.0),
+    )
+    .expect("valid sleeve");
+
+    return LinAssembly::new(core, None, Some(surface_magnet_assembly), Some(sleeve))
         .expect("valid assembly");
 }
 
@@ -114,7 +126,7 @@ fn create_machine() -> LinMachine {
         "Linear machine".into(),
         create_stator(),
         create_rotor(),
-        Length::new::<millimeter>(1.0),
+        Length::new::<millimeter>(2.0),
     )
     .expect("valid machine")
 }
@@ -139,23 +151,49 @@ fn test_resistance() {
 fn test_bounding_box() {
     let machine = create_machine();
 
-    let bbs = machine.stator().bounding_box();
-    assert_abs_diff_eq!(bbs.xmin(), 0.0, epsilon = 1e-3);
-    assert_abs_diff_eq!(bbs.xmax(), 0.2, epsilon = 1e-3);
-    assert_abs_diff_eq!(bbs.ymin(), 0.0, epsilon = 1e-3);
-    assert_abs_diff_eq!(bbs.ymax(), 0.02, epsilon = 1e-3);
+    {
+        let mut stator = machine.stator().clone();
 
-    let bbr = machine.rotor().bounding_box();
-    assert_abs_diff_eq!(bbr.xmin(), 0.0, epsilon = 1e-3);
-    assert_abs_diff_eq!(bbr.xmax(), 0.2, epsilon = 1e-3);
-    assert_abs_diff_eq!(bbr.ymin(), -0.016, epsilon = 1e-3);
-    assert_abs_diff_eq!(bbr.ymax(), -0.006, epsilon = 1e-3);
+        let bb = stator.bounding_box();
+        assert_abs_diff_eq!(bb.xmin(), 0.0, epsilon = 1e-6);
+        assert_abs_diff_eq!(bb.xmax(), 0.2, epsilon = 1e-6);
+        assert_abs_diff_eq!(bb.ymin(), -0.002, epsilon = 1e-6);
+        assert_abs_diff_eq!(bb.ymax(), 0.02, epsilon = 1e-6);
 
-    let bb = machine.bounding_box();
-    assert_abs_diff_eq!(bb.xmin(), 0.0, epsilon = 1e-3);
-    assert_abs_diff_eq!(bb.xmax(), 0.2, epsilon = 1e-3);
-    assert_abs_diff_eq!(bb.ymin(), -0.016, epsilon = 1e-3);
-    assert_abs_diff_eq!(bb.ymax(), 0.02, epsilon = 1e-3);
+        stator.set_is_stator(false);
+
+        let bb = stator.bounding_box();
+        assert_abs_diff_eq!(bb.xmin(), 0.0, epsilon = 1e-6);
+        assert_abs_diff_eq!(bb.xmax(), 0.2, epsilon = 1e-6);
+        assert_abs_diff_eq!(bb.ymin(), -0.031, epsilon = 1e-6);
+        assert_abs_diff_eq!(bb.ymax(), -0.009, epsilon = 1e-6);
+    }
+
+    {
+        let mut rotor = machine.rotor().clone();
+
+        let bb = rotor.bounding_box();
+        assert_abs_diff_eq!(bb.xmin(), 0.0, epsilon = 1e-6);
+        assert_abs_diff_eq!(bb.xmax(), 0.2, epsilon = 1e-6);
+        assert_abs_diff_eq!(bb.ymin(), -0.021, epsilon = 1e-6);
+        assert_abs_diff_eq!(bb.ymax(), -0.004, epsilon = 1e-6);
+
+        rotor.set_is_stator(true);
+
+        let bb = rotor.bounding_box();
+        assert_abs_diff_eq!(bb.xmin(), 0.0, epsilon = 1e-6);
+        assert_abs_diff_eq!(bb.xmax(), 0.2, epsilon = 1e-6);
+        assert_abs_diff_eq!(bb.ymin(), -0.007, epsilon = 1e-6);
+        assert_abs_diff_eq!(bb.ymax(), 0.01, epsilon = 1e-6);
+    }
+
+    {
+        let bb = machine.bounding_box();
+        assert_abs_diff_eq!(bb.xmin(), 0.0, epsilon = 1e-3);
+        assert_abs_diff_eq!(bb.xmax(), 0.2, epsilon = 1e-3);
+        assert_abs_diff_eq!(bb.ymin(), -0.021, epsilon = 1e-3);
+        assert_abs_diff_eq!(bb.ymax(), 0.02, epsilon = 1e-3);
+    }
 }
 
 #[cfg(feature = "cairo")]

@@ -385,16 +385,19 @@ pub trait AssemblyExt: crate::private::Sealed + planar_geo::prelude::ToBoundingB
     ///     2.try_into().expect("not zero"),
     /// );
     ///
-    /// let mut assembly = LinAssembly::new(core, None, Some(surface_magnet_assembly), None).expect("valid assembly");
+    /// let sleeve = SleeveDef::new(Arc::new(Material::default()), Length::new::<millimeter>(2.0)).expect("valid sleeve");
+    ///
+    /// let mut assembly = LinAssembly::new(core, None, Some(surface_magnet_assembly), Some(sleeve)).expect("valid assembly");
     ///
     /// // Use the assembly as a stator
     /// assembly.set_is_stator(true);
     /// assert!(assembly.is_stator());
     ///
+    /// // Bounding box height = core height + magnet height + sleeve height
     /// let bb = assembly.bounding_box();
     /// assert_abs_diff_eq!(bb.xmin(), 0.0, epsilon = 1e-6);
     /// assert_abs_diff_eq!(bb.xmax(), 0.2, epsilon = 1e-6);
-    /// assert_abs_diff_eq!(bb.ymin(), -0.005, epsilon = 1e-6);
+    /// assert_abs_diff_eq!(bb.ymin(), -0.007, epsilon = 1e-6);
     /// assert_abs_diff_eq!(bb.ymax(), 0.01, epsilon = 1e-6);
     ///
     /// // Use the assembly as a rotor. Note the mirroring of the bounding box along the x-axis.
@@ -404,19 +407,19 @@ pub trait AssemblyExt: crate::private::Sealed + planar_geo::prelude::ToBoundingB
     /// let bb = assembly.bounding_box();
     /// assert_abs_diff_eq!(bb.xmin(), 0.0, epsilon = 1e-6);
     /// assert_abs_diff_eq!(bb.xmax(), 0.2, epsilon = 1e-6);
-    /// assert_abs_diff_eq!(bb.ymin(), -0.015, epsilon = 1e-6);
-    /// assert_abs_diff_eq!(bb.ymax(), 0.0, epsilon = 1e-6);
+    /// assert_abs_diff_eq!(bb.ymin(), -0.01, epsilon = 1e-6);
+    /// assert_abs_diff_eq!(bb.ymax(), 0.007, epsilon = 1e-6);
     ///
     /// // Set a finite core air gap. This shifts the rotor assembly downwards
     /// // in the stator–rotor coordinate system.
-    /// assembly.set_core_air_gap(Length::new::<millimeter>(5.0));
+    /// assembly.set_core_air_gap(Length::new::<millimeter>(10.0));
     /// assert!(!assembly.is_stator());
     ///
     /// let bb = assembly.bounding_box();
     /// assert_abs_diff_eq!(bb.xmin(), 0.0, epsilon = 1e-6);
     /// assert_abs_diff_eq!(bb.xmax(), 0.2, epsilon = 1e-6);
     /// assert_abs_diff_eq!(bb.ymin(), -0.02, epsilon = 1e-6);
-    /// assert_abs_diff_eq!(bb.ymax(), -0.005, epsilon = 1e-6);
+    /// assert_abs_diff_eq!(bb.ymax(), -0.003, epsilon = 1e-6);
     /// ```
     fn is_stator(&self) -> bool;
 
@@ -527,6 +530,91 @@ pub trait AssemblyExt: crate::private::Sealed + planar_geo::prelude::ToBoundingB
         return self.sleeve().map(|sleeve| sleeve.drawable());
     }
 
+    /// Returns an iterator over all components of the assembly.
+    ///
+    /// The [`AssemblyComponents`] iterator yields the [`Shape`] or [`Contour`]
+    /// of each component (core, winding, surface magnets, interior magnets and
+    /// sleeve) wrapped in an [`AssemblyComponent`](super::AssemblyComponent)
+    /// enum. If a component is not present, the iterator does not yield the
+    /// corresponding [`AssemblyComponent`](super::AssemblyComponent) variant.
+    ///
+    /// The [`AssemblyComponent`](super::AssemblyComponent) variants for winding
+    /// and magnets contain additional metadata such as the winding [`Zone`] or
+    /// pole of the yielded geometric entity.
+    ///
+    /// The geometric entities are positioned in the common stator-rotor
+    /// coordinate system of [`LinAssembly`] or [`RotAssembly`] respectively.
+    /// See their documentation for details. The role of `self` is determined
+    /// by [`AssemblyExt::is_stator`].
+    ///
+    /// If one is just interested in the extents of the assembly, use
+    /// [`ToBoundingBox::bounding_box`] instead, which computes the bounding box
+    /// of the assembly in O(1) time and space.
+    ///
+    /// # Examples
+    ///
+    /// A linear assembly with surface magnets and a sleeve. This is the rotor
+    /// from the [`AssemblyExt::drawables`] documentation.
+    ///
+    /// ```
+    /// use std::{num::NonZeroU16, sync::Arc, assert_matches};
+    ///
+    /// use approxim::assert_abs_diff_eq;
+    /// use stem_machine::prelude::*;
+    ///
+    /// let core = LinCore::new(LinCoreBuilder {
+    ///     axial_length: Length::new::<millimeter>(165.0),
+    ///     axial_coil_overhang: Length::new::<millimeter>(0.0),
+    ///     skew_angle: 0.0,
+    ///     iron_fill_factor: 0.95,
+    ///     material: Arc::new(Material::default()),
+    ///     pole_pairs: NonZeroU16::new(5).expect("not zero"),
+    ///     air_gap: Box::new(PlainAirGap::with_num_segments(0)),
+    ///     flux_barrier: None,
+    ///     height: Length::new::<millimeter>(10.0),
+    ///     width: Length::new::<millimeter>(200.0),
+    /// })
+    /// .expect("valid core");
+    ///
+    /// let magnet = BlockMagnet::new(
+    ///     Length::new::<millimeter>(20.0),
+    ///     Length::new::<millimeter>(8.0),
+    ///     Length::new::<millimeter>(5.0),
+    ///     Length::new::<millimeter>(0.0),
+    ///     Arc::new(Material::default()),
+    /// )
+    /// .expect("valid magnet");
+    /// let surface_magnet_assembly = MagnetAssembly::new(
+    ///     magnet,
+    ///     1.try_into().expect("not zero"),
+    ///     2.try_into().expect("not zero"),
+    /// );
+    ///
+    /// let sleeve = SleeveDef::new(Arc::new(Material::default()), Length::new::<millimeter>(2.0)).expect("valid sleeve");
+    ///
+    /// let assembly = LinAssembly::new(core, None, Some(surface_magnet_assembly), Some(sleeve)).expect("valid assembly");
+    ///
+    /// let mut components = assembly.components();
+    ///
+    /// // Iterator first yields the core shape
+    /// assert_matches!(components.next(), Some(AssemblyComponent::Core(_)));
+    ///
+    /// // The next component is the sleeve
+    /// assert_matches!(components.next(), Some(AssemblyComponent::Sleeve(_)));
+    ///
+    /// // Assembly has 10 poles and 2 magnets per pole, so the next 20 components are surface magnets.
+    /// for n in 0..20 {
+    ///     let pole = n / 2;
+    ///     if let AssemblyComponent::SurfaceMagnet(sm) = components.next().expect("has item") {
+    ///         assert_eq!(sm.pole, pole);
+    ///     } else {
+    ///         unreachable!("expected surface magnet as the {}th component", n);
+    ///     }
+    /// }
+    ///
+    /// // Iterator is exhausted
+    /// assert_matches!(components.next(), None);
+    /// ```
     fn components(&self) -> AssemblyComponents {
         let core_air_gap = self.core_air_gap();
         let linear_core_air_gap = if !self.is_stator()
@@ -548,6 +636,167 @@ pub trait AssemblyExt: crate::private::Sealed + planar_geo::prelude::ToBoundingB
         }
     }
 
+    /// Returns an iterator over all drawable components of the assembly.
+    ///
+    /// The [`AssemblyDrawables`] iterator yields the [`Drawable`] of each
+    /// component (core, winding, surface magnets, interior magnets and
+    /// sleeve) wrapped in an [`AssemblyDrawable`](super::AssemblyDrawable)
+    /// enum. If a component is not present, the iterator does not yield the
+    /// corresponding [`AssemblyDrawable`](super::AssemblyDrawable) variant.
+    ///
+    /// The [`AssemblyDrawable`](super::AssemblyDrawable) variants for winding
+    /// and magnets contain additional metadata such as the winding [`Zone`] or
+    /// pole of the yielded drawable.
+    ///
+    /// The drawables are positioned in the common stator-rotor
+    /// coordinate system of [`LinAssembly`] or [`RotAssembly`] respectively.
+    /// See their documentation for details. The role of `self` is determined
+    /// by [`AssemblyExt::is_stator`].
+    ///
+    /// # Examples
+    ///
+    /// The following code shows how to define a linear surface-magnet machine
+    /// with a tooth coil winding and sleeves around rotor and stator. After the
+    /// machine has been created, it is plotted using the
+    /// [cairo_viewport](https://crates.io/crates/cairo_viewport) crate.
+    #[doc = ""]
+    #[cfg_attr(
+        feature = "doc-images",
+        doc = "![Example of a linear machine with surface magnets and sleeves on rotor and stator][linear_machine]"
+    )]
+    #[cfg_attr(
+        not(feature = "doc-images"),
+        doc = "**Doc images not enabled**. Compile docs with
+        `cargo doc --features 'doc-images'` and Rust version >= 1.54."
+    )]
+    #[cfg_attr(
+        feature = "doc-images",
+        embed_doc_image::embed_doc_image("linear_machine", "docs/img/lin_machine.svg")
+    )]
+    ///
+    /// ```no_run
+    /// use std::{num::NonZeroU16, sync::Arc};
+    ///
+    /// use cairo_viewport::*;
+    /// use stem_machine::prelude::*;
+    ///
+    /// // 12-slot-10-pole double-layer winding
+    /// let winding = ToothCoilWinding::new(ToothCoilMinimalBuilder {
+    ///     slots: NonZeroU16::new(12).expect("not zero"),
+    ///     pole_pairs: NonZeroU16::new(5).expect("not zero"),
+    ///     phases: NonZeroU16::new(3).expect("not zero"),
+    ///     layers: NonZeroU16::new(2).expect("not zero"),
+    ///     winding_table_constructor: WindingTableConstructor::Tingley,
+    /// }).expect("valid winding");
+    ///
+    /// // Rectangular slot
+    /// let slot = RectangularSlot::new(
+    ///     Length::new::<millimeter>(10.0),
+    ///     Length::new::<millimeter>(2.0),
+    ///     Length::new::<millimeter>(12.0),
+    ///     Length::new::<millimeter>(1.0),
+    ///     true,
+    /// ).expect("valid slot");
+    ///
+    /// // Slotted stator core
+    /// let core = LinCore::new(LinCoreBuilder {
+    ///     axial_length: Length::new::<millimeter>(165.0),
+    ///     axial_coil_overhang: Length::new::<millimeter>(6.0),
+    ///     skew_angle: 0.0,
+    ///     iron_fill_factor: 0.95,
+    ///     material: Arc::new(Material::default()),
+    ///     pole_pairs: NonZeroU16::new(5).expect("not zero"),
+    ///     air_gap: Box::new(SlottedAirGap::new(
+    ///         NonZeroU16::new(12).expect("not zero"),
+    ///         true,
+    ///         CarterFactorModel::Bin12,
+    ///         Arc::new(slot),
+    ///     )),
+    ///     flux_barrier: None,
+    ///     height: Length::new::<millimeter>(20.0),
+    ///     width: Length::new::<millimeter>(200.0),
+    /// }).expect("valid core");
+    ///
+    /// // Stator sleeve
+    /// let sleeve = SleeveDef::new(
+    ///     Arc::new(Material::default()),
+    ///     Length::new::<millimeter>(2.0),
+    /// ).expect("valid sleeve");
+    ///
+    /// // Linear assembly of the stator
+    /// let stator = LinAssembly::new(core, Some(Arc::new(winding)), None, Some(sleeve)).expect("valid assembly");
+    ///
+    /// // Rotor core
+    /// let core = LinCore::new(LinCoreBuilder {
+    ///     axial_length: Length::new::<millimeter>(165.0),
+    ///     axial_coil_overhang: Length::new::<millimeter>(0.0),
+    ///     skew_angle: 0.0,
+    ///     iron_fill_factor: 0.95,
+    ///     material: Arc::new(Material::default()),
+    ///     pole_pairs: NonZeroU16::new(5).expect("not zero"),
+    ///     air_gap: Box::new(PlainAirGap::with_num_segments(0)),
+    ///     flux_barrier: None,
+    ///     height: Length::new::<millimeter>(10.0),
+    ///     width: Length::new::<millimeter>(200.0),
+    /// }).expect("valid core");
+    ///
+    /// // Magnet for the magnet assembly
+    /// let magnet = BlockMagnet::new(
+    ///     Length::new::<millimeter>(20.0),
+    ///     Length::new::<millimeter>(8.0),
+    ///     Length::new::<millimeter>(5.0),
+    ///     Length::new::<millimeter>(0.0),
+    ///     Arc::new(Material::default()),
+    /// ).expect("valid magnet");
+    ///
+    /// // Magnet assembly with two tangential magnets per pole
+    /// let surface_magnet_assembly = MagnetAssembly::new(
+    ///     magnet,
+    ///     1.try_into().expect("not zero"),
+    ///     2.try_into().expect("not zero"),
+    /// );
+    ///
+    /// // Rotor sleeve
+    /// let sleeve = SleeveDef::new(
+    ///     Arc::new(Material::default()),
+    ///     Length::new::<millimeter>(2.0),
+    /// ).expect("valid sleeve");
+    ///
+    /// // Linear assembly of the rotor
+    /// let rotor = LinAssembly::new(core, None, Some(surface_magnet_assembly), Some(sleeve)).expect("valid assembly");
+    ///
+    /// // A fully-defined linear machine
+    /// let machine = LinMachine::new(
+    ///     "Linear machine".into(),
+    ///     stator,
+    ///     rotor,
+    ///     Length::new::<millimeter>(2.0),
+    /// ).expect("valid machine");
+    ///
+    /// // Setup for drawing the image
+    /// let zone_config = ZoneDrawablesConfig::new(
+    ///     ZoneBackgroundColor::Phase,
+    ///     ZoneCenterConfig::Arrow(ZoneArrowConfig::new(false, 0.8, None)),
+    ///     true,
+    /// );
+    /// let view = Viewport::from_bounding_box(&machine.bounding_box(), SideLength::Long(800));
+    /// view.write_to_file("lin_machine.svg", |cr| {
+    ///     cr.set_source_rgb(1.0, 1.0, 1.0);
+    ///     cr.paint()?;
+    ///
+    ///     // Iterate over all stator drawables
+    ///     for d in machine.stator().drawables(&zone_config, true) {
+    ///         d.draw(cr)?;
+    ///     }
+    ///
+    ///     // Iterate over all rotor drawables
+    ///     for d in machine.rotor().drawables(&zone_config, true) {
+    ///         d.draw(cr)?;
+    ///     }
+    ///
+    ///     return Ok(());
+    /// }).expect("succeeded");
+    /// ```
     #[cfg(feature = "cairo")]
     fn drawables<'a>(
         &'a self,
