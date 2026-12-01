@@ -32,6 +32,20 @@ the absence of optional components. For example,
 contains a [`winding`](AssemblyExt::winding), passing [`AssemblyExt::core`]
 as the second argument. If no winding is present, it returns 0 Ω instead.
 
+# Bounding box
+
+Every implementor of this trait also implements [`ToBoundingBox`]. The
+[`bounding_box`](ToBoundingBox::bounding_box) encompasses the entire assembly,
+including the core, winding, surface magnets, interior magnets, and sleeve (if
+present). It is equivalent to calling [`AssemblyExt::components`] and then
+computing the bounding box of the resulting [`AssemblyComponents`], but computes
+in O(1) time and space. It also takes the [`AssemblyExt::is_stator`] property
+into account, which affects the position of the assembly components in the
+common stator–rotor coordinate system. See [`AssemblyExt::is_stator`] for an
+example.
+
+# Air gap width
+
 Some methods require access to the magnetic
 [`effective_air_gap`](AssemblyExt::effective_air_gap) or
 [`core_air_gap`](AssemblyExt::core_air_gap). These values are therefore stored
@@ -49,8 +63,6 @@ For example, [`AssemblyExt::carter_factor`] falls back to
 When two assemblies are combined to form the stator and rotor of an
 electrical [machine](crate::machine), the air gaps are calculated and set
 automatically during construction.
-
-TODO: What does the result of ToBoundingBox::bounding_box mean -> Calculated bounding box over [`AssemblyExt::components`].
 
 See the [module-level documentation](crate::assembly) for an overview.
 */
@@ -327,14 +339,85 @@ pub trait AssemblyExt: crate::private::Sealed + planar_geo::prelude::ToBoundingB
     /// respectively, in the common stator–rotor coordinate system. For a
     /// linear rotor assembly, the assembly is mirrored about the x-axis and
     /// shifted according
-    /// to the [`core_air_gap`](AssemblyExt::core_air_gap). See the
-    /// documentation of [`AssemblyExt::drawables`] for an example.
+    /// to the [`core_air_gap`](AssemblyExt::core_air_gap). This is demonstrated
+    /// in the example below and visualized in the documentation of
+    /// [`AssemblyExt::drawables`].
     ///
     /// Owning or mutable assembly types provide setter methods to configure
     /// this property (see, for example, [`Assembly::set_is_stator`]). When two
     /// assemblies are combined to form the stator and rotor of an electrical
     /// [machine](crate::machine), this property is set automatically during
     /// construction.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use std::{num::NonZeroU16, sync::Arc};
+    ///
+    /// use approxim::assert_abs_diff_eq;
+    /// use stem_machine::prelude::*;
+    ///
+    /// let core = LinCore::new(LinCoreBuilder {
+    ///     axial_length: Length::new::<millimeter>(165.0),
+    ///     axial_coil_overhang: Length::new::<millimeter>(0.0),
+    ///     skew_angle: 0.0,
+    ///     iron_fill_factor: 0.95,
+    ///     material: Arc::new(Material::default()),
+    ///     pole_pairs: NonZeroU16::new(5).expect("not zero"),
+    ///     air_gap: Box::new(PlainAirGap::with_num_segments(0)),
+    ///     flux_barrier: None,
+    ///     height: Length::new::<millimeter>(10.0),
+    ///     width: Length::new::<millimeter>(200.0),
+    /// })
+    /// .expect("valid core");
+    ///
+    /// let magnet = BlockMagnet::new(
+    ///     Length::new::<millimeter>(20.0),
+    ///     Length::new::<millimeter>(8.0),
+    ///     Length::new::<millimeter>(5.0),
+    ///     Length::new::<millimeter>(0.0),
+    ///     Arc::new(Material::default()),
+    /// )
+    /// .expect("valid magnet");
+    /// let surface_magnet_assembly = MagnetAssembly::new(
+    ///     magnet,
+    ///     1.try_into().expect("not zero"),
+    ///     2.try_into().expect("not zero"),
+    /// );
+    ///
+    /// let mut assembly = LinAssembly::new(core, None, Some(surface_magnet_assembly), None).expect("valid assembly");
+    ///
+    /// // Use the assembly as a stator
+    /// assembly.set_is_stator(true);
+    /// assert!(assembly.is_stator());
+    ///
+    /// let bb = assembly.bounding_box();
+    /// assert_abs_diff_eq!(bb.xmin(), 0.0, epsilon = 1e-6);
+    /// assert_abs_diff_eq!(bb.xmax(), 0.2, epsilon = 1e-6);
+    /// assert_abs_diff_eq!(bb.ymin(), -0.005, epsilon = 1e-6);
+    /// assert_abs_diff_eq!(bb.ymax(), 0.01, epsilon = 1e-6);
+    ///
+    /// // Use the assembly as a rotor. Note the mirroring of the bounding box along the x-axis.
+    /// assembly.set_is_stator(false);
+    /// assert!(!assembly.is_stator());
+    ///
+    /// let bb = assembly.bounding_box();
+    /// assert_abs_diff_eq!(bb.xmin(), 0.0, epsilon = 1e-6);
+    /// assert_abs_diff_eq!(bb.xmax(), 0.2, epsilon = 1e-6);
+    /// assert_abs_diff_eq!(bb.ymin(), -0.015, epsilon = 1e-6);
+    /// assert_abs_diff_eq!(bb.ymax(), 0.0, epsilon = 1e-6);
+    ///
+    /// // Set a finite core air gap. This shifts the rotor assembly downwards
+    /// // in the stator–rotor coordinate system.
+    /// assembly.set_core_air_gap(Length::new::<millimeter>(5.0));
+    /// assert!(!assembly.is_stator());
+    ///
+    /// let bb = assembly.bounding_box();
+    /// assert_abs_diff_eq!(bb.xmin(), 0.0, epsilon = 1e-6);
+    /// assert_abs_diff_eq!(bb.xmax(), 0.2, epsilon = 1e-6);
+    /// assert_abs_diff_eq!(bb.ymin(), -0.02, epsilon = 1e-6);
+    /// assert_abs_diff_eq!(bb.ymax(), -0.005, epsilon = 1e-6);
+    /// ```
     fn is_stator(&self) -> bool;
 
     /// Converts the reference of `self` into a [`AssemblyRef`] enum.

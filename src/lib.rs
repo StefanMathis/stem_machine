@@ -26,6 +26,9 @@ pub mod prelude {
 
     #[doc(hidden)]
     pub use stem_winding::prelude::*;
+
+    #[doc(hidden)]
+    pub use planar_geo::prelude::*;
 }
 
 mod private {

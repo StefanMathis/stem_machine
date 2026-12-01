@@ -8,7 +8,7 @@ use stem_winding::prelude::*;
 
 use planar_geo::prelude::{BoundingBox, ToBoundingBox};
 
-use super::{AssemblyConstCache, Sleeve, SleeveDef, infinite_length};
+use super::{AssemblyConstCache, Sleeve, SleeveDef};
 use crate::{assembly::AssemblyExt, error::Error, private};
 
 #[cfg(feature = "caching")]
@@ -165,16 +165,26 @@ impl ToBoundingBox for LinAssembly {
     fn bounding_box(&self) -> BoundingBox {
         let width = self.core.width().get::<meter>();
         let core_height = self.core.height().get::<meter>();
+        let magnet_height = self
+            .surface_magnet_assembly
+            .as_ref()
+            .map(|m| m.magnet().shape().bounding_box().height())
+            .unwrap_or_default();
         if self.is_stator {
-            let magnet_height = self
-                .surface_magnet_assembly
-                .as_ref()
-                .map(|m| m.magnet().shape().bounding_box().height())
-                .unwrap_or_default();
             BoundingBox::new(0.0, width, -magnet_height, core_height)
         } else {
             let core_air_gap = self.core_air_gap().get::<meter>();
-            BoundingBox::new(0.0, width, -(core_air_gap + core_height), -core_air_gap)
+            let core_air_gap = if core_air_gap.is_normal() {
+                core_air_gap
+            } else {
+                0.0
+            };
+            BoundingBox::new(
+                0.0,
+                width,
+                -(core_air_gap + core_height + magnet_height),
+                -core_air_gap,
+            )
         }
     }
 }
@@ -691,6 +701,8 @@ impl<'de> Deserialize<'de> for LinAssembly {
     where
         D: serde::Deserializer<'de>,
     {
+        use super::infinite_length;
+
         fn default_epsilon() -> f64 {
             planar_geo::DEFAULT_EPSILON
         }

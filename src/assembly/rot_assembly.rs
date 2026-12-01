@@ -8,7 +8,7 @@ use stem_winding::prelude::*;
 
 use planar_geo::prelude::{BoundingBox, ToBoundingBox};
 
-use super::{AssemblyConstCache, AssemblyExt, Sleeve, SleeveDef, infinite_length};
+use super::{AssemblyConstCache, AssemblyExt, Sleeve, SleeveDef};
 use crate::{error::Error, private};
 
 #[cfg(feature = "caching")]
@@ -751,6 +751,8 @@ impl<'de> Deserialize<'de> for RotAssembly {
     where
         D: serde::Deserializer<'de>,
     {
+        use super::infinite_length;
+
         fn default_epsilon() -> f64 {
             planar_geo::DEFAULT_EPSILON
         }
