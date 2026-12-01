@@ -508,28 +508,20 @@ impl AssemblyExt for RotAssembly {
             .unwrap_or_default()
     }
 
-    fn air_gap_leakage_inductance(
-        &self,
-        phase: NonZeroU16,
-        spatial_order: SpatialOrder,
-    ) -> VarQuantity<Inductance> {
+    fn air_gap_leakage_inductance(&self, phase: NonZeroU16) -> VarQuantity<Inductance> {
         self.winding()
             .map(|wdg| {
                 let calculate = || {
                     wdg.air_gap_leakage_inductance(
                         self.core().as_core_ref(),
                         phase,
-                        spatial_order,
                         self.effective_air_gap(),
                     )
                 };
 
                 #[cfg(feature = "caching")]
                 {
-                    let key = super::PhaseSpatialOrderKey {
-                        phase,
-                        spatial_order,
-                    };
+                    let key = phase.get();
                     crate::cached(
                         key,
                         self.map_cache.as_ref(),
@@ -546,28 +538,20 @@ impl AssemblyExt for RotAssembly {
             .unwrap_or_default()
     }
 
-    fn end_winding_leakage_inductance(
-        &self,
-        phase: NonZeroU16,
-        spatial_order: SpatialOrder,
-    ) -> VarQuantity<Inductance> {
+    fn end_winding_leakage_inductance(&self, phase: NonZeroU16) -> VarQuantity<Inductance> {
         self.winding()
             .map(|wdg| {
                 let calculate = || {
                     wdg.end_winding_leakage_inductance(
                         self.core().as_core_ref(),
                         phase,
-                        spatial_order,
                         self.effective_air_gap(),
                     )
                 };
 
                 #[cfg(feature = "caching")]
                 {
-                    let key = super::PhaseSpatialOrderKey {
-                        phase,
-                        spatial_order,
-                    };
+                    let key = phase.get();
                     crate::cached(
                         key,
                         self.map_cache.as_ref(),
@@ -584,28 +568,20 @@ impl AssemblyExt for RotAssembly {
             .unwrap_or_default()
     }
 
-    fn slot_leakage_inductance(
-        &self,
-        phase: NonZeroU16,
-        spatial_order: SpatialOrder,
-    ) -> VarQuantity<Inductance> {
+    fn slot_leakage_inductance(&self, phase: NonZeroU16) -> VarQuantity<Inductance> {
         self.winding()
             .map(|wdg| {
                 let calculate = || {
                     wdg.slot_leakage_inductance(
                         self.core().as_core_ref(),
                         phase,
-                        spatial_order,
                         self.effective_air_gap(),
                     )
                 };
 
                 #[cfg(feature = "caching")]
                 {
-                    let key = super::PhaseSpatialOrderKey {
-                        phase,
-                        spatial_order,
-                    };
+                    let key = phase.get();
                     crate::cached(
                         key,
                         self.map_cache.as_ref(),
@@ -741,28 +717,16 @@ impl<'a> AssemblyExt for &'a RotAssembly {
         (*self).main_inductance(phase, spatial_order)
     }
 
-    fn air_gap_leakage_inductance(
-        &self,
-        phase: NonZeroU16,
-        spatial_order: SpatialOrder,
-    ) -> VarQuantity<Inductance> {
-        (*self).air_gap_leakage_inductance(phase, spatial_order)
+    fn air_gap_leakage_inductance(&self, phase: NonZeroU16) -> VarQuantity<Inductance> {
+        (*self).air_gap_leakage_inductance(phase)
     }
 
-    fn end_winding_leakage_inductance(
-        &self,
-        phase: NonZeroU16,
-        spatial_order: SpatialOrder,
-    ) -> VarQuantity<Inductance> {
-        (*self).end_winding_leakage_inductance(phase, spatial_order)
+    fn end_winding_leakage_inductance(&self, phase: NonZeroU16) -> VarQuantity<Inductance> {
+        (*self).end_winding_leakage_inductance(phase)
     }
 
-    fn slot_leakage_inductance(
-        &self,
-        phase: NonZeroU16,
-        spatial_order: SpatialOrder,
-    ) -> VarQuantity<Inductance> {
-        (*self).slot_leakage_inductance(phase, spatial_order)
+    fn slot_leakage_inductance(&self, phase: NonZeroU16) -> VarQuantity<Inductance> {
+        (*self).slot_leakage_inductance(phase)
     }
 
     fn coil_properties_at<'assembly>(

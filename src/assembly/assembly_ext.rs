@@ -253,10 +253,9 @@ pub trait AssemblyExt: crate::private::Sealed + planar_geo::prelude::ToBoundingB
     /// the assembly has no winding, this function returns 0 Ω.
     ///
     /// If caching is enabled, this method first checks whether a cached value
-    /// exists for the given `phase` and `spatial_order` combination. If so, it
-    /// returns that value; otherwise, it calculates the value and stores
-    /// it in the cache. See the [module-level documentation](crate::assembly)
-    /// for details.
+    /// exists for the given `phase`. If so, it returns that value; otherwise,
+    /// it calculates the value and stores it in the cache. See the
+    /// [module-level documentation](crate::assembly) for details.
     fn resistance(&self, phase: NonZeroU16) -> VarQuantity<ElectricalResistance>;
 
     /// Returns the main winding inductance for the given phase and spatial
@@ -286,15 +285,10 @@ pub trait AssemblyExt: crate::private::Sealed + planar_geo::prelude::ToBoundingB
     /// function returns 0 H.
     ///
     /// If caching is enabled, this method first checks whether a cached value
-    /// exists for the given `phase` and `spatial_order` combination. If so, it
-    /// returns that value; otherwise, it calculates the value and stores
-    /// it in the cache. See the [module-level documentation](crate::assembly)
-    /// for details.
-    fn air_gap_leakage_inductance(
-        &self,
-        phase: NonZeroU16,
-        spatial_order: SpatialOrder,
-    ) -> VarQuantity<Inductance>;
+    /// exists for the given `phase`. If so, it returns that value; otherwise,
+    /// it calculates the value and stores it in the cache. See the
+    /// [module-level documentation](crate::assembly) for details.
+    fn air_gap_leakage_inductance(&self, phase: NonZeroU16) -> VarQuantity<Inductance>;
 
     /// Returns the end winding leakage inductance for the given phase and
     /// spatial order.
@@ -305,15 +299,10 @@ pub trait AssemblyExt: crate::private::Sealed + planar_geo::prelude::ToBoundingB
     /// function returns 0 H.
     ///
     /// If caching is enabled, this method first checks whether a cached value
-    /// exists for the given `phase` and `spatial_order` combination. If so, it
-    /// returns that value; otherwise, it calculates the value and stores
-    /// it in the cache. See the [module-level documentation](crate::assembly)
-    /// for details.
-    fn end_winding_leakage_inductance(
-        &self,
-        phase: NonZeroU16,
-        spatial_order: SpatialOrder,
-    ) -> VarQuantity<Inductance>;
+    /// exists for the given `phase`. If so, it returns that value; otherwise,
+    /// it calculates the value and stores it in the cache. See the
+    /// [module-level documentation](crate::assembly) for details.
+    fn end_winding_leakage_inductance(&self, phase: NonZeroU16) -> VarQuantity<Inductance>;
 
     /// Returns the slot leakage inductance for the given phase and spatial
     /// order.
@@ -324,15 +313,10 @@ pub trait AssemblyExt: crate::private::Sealed + planar_geo::prelude::ToBoundingB
     /// function returns 0 H.
     ///
     /// If caching is enabled, this method first checks whether a cached value
-    /// exists for the given `phase` and `spatial_order` combination. If so, it
-    /// returns that value; otherwise, it calculates the value and stores
-    /// it in the cache. See the [module-level documentation](crate::assembly)
-    /// for details.
-    fn slot_leakage_inductance(
-        &self,
-        phase: NonZeroU16,
-        spatial_order: SpatialOrder,
-    ) -> VarQuantity<Inductance>;
+    /// exists for the given `phase`. If so, it returns that value; otherwise,
+    /// it calculates the value and stores it in the cache. See the
+    /// [module-level documentation](crate::assembly) for details.
+    fn slot_leakage_inductance(&self, phase: NonZeroU16) -> VarQuantity<Inductance>;
 
     /// Returns whether `self` represents the stator (non-moving part) of a
     /// [machine](crate::machine).
@@ -526,33 +510,21 @@ pub trait AssemblyExt: crate::private::Sealed + planar_geo::prelude::ToBoundingB
         return self.core().carter_factor(self.core_air_gap());
     }
 
-    fn air_gap_inductance(
-        &self,
-        phase: NonZeroU16,
-        spatial_order: SpatialOrder,
-    ) -> VarQuantity<Inductance> {
-        self.main_inductance(phase, spatial_order)
-            + self.air_gap_leakage_inductance(phase, spatial_order)
+    fn air_gap_inductance(&self, phase: NonZeroU16) -> VarQuantity<Inductance> {
+        self.main_inductance(phase, SpatialOrder::Electrical(1))
+            + self.air_gap_leakage_inductance(phase)
     }
 
-    fn leakage_inductance(
-        &self,
-        phase: NonZeroU16,
-        spatial_order: SpatialOrder,
-    ) -> VarQuantity<Inductance> {
-        self.air_gap_leakage_inductance(phase, spatial_order)
-            + self.slot_leakage_inductance(phase, spatial_order)
-            + self.end_winding_leakage_inductance(phase, spatial_order)
+    fn leakage_inductance(&self, phase: NonZeroU16) -> VarQuantity<Inductance> {
+        self.air_gap_leakage_inductance(phase)
+            + self.slot_leakage_inductance(phase)
+            + self.end_winding_leakage_inductance(phase)
     }
 
-    fn inductance(
-        &self,
-        phase: NonZeroU16,
-        spatial_order: SpatialOrder,
-    ) -> VarQuantity<Inductance> {
-        self.air_gap_inductance(phase, spatial_order)
-            + self.slot_leakage_inductance(phase, spatial_order)
-            + self.end_winding_leakage_inductance(phase, spatial_order)
+    fn inductance(&self, phase: NonZeroU16) -> VarQuantity<Inductance> {
+        self.air_gap_inductance(phase)
+            + self.slot_leakage_inductance(phase)
+            + self.end_winding_leakage_inductance(phase)
     }
 }
 
@@ -807,44 +779,24 @@ impl AssemblyExt for Assembly {
         }
     }
 
-    fn air_gap_leakage_inductance(
-        &self,
-        phase: NonZeroU16,
-        spatial_order: SpatialOrder,
-    ) -> VarQuantity<Inductance> {
+    fn air_gap_leakage_inductance(&self, phase: NonZeroU16) -> VarQuantity<Inductance> {
         match self {
-            Self::Rot(rot_assembly) => {
-                rot_assembly.air_gap_leakage_inductance(phase, spatial_order)
-            }
-            Self::Lin(lin_assembly) => {
-                lin_assembly.air_gap_leakage_inductance(phase, spatial_order)
-            }
+            Self::Rot(rot_assembly) => rot_assembly.air_gap_leakage_inductance(phase),
+            Self::Lin(lin_assembly) => lin_assembly.air_gap_leakage_inductance(phase),
         }
     }
 
-    fn end_winding_leakage_inductance(
-        &self,
-        phase: NonZeroU16,
-        spatial_order: SpatialOrder,
-    ) -> VarQuantity<Inductance> {
+    fn end_winding_leakage_inductance(&self, phase: NonZeroU16) -> VarQuantity<Inductance> {
         match self {
-            Self::Rot(rot_assembly) => {
-                rot_assembly.end_winding_leakage_inductance(phase, spatial_order)
-            }
-            Self::Lin(lin_assembly) => {
-                lin_assembly.end_winding_leakage_inductance(phase, spatial_order)
-            }
+            Self::Rot(rot_assembly) => rot_assembly.end_winding_leakage_inductance(phase),
+            Self::Lin(lin_assembly) => lin_assembly.end_winding_leakage_inductance(phase),
         }
     }
 
-    fn slot_leakage_inductance(
-        &self,
-        phase: NonZeroU16,
-        spatial_order: SpatialOrder,
-    ) -> VarQuantity<Inductance> {
+    fn slot_leakage_inductance(&self, phase: NonZeroU16) -> VarQuantity<Inductance> {
         match self {
-            Self::Rot(rot_assembly) => rot_assembly.slot_leakage_inductance(phase, spatial_order),
-            Self::Lin(lin_assembly) => lin_assembly.slot_leakage_inductance(phase, spatial_order),
+            Self::Rot(rot_assembly) => rot_assembly.slot_leakage_inductance(phase),
+            Self::Lin(lin_assembly) => lin_assembly.slot_leakage_inductance(phase),
         }
     }
 
@@ -1075,48 +1027,24 @@ impl<'a> AssemblyExt for AssemblyRef<'a> {
         }
     }
 
-    fn air_gap_leakage_inductance(
-        &self,
-        phase: NonZeroU16,
-        spatial_order: SpatialOrder,
-    ) -> VarQuantity<Inductance> {
+    fn air_gap_leakage_inductance(&self, phase: NonZeroU16) -> VarQuantity<Inductance> {
         match self {
-            Self::Rot(rot_assembly) => {
-                (*rot_assembly).air_gap_leakage_inductance(phase, spatial_order)
-            }
-            Self::Lin(lin_assembly) => {
-                (*lin_assembly).air_gap_leakage_inductance(phase, spatial_order)
-            }
+            Self::Rot(rot_assembly) => (*rot_assembly).air_gap_leakage_inductance(phase),
+            Self::Lin(lin_assembly) => (*lin_assembly).air_gap_leakage_inductance(phase),
         }
     }
 
-    fn end_winding_leakage_inductance(
-        &self,
-        phase: NonZeroU16,
-        spatial_order: SpatialOrder,
-    ) -> VarQuantity<Inductance> {
+    fn end_winding_leakage_inductance(&self, phase: NonZeroU16) -> VarQuantity<Inductance> {
         match self {
-            Self::Rot(rot_assembly) => {
-                (*rot_assembly).end_winding_leakage_inductance(phase, spatial_order)
-            }
-            Self::Lin(lin_assembly) => {
-                (*lin_assembly).end_winding_leakage_inductance(phase, spatial_order)
-            }
+            Self::Rot(rot_assembly) => (*rot_assembly).end_winding_leakage_inductance(phase),
+            Self::Lin(lin_assembly) => (*lin_assembly).end_winding_leakage_inductance(phase),
         }
     }
 
-    fn slot_leakage_inductance(
-        &self,
-        phase: NonZeroU16,
-        spatial_order: SpatialOrder,
-    ) -> VarQuantity<Inductance> {
+    fn slot_leakage_inductance(&self, phase: NonZeroU16) -> VarQuantity<Inductance> {
         match self {
-            Self::Rot(rot_assembly) => {
-                (*rot_assembly).slot_leakage_inductance(phase, spatial_order)
-            }
-            Self::Lin(lin_assembly) => {
-                (*lin_assembly).slot_leakage_inductance(phase, spatial_order)
-            }
+            Self::Rot(rot_assembly) => (*rot_assembly).slot_leakage_inductance(phase),
+            Self::Lin(lin_assembly) => (*lin_assembly).slot_leakage_inductance(phase),
         }
     }
 
@@ -1377,48 +1305,24 @@ impl<'a> AssemblyExt for AssemblyRefMut<'a> {
         }
     }
 
-    fn air_gap_leakage_inductance(
-        &self,
-        phase: NonZeroU16,
-        spatial_order: SpatialOrder,
-    ) -> VarQuantity<Inductance> {
+    fn air_gap_leakage_inductance(&self, phase: NonZeroU16) -> VarQuantity<Inductance> {
         match self {
-            Self::Rot(rot_assembly) => {
-                (*rot_assembly).air_gap_leakage_inductance(phase, spatial_order)
-            }
-            Self::Lin(lin_assembly) => {
-                (*lin_assembly).air_gap_leakage_inductance(phase, spatial_order)
-            }
+            Self::Rot(rot_assembly) => (*rot_assembly).air_gap_leakage_inductance(phase),
+            Self::Lin(lin_assembly) => (*lin_assembly).air_gap_leakage_inductance(phase),
         }
     }
 
-    fn end_winding_leakage_inductance(
-        &self,
-        phase: NonZeroU16,
-        spatial_order: SpatialOrder,
-    ) -> VarQuantity<Inductance> {
+    fn end_winding_leakage_inductance(&self, phase: NonZeroU16) -> VarQuantity<Inductance> {
         match self {
-            Self::Rot(rot_assembly) => {
-                (*rot_assembly).end_winding_leakage_inductance(phase, spatial_order)
-            }
-            Self::Lin(lin_assembly) => {
-                (*lin_assembly).end_winding_leakage_inductance(phase, spatial_order)
-            }
+            Self::Rot(rot_assembly) => (*rot_assembly).end_winding_leakage_inductance(phase),
+            Self::Lin(lin_assembly) => (*lin_assembly).end_winding_leakage_inductance(phase),
         }
     }
 
-    fn slot_leakage_inductance(
-        &self,
-        phase: NonZeroU16,
-        spatial_order: SpatialOrder,
-    ) -> VarQuantity<Inductance> {
+    fn slot_leakage_inductance(&self, phase: NonZeroU16) -> VarQuantity<Inductance> {
         match self {
-            Self::Rot(rot_assembly) => {
-                (*rot_assembly).slot_leakage_inductance(phase, spatial_order)
-            }
-            Self::Lin(lin_assembly) => {
-                (*lin_assembly).slot_leakage_inductance(phase, spatial_order)
-            }
+            Self::Rot(rot_assembly) => (*rot_assembly).slot_leakage_inductance(phase),
+            Self::Lin(lin_assembly) => (*lin_assembly).slot_leakage_inductance(phase),
         }
     }
 

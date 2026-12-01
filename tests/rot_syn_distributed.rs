@@ -299,7 +299,7 @@ fn test_inductance() {
     assert_abs_diff_eq!(
         motor
             .stator()
-            .slot_leakage_inductance(NonZeroU16::MIN, SpatialOrder::Electrical(1))
+            .slot_leakage_inductance(NonZeroU16::MIN)
             .eval(&[])
             .get::<millihenry>(),
         2.8839,
@@ -308,7 +308,7 @@ fn test_inductance() {
     assert_abs_diff_eq!(
         motor
             .stator()
-            .end_winding_leakage_inductance(NonZeroU16::MIN, SpatialOrder::Electrical(1))
+            .end_winding_leakage_inductance(NonZeroU16::MIN)
             .eval(&[])
             .get::<millihenry>(),
         1.3645,
@@ -317,7 +317,7 @@ fn test_inductance() {
     assert_abs_diff_eq!(
         motor
             .stator()
-            .air_gap_leakage_inductance(NonZeroU16::MIN, SpatialOrder::Electrical(1))
+            .air_gap_leakage_inductance(NonZeroU16::MIN)
             .eval(&[])
             .get::<millihenry>(),
         3.3061,
@@ -326,7 +326,7 @@ fn test_inductance() {
     assert_abs_diff_eq!(
         motor
             .stator()
-            .air_gap_inductance(NonZeroU16::MIN, SpatialOrder::Electrical(1))
+            .air_gap_inductance(NonZeroU16::MIN)
             .eval(&[])
             .get::<millihenry>(),
         238.4298,
@@ -335,7 +335,7 @@ fn test_inductance() {
     assert_abs_diff_eq!(
         motor
             .stator()
-            .inductance(NonZeroU16::MIN, SpatialOrder::Electrical(1))
+            .inductance(NonZeroU16::MIN)
             .eval(&[])
             .get::<millihenry>(),
         242.6783,
@@ -363,13 +363,12 @@ fn test_inductance() {
     assert_abs_diff_eq!(
         motor
             .stator()
-            .slot_leakage_inductance(NonZeroU16::MIN, SpatialOrder::Electrical(1))
+            .slot_leakage_inductance(NonZeroU16::MIN)
             .eval(&[])
             .get::<millihenry>(),
         wdg.slot_leakage_inductance(
             motor.stator().core().as_core_ref(),
             NonZeroU16::MIN,
-            SpatialOrder::Electrical(1),
             motor.effective_air_gap()
         )
         .eval(&[])
@@ -379,13 +378,12 @@ fn test_inductance() {
     assert_abs_diff_eq!(
         motor
             .stator()
-            .end_winding_leakage_inductance(NonZeroU16::MIN, SpatialOrder::Electrical(1))
+            .end_winding_leakage_inductance(NonZeroU16::MIN)
             .eval(&[])
             .get::<millihenry>(),
         wdg.end_winding_leakage_inductance(
             motor.stator().core().as_core_ref(),
             NonZeroU16::MIN,
-            SpatialOrder::Electrical(1),
             motor.effective_air_gap()
         )
         .eval(&[])
@@ -395,13 +393,12 @@ fn test_inductance() {
     assert_abs_diff_eq!(
         motor
             .stator()
-            .air_gap_leakage_inductance(NonZeroU16::MIN, SpatialOrder::Electrical(1))
+            .air_gap_leakage_inductance(NonZeroU16::MIN)
             .eval(&[])
             .get::<millihenry>(),
         wdg.air_gap_leakage_inductance(
             motor.stator().core().as_core_ref(),
             NonZeroU16::MIN,
-            SpatialOrder::Electrical(1),
             motor.effective_air_gap()
         )
         .eval(&[])
@@ -411,13 +408,12 @@ fn test_inductance() {
     assert_abs_diff_eq!(
         motor
             .stator()
-            .air_gap_inductance(NonZeroU16::MIN, SpatialOrder::Electrical(1))
+            .air_gap_inductance(NonZeroU16::MIN)
             .eval(&[])
             .get::<millihenry>(),
         wdg.air_gap_inductance(
             motor.stator().core().as_core_ref(),
             NonZeroU16::MIN,
-            SpatialOrder::Electrical(1),
             motor.effective_air_gap()
         )
         .eval(&[])
@@ -427,13 +423,12 @@ fn test_inductance() {
     assert_abs_diff_eq!(
         motor
             .stator()
-            .inductance(NonZeroU16::MIN, SpatialOrder::Electrical(1))
+            .inductance(NonZeroU16::MIN)
             .eval(&[])
             .get::<millihenry>(),
         wdg.inductance(
             motor.stator().core().as_core_ref(),
             NonZeroU16::MIN,
-            SpatialOrder::Electrical(1),
             motor.effective_air_gap()
         )
         .eval(&[])
@@ -453,7 +448,7 @@ fn test_inductance() {
     assert_abs_diff_eq!(
         motor
             .rotor()
-            .slot_leakage_inductance(NonZeroU16::MIN, SpatialOrder::Electrical(1))
+            .slot_leakage_inductance(NonZeroU16::MIN)
             .eval(&[])
             .get::<microhenry>(),
         0.1919,
@@ -462,7 +457,7 @@ fn test_inductance() {
     assert_abs_diff_eq!(
         motor
             .rotor()
-            .end_winding_leakage_inductance(NonZeroU16::MIN, SpatialOrder::Electrical(1))
+            .end_winding_leakage_inductance(NonZeroU16::MIN)
             .eval(&[])
             .get::<microhenry>(),
         0.0243,
@@ -471,7 +466,7 @@ fn test_inductance() {
     assert_abs_diff_eq!(
         motor
             .rotor()
-            .air_gap_leakage_inductance(NonZeroU16::MIN, SpatialOrder::Electrical(1))
+            .air_gap_leakage_inductance(NonZeroU16::MIN)
             .eval(&[])
             .get::<microhenry>(),
         0.3161,
@@ -480,7 +475,7 @@ fn test_inductance() {
     assert_abs_diff_eq!(
         motor
             .rotor()
-            .air_gap_inductance(NonZeroU16::MIN, SpatialOrder::Electrical(1))
+            .air_gap_inductance(NonZeroU16::MIN)
             .eval(&[])
             .get::<microhenry>(),
         18.959,
@@ -489,7 +484,7 @@ fn test_inductance() {
     assert_abs_diff_eq!(
         motor
             .rotor()
-            .inductance(NonZeroU16::MIN, SpatialOrder::Electrical(1))
+            .inductance(NonZeroU16::MIN)
             .eval(&[])
             .get::<microhenry>(),
         19.17584,

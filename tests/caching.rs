@@ -85,11 +85,9 @@ mod caching_tests {
             &self,
             core: CoreRef<'_>,
             phase: NonZeroU16,
-            spatial_order: SpatialOrder,
             effective_air_gap: Length,
         ) -> VarQuantity<Inductance> {
             let _ = core;
-            let _ = spatial_order;
             let _ = phase;
             let _ = effective_air_gap;
             self.0.fetch_add(1, Ordering::Relaxed);
@@ -100,11 +98,9 @@ mod caching_tests {
             &self,
             core: CoreRef<'_>,
             phase: NonZeroU16,
-            spatial_order: SpatialOrder,
             effective_air_gap: Length,
         ) -> VarQuantity<Inductance> {
             let _ = core;
-            let _ = spatial_order;
             let _ = phase;
             let _ = effective_air_gap;
             self.0.fetch_add(1, Ordering::Relaxed);
@@ -115,11 +111,9 @@ mod caching_tests {
             &self,
             core: CoreRef<'_>,
             phase: NonZeroU16,
-            spatial_order: SpatialOrder,
             effective_air_gap: Length,
         ) -> VarQuantity<Inductance> {
             let _ = core;
-            let _ = spatial_order;
             let _ = phase;
             let _ = effective_air_gap;
             self.0.fetch_add(1, Ordering::Relaxed);
@@ -277,7 +271,7 @@ mod caching_tests {
     }
 
     #[test]
-    fn test_inductance() {
+    fn test_main_inductance() {
         // With caching
         {
             let counter = Arc::new(AtomicUsize::new(0));
@@ -290,38 +284,38 @@ mod caching_tests {
             assert_eq!(counter.load(Ordering::Relaxed), 0);
 
             assembly
-                .inductance(1.try_into().expect("not zero"), SpatialOrder::Electrical(1))
+                .main_inductance(1.try_into().expect("not zero"), SpatialOrder::Electrical(1))
                 .eval(&[]);
 
             assembly
-                .inductance(1.try_into().expect("not zero"), SpatialOrder::Electrical(2))
+                .main_inductance(1.try_into().expect("not zero"), SpatialOrder::Electrical(1))
                 .eval(&[]);
 
-            assert_eq!(counter.load(Ordering::Relaxed), 8);
+            assert_eq!(counter.load(Ordering::Relaxed), 1);
 
             assembly
-                .inductance(1.try_into().expect("not zero"), SpatialOrder::Electrical(1))
+                .main_inductance(1.try_into().expect("not zero"), SpatialOrder::Electrical(2))
                 .eval(&[]);
 
-            assert_eq!(counter.load(Ordering::Relaxed), 8);
+            assert_eq!(counter.load(Ordering::Relaxed), 2);
 
             assembly
-                .inductance(1.try_into().expect("not zero"), SpatialOrder::Electrical(2))
+                .main_inductance(1.try_into().expect("not zero"), SpatialOrder::Electrical(2))
                 .eval(&[]);
 
-            assert_eq!(counter.load(Ordering::Relaxed), 8);
+            assert_eq!(counter.load(Ordering::Relaxed), 2);
 
             assembly
-                .inductance(2.try_into().expect("not zero"), SpatialOrder::Electrical(1))
+                .main_inductance(2.try_into().expect("not zero"), SpatialOrder::Electrical(1))
                 .eval(&[]);
 
-            assert_eq!(counter.load(Ordering::Relaxed), 12);
+            assert_eq!(counter.load(Ordering::Relaxed), 3);
 
             assembly
-                .inductance(2.try_into().expect("not zero"), SpatialOrder::Electrical(1))
+                .main_inductance(2.try_into().expect("not zero"), SpatialOrder::Electrical(2))
                 .eval(&[]);
 
-            assert_eq!(counter.load(Ordering::Relaxed), 12);
+            assert_eq!(counter.load(Ordering::Relaxed), 4);
         }
 
         // Without caching
@@ -336,38 +330,127 @@ mod caching_tests {
             assert_eq!(counter.load(Ordering::Relaxed), 0);
 
             assembly
-                .inductance(1.try_into().expect("not zero"), SpatialOrder::Electrical(1))
+                .main_inductance(1.try_into().expect("not zero"), SpatialOrder::Electrical(1))
                 .eval(&[]);
 
             assembly
-                .inductance(1.try_into().expect("not zero"), SpatialOrder::Electrical(2))
+                .main_inductance(1.try_into().expect("not zero"), SpatialOrder::Electrical(1))
+                .eval(&[]);
+
+            assert_eq!(counter.load(Ordering::Relaxed), 2);
+
+            assembly
+                .main_inductance(1.try_into().expect("not zero"), SpatialOrder::Electrical(2))
+                .eval(&[]);
+
+            assert_eq!(counter.load(Ordering::Relaxed), 3);
+
+            assembly
+                .main_inductance(1.try_into().expect("not zero"), SpatialOrder::Electrical(2))
+                .eval(&[]);
+
+            assert_eq!(counter.load(Ordering::Relaxed), 4);
+
+            assembly
+                .main_inductance(2.try_into().expect("not zero"), SpatialOrder::Electrical(1))
+                .eval(&[]);
+
+            assert_eq!(counter.load(Ordering::Relaxed), 5);
+
+            assembly
+                .main_inductance(2.try_into().expect("not zero"), SpatialOrder::Electrical(2))
+                .eval(&[]);
+
+            assert_eq!(counter.load(Ordering::Relaxed), 6);
+        }
+    }
+
+    #[test]
+    fn test_inductance() {
+        // With caching
+        {
+            let counter = Arc::new(AtomicUsize::new(0));
+            let mut assembly = create_assembly(counter.clone());
+
+            assert_eq!(counter.load(Ordering::Relaxed), 0);
+
+            assembly.set_caching(true);
+
+            assert_eq!(counter.load(Ordering::Relaxed), 0);
+
+            assembly
+                .inductance(1.try_into().expect("not zero"))
+                .eval(&[]);
+
+            assembly
+                .inductance(1.try_into().expect("not zero"))
+                .eval(&[]);
+
+            assert_eq!(counter.load(Ordering::Relaxed), 4);
+
+            assembly
+                .inductance(1.try_into().expect("not zero"))
+                .eval(&[]);
+
+            assert_eq!(counter.load(Ordering::Relaxed), 4);
+
+            assembly
+                .inductance(1.try_into().expect("not zero"))
+                .eval(&[]);
+
+            assert_eq!(counter.load(Ordering::Relaxed), 4);
+
+            assembly
+                .inductance(2.try_into().expect("not zero"))
                 .eval(&[]);
 
             assert_eq!(counter.load(Ordering::Relaxed), 8);
 
             assembly
-                .inductance(1.try_into().expect("not zero"), SpatialOrder::Electrical(1))
+                .inductance(2.try_into().expect("not zero"))
+                .eval(&[]);
+
+            assert_eq!(counter.load(Ordering::Relaxed), 8);
+        }
+
+        // Without caching
+        {
+            let counter = Arc::new(AtomicUsize::new(0));
+            let mut assembly = create_assembly(counter.clone());
+
+            assert_eq!(counter.load(Ordering::Relaxed), 0);
+
+            assembly.set_caching(false);
+
+            assert_eq!(counter.load(Ordering::Relaxed), 0);
+
+            assembly
+                .inductance(1.try_into().expect("not zero"))
+                .eval(&[]);
+
+            assembly
+                .inductance(1.try_into().expect("not zero"))
+                .eval(&[]);
+
+            assert_eq!(counter.load(Ordering::Relaxed), 8);
+
+            assembly
+                .inductance(1.try_into().expect("not zero"))
                 .eval(&[]);
 
             assert_eq!(counter.load(Ordering::Relaxed), 12);
 
             assembly
-                .inductance(1.try_into().expect("not zero"), SpatialOrder::Electrical(2))
+                .inductance(2.try_into().expect("not zero"))
                 .eval(&[]);
 
             assert_eq!(counter.load(Ordering::Relaxed), 16);
 
             assembly
-                .inductance(2.try_into().expect("not zero"), SpatialOrder::Electrical(1))
+                .inductance(2.try_into().expect("not zero"))
                 .eval(&[]);
 
             assert_eq!(counter.load(Ordering::Relaxed), 20);
-
-            assembly
-                .inductance(2.try_into().expect("not zero"), SpatialOrder::Electrical(1))
-                .eval(&[]);
-
-            assert_eq!(counter.load(Ordering::Relaxed), 24);
         }
     }
 

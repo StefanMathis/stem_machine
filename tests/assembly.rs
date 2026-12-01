@@ -243,47 +243,32 @@ fn test_compare_resistances_and_inductances() {
 
         assert_abs_diff_eq!(
             assembly
-                .slot_leakage_inductance(NonZeroU16::MIN, SpatialOrder::Electrical(1))
+                .slot_leakage_inductance(NonZeroU16::MIN)
                 .eval(&[])
                 .get::<microhenry>(),
-            wdg.slot_leakage_inductance(
-                core.as_core_ref(),
-                NonZeroU16::MIN,
-                SpatialOrder::Electrical(1),
-                air_gap
-            )
-            .eval(&[])
-            .get::<microhenry>(),
+            wdg.slot_leakage_inductance(core.as_core_ref(), NonZeroU16::MIN, air_gap)
+                .eval(&[])
+                .get::<microhenry>(),
             epsilon = 1e-3
         );
         assert_abs_diff_eq!(
             assembly
-                .end_winding_leakage_inductance(NonZeroU16::MIN, SpatialOrder::Electrical(1))
+                .end_winding_leakage_inductance(NonZeroU16::MIN)
                 .eval(&[])
                 .get::<microhenry>(),
-            wdg.end_winding_leakage_inductance(
-                core.as_core_ref(),
-                NonZeroU16::MIN,
-                SpatialOrder::Electrical(1),
-                air_gap
-            )
-            .eval(&[])
-            .get::<microhenry>(),
+            wdg.end_winding_leakage_inductance(core.as_core_ref(), NonZeroU16::MIN, air_gap)
+                .eval(&[])
+                .get::<microhenry>(),
             epsilon = 1e-3
         );
         assert_abs_diff_eq!(
             assembly
-                .air_gap_leakage_inductance(NonZeroU16::MIN, SpatialOrder::Electrical(1))
+                .air_gap_leakage_inductance(NonZeroU16::MIN)
                 .eval(&[])
                 .get::<microhenry>(),
-            wdg.air_gap_leakage_inductance(
-                core.as_core_ref(),
-                NonZeroU16::MIN,
-                SpatialOrder::Electrical(1),
-                air_gap
-            )
-            .eval(&[])
-            .get::<microhenry>(),
+            wdg.air_gap_leakage_inductance(core.as_core_ref(), NonZeroU16::MIN, air_gap)
+                .eval(&[])
+                .get::<microhenry>(),
             epsilon = 1e-3
         );
         assert_abs_diff_eq!(
@@ -303,47 +288,32 @@ fn test_compare_resistances_and_inductances() {
         );
         assert_abs_diff_eq!(
             assembly
-                .air_gap_inductance(NonZeroU16::MIN, SpatialOrder::Electrical(1))
+                .air_gap_inductance(NonZeroU16::MIN)
                 .eval(&[])
                 .get::<microhenry>(),
-            wdg.air_gap_inductance(
-                core.as_core_ref(),
-                NonZeroU16::MIN,
-                SpatialOrder::Electrical(1),
-                air_gap
-            )
-            .eval(&[])
-            .get::<microhenry>(),
+            wdg.air_gap_inductance(core.as_core_ref(), NonZeroU16::MIN, air_gap)
+                .eval(&[])
+                .get::<microhenry>(),
             epsilon = 1e-3
         );
         assert_abs_diff_eq!(
             assembly
-                .leakage_inductance(NonZeroU16::MIN, SpatialOrder::Electrical(1))
+                .leakage_inductance(NonZeroU16::MIN)
                 .eval(&[])
                 .get::<microhenry>(),
-            wdg.leakage_inductance(
-                core.as_core_ref(),
-                NonZeroU16::MIN,
-                SpatialOrder::Electrical(1),
-                air_gap
-            )
-            .eval(&[])
-            .get::<microhenry>(),
+            wdg.leakage_inductance(core.as_core_ref(), NonZeroU16::MIN, air_gap)
+                .eval(&[])
+                .get::<microhenry>(),
             epsilon = 1e-3
         );
         assert_abs_diff_eq!(
             assembly
-                .inductance(NonZeroU16::MIN, SpatialOrder::Electrical(1))
+                .inductance(NonZeroU16::MIN)
                 .eval(&[])
                 .get::<microhenry>(),
-            wdg.inductance(
-                core.as_core_ref(),
-                NonZeroU16::MIN,
-                SpatialOrder::Electrical(1),
-                air_gap
-            )
-            .eval(&[])
-            .get::<microhenry>(),
+            wdg.inductance(core.as_core_ref(), NonZeroU16::MIN, air_gap)
+                .eval(&[])
+                .get::<microhenry>(),
             epsilon = 1e-3
         );
         assert_abs_diff_eq!(

@@ -380,7 +380,7 @@ impl<'a> Iterator for AssemblyDrawables<'a> {
 }
 
 fn infinite_length() -> Length {
-    return Length::new::<meter>(std::f64::INFINITY);
+    return Length::new::<meter>(f64::INFINITY);
 }
 
 #[derive(Clone)]
@@ -448,9 +448,9 @@ struct PhaseSpatialOrderKey {
 struct AssemblyMapCache {
     resistance: Cache<u16, VarQuantity<ElectricalResistance>>,
     main_inductance: Cache<PhaseSpatialOrderKey, VarQuantity<Inductance>>,
-    air_gap_leakage_inductance: Cache<PhaseSpatialOrderKey, VarQuantity<Inductance>>,
-    end_winding_leakage_inductance: Cache<PhaseSpatialOrderKey, VarQuantity<Inductance>>,
-    slot_leakage_inductance: Cache<PhaseSpatialOrderKey, VarQuantity<Inductance>>,
+    air_gap_leakage_inductance: Cache<u16, VarQuantity<Inductance>>,
+    end_winding_leakage_inductance: Cache<u16, VarQuantity<Inductance>>,
+    slot_leakage_inductance: Cache<u16, VarQuantity<Inductance>>,
     winding_factor: Cache<PhaseSpatialOrderKey, f64>,
     slot_opening_factor: Cache<SpatialOrder, f64>,
     current_to_electric_loading_conversion_factor: Cache<u16, ReciprocalLength>,
@@ -460,19 +460,19 @@ struct AssemblyMapCache {
 #[cfg(feature = "caching")]
 impl AssemblyMapCache {
     fn new(phases: u64) -> Self {
-        // 50 is an empirical value to not create gigantic caches while at the
+        // 20 is an empirical value to not create gigantic caches while at the
         // same time allow for the caching of a sufficient number of spatial
         // orders for each phase.
-        let cached_spatial_orders = 50;
+        let cached_spatial_orders = 20;
 
         let cached_phase_spatial_orders = phases * cached_spatial_orders;
 
         Self {
             resistance: Cache::new(phases),
             main_inductance: Cache::new(cached_phase_spatial_orders),
-            air_gap_leakage_inductance: Cache::new(cached_phase_spatial_orders),
-            end_winding_leakage_inductance: Cache::new(cached_phase_spatial_orders),
-            slot_leakage_inductance: Cache::new(cached_phase_spatial_orders),
+            air_gap_leakage_inductance: Cache::new(phases),
+            end_winding_leakage_inductance: Cache::new(phases),
+            slot_leakage_inductance: Cache::new(phases),
             winding_factor: Cache::new(cached_phase_spatial_orders),
             slot_opening_factor: Cache::new(cached_spatial_orders),
             current_to_electric_loading_conversion_factor: Cache::new(phases),
