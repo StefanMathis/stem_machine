@@ -545,7 +545,8 @@ pub trait AssemblyExt: crate::private::Sealed + planar_geo::prelude::ToBoundingB
     /// The geometric entities are positioned in the common stator-rotor
     /// coordinate system of [`LinAssembly`] or [`RotAssembly`] respectively.
     /// See their documentation for details. The role of `self` is determined
-    /// by [`AssemblyExt::is_stator`].
+    /// by [`AssemblyExt::is_stator`]. The [`AssemblyExt::drawables`]
+    /// documentation visualizes this behaviour.
     ///
     /// If one is just interested in the extents of the assembly, use
     /// [`ToBoundingBox::bounding_box`] instead, which computes the bounding box
@@ -651,7 +652,8 @@ pub trait AssemblyExt: crate::private::Sealed + planar_geo::prelude::ToBoundingB
     /// The drawables are positioned in the common stator-rotor
     /// coordinate system of [`LinAssembly`] or [`RotAssembly`] respectively.
     /// See their documentation for details. The role of `self` is determined
-    /// by [`AssemblyExt::is_stator`].
+    /// by [`AssemblyExt::is_stator`]. This behaviour is visualized in the
+    /// example image below.
     ///
     /// # Examples
     ///
@@ -789,7 +791,9 @@ pub trait AssemblyExt: crate::private::Sealed + planar_geo::prelude::ToBoundingB
     ///         d.draw(cr)?;
     ///     }
     ///
-    ///     // Iterate over all rotor drawables
+    ///     // Iterate over all rotor drawables. Note that no coordinate system
+    ///     // shift is necessary, because the drawables are already positioned
+    ///     // in the common coordinate system.
     ///     for d in machine.rotor().drawables(&zone_config, true) {
     ///         d.draw(cr)?;
     ///     }
