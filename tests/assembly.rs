@@ -197,25 +197,25 @@ fn test_winding_properties_asymmetric_winding() {
 
     for enable in [false, true] {
         assembly.set_caching(enable);
-        assert_eq!(assembly.slot_fill_factor_conductor_at(0).unwrap(), 0.0);
-        assert_eq!(assembly.slot_fill_factor_overall_at(0).unwrap(), 0.0);
+        assert_eq!(assembly.slot_fill_factor_conductor_at(0), 0.0);
+        assert_eq!(assembly.slot_fill_factor_overall_at(0), 0.0);
         assert_abs_diff_eq!(
-            assembly.slot_fill_factor_conductor_at(1).unwrap(),
+            assembly.slot_fill_factor_conductor_at(1),
             0.23,
             epsilon = 1e-3
         );
         assert_abs_diff_eq!(
-            assembly.slot_fill_factor_overall_at(1).unwrap(),
+            assembly.slot_fill_factor_overall_at(1),
             0.382,
             epsilon = 1e-3
         );
         assert_abs_diff_eq!(
-            assembly.slot_fill_factor_conductor_at(2).unwrap(),
+            assembly.slot_fill_factor_conductor_at(2),
             0.473,
             epsilon = 1e-3
         );
         assert_abs_diff_eq!(
-            assembly.slot_fill_factor_overall_at(2).unwrap(),
+            assembly.slot_fill_factor_overall_at(2),
             0.786,
             epsilon = 1e-3
         );

@@ -31,6 +31,11 @@ the absence of optional components. For example,
 [`AssemblyExt::resistance`] calls [`Winding::resistance`] if the assembly
 contains a [`winding`](AssemblyExt::winding), passing [`AssemblyExt::core`]
 as the second argument. If no winding is present, it returns 0 Ω instead.
+Another example would be [`AssemblyExt::surface_magnets`], which delegates to
+[`CoreExt::surface_magnets`] and passes [`AssemblyExt::surface_magnet_assembly`]
+as the second argument, returning an empty iterator if no surface magnet
+assembly exists. The wrapped [`CoreExt`] and [`Winding`] methods hold the full
+documentation and are linked within the wrapper docstring.
 
 # Bounding box
 
@@ -91,6 +96,12 @@ pub trait AssemblyExt: crate::private::Sealed + planar_geo::prelude::ToBoundingB
     /// Returns a reference to the assembly's [`Winding`], if present.
     fn winding(&self) -> Option<&dyn Winding>;
 
+    /// Returns a slice over all interior magnet assemblies.
+    ///
+    /// This is a convenience wrapper around
+    /// [`CoreExt::interior_magnet_assemblies`].
+    fn interior_magnet_assemblies(&self) -> &[MagnetAssembly];
+
     /// Returns a reference to the assembly's surface [`MagnetAssembly`], if
     /// present.
     fn surface_magnet_assembly(&self) -> Option<&MagnetAssembly>;
@@ -138,6 +149,12 @@ pub trait AssemblyExt: crate::private::Sealed + planar_geo::prelude::ToBoundingB
     /// This value is calculated and cached at construction time and therefore
     /// should be preferred over `self.core().mass()`.
     fn core_mass(&self) -> &VarQuantity<Mass>;
+
+    /// Returns the mass of the [`sleeve`](AssemblyExt::sleeve).
+    ///
+    /// This value is calculated and cached at construction time and therefore
+    /// should be preferred over `self.core().sleeve()`.
+    fn sleeve_mass(&self) -> &VarQuantity<Mass>;
 
     /// Returns the mass of the [`winding`](AssemblyExt::winding).
     ///
@@ -274,7 +291,8 @@ pub trait AssemblyExt: crate::private::Sealed + planar_geo::prelude::ToBoundingB
     /// order.
     ///
     /// This delegates to [`Winding::main_inductance`] using the assembly's
-    /// [`winding`](AssemblyExt::winding) and [`core`](AssemblyExt::core). If
+    /// [`winding`](AssemblyExt::winding), [`core`](AssemblyExt::core) and
+    /// [`effective_air_gap`](AssemblyExt::effective_air_gap). If
     /// the assembly has no winding, this function returns 0 H.
     ///
     /// If caching is enabled, this method first checks whether a cached value
@@ -291,10 +309,10 @@ pub trait AssemblyExt: crate::private::Sealed + planar_geo::prelude::ToBoundingB
     /// Returns the air gap leakage winding inductance for the given phase and
     /// spatial order.
     ///
-    /// This delegates to [`Winding::air_gap_leakage_inductance`] using the
-    /// assembly's [`winding`](AssemblyExt::winding) and
-    /// [`core`](AssemblyExt::core). If the assembly has no winding, this
-    /// function returns 0 H.
+    /// This delegates to [`Winding::main_inductance`] using the assembly's
+    /// [`winding`](AssemblyExt::winding), [`core`](AssemblyExt::core) and
+    /// [`effective_air_gap`](AssemblyExt::effective_air_gap). If
+    /// the assembly has no winding, this function returns 0 H.
     ///
     /// If caching is enabled, this method first checks whether a cached value
     /// exists for the given `phase`. If so, it returns that value; otherwise,
@@ -305,10 +323,10 @@ pub trait AssemblyExt: crate::private::Sealed + planar_geo::prelude::ToBoundingB
     /// Returns the end winding leakage inductance for the given phase and
     /// spatial order.
     ///
-    /// This delegates to [`Winding::end_winding_leakage_inductance`] using the
-    /// assembly's [`winding`](AssemblyExt::winding) and
-    /// [`core`](AssemblyExt::core). If the assembly has no winding, this
-    /// function returns 0 H.
+    /// This delegates to [`Winding::main_inductance`] using the assembly's
+    /// [`winding`](AssemblyExt::winding), [`core`](AssemblyExt::core) and
+    /// [`effective_air_gap`](AssemblyExt::effective_air_gap). If
+    /// the assembly has no winding, this function returns 0 H.
     ///
     /// If caching is enabled, this method first checks whether a cached value
     /// exists for the given `phase`. If so, it returns that value; otherwise,
@@ -319,10 +337,10 @@ pub trait AssemblyExt: crate::private::Sealed + planar_geo::prelude::ToBoundingB
     /// Returns the slot leakage inductance for the given phase and spatial
     /// order.
     ///
-    /// This delegates to [`Winding::slot_leakage_inductance`] using the
-    /// assembly's [`winding`](AssemblyExt::winding) and
-    /// [`core`](AssemblyExt::core). If the assembly has no winding, this
-    /// function returns 0 H.
+    /// This delegates to [`Winding::main_inductance`] using the assembly's
+    /// [`winding`](AssemblyExt::winding), [`core`](AssemblyExt::core) and
+    /// [`effective_air_gap`](AssemblyExt::effective_air_gap). If
+    /// the assembly has no winding, this function returns 0 H.
     ///
     /// If caching is enabled, this method first checks whether a cached value
     /// exists for the given `phase`. If so, it returns that value; otherwise,
@@ -471,18 +489,28 @@ pub trait AssemblyExt: crate::private::Sealed + planar_geo::prelude::ToBoundingB
         self.core().lin_or_rot()
     }
 
-    fn sleeve_mass(&self) -> VarQuantity<Mass> {
-        self.sleeve().map(|s| s.mass()).unwrap_or_default()
-    }
-
+    /// Returns the total mass of the assembly.
+    ///
+    /// This is the sum of the [`core_mass`](AssemblyExt::core_mass),
+    /// [`sleeve_mass`](AssemblyExt::sleeve_mass),
+    /// [`winding_mass`](AssemblyExt::winding_mass),
+    /// [`surface_magnets_mass`](AssemblyExt::surface_magnets_mass) and
+    /// [`interior_magnets_mass`](AssemblyExt::interior_magnets_mass).
     fn mass(&self) -> VarQuantity<Mass> {
         self.core_mass().clone()
-            + self.winding_mass()
             + self.sleeve_mass()
+            + self.winding_mass()
             + self.surface_magnets_mass()
             + self.interior_magnets_mass()
     }
 
+    /// Returns an iterator over the surface magnet shapes.
+    ///
+    /// This delegates to [`CoreExt::surface_magnets`] using the
+    /// assembly's
+    /// [`surface_magnet_assembly`](AssemblyExt::surface_magnet_assembly) as the
+    /// second argument. If no surface magnet assembly is present, the
+    /// [`Magnets`] iterator is empty and yields no items.
     fn surface_magnets(&self, split: bool) -> Magnets {
         match self.surface_magnet_assembly() {
             Some(ma) => self.core().surface_magnets(ma, split),
@@ -490,10 +518,16 @@ pub trait AssemblyExt: crate::private::Sealed + planar_geo::prelude::ToBoundingB
         }
     }
 
+    /// Returns an iterator over the interior magnet shapes.
+    ///
+    /// This is a convenience wrapper around [`CoreExt::interior_magnets`].
     fn interior_magnets(&self, split: bool) -> Magnets {
         self.core().interior_magnets(split)
     }
 
+    /// Returns the total volume of all wires of the [`AssemblyExt::winding`].
+    ///
+    /// If the assembly has no winding, this function returns 0 m³.
     fn wire_volume(&self) -> Volume {
         self.winding()
             .map(|w| {
@@ -504,6 +538,11 @@ pub trait AssemblyExt: crate::private::Sealed + planar_geo::prelude::ToBoundingB
             .unwrap_or_default()
     }
 
+    /// Returns an iterator over the winding zone contours.
+    ///
+    /// This delegates to [`CoreExt::winding_zones`] and derives the
+    /// [`CoilLayout`] from the [`winding`](AssemblyExt::winding) of the
+    /// assembly. If no winding is present, it uses [`CoilLayout::Single`].
     fn winding_zones(&self) -> WindingZones {
         let coil_layout = self
             .winding()
@@ -512,6 +551,11 @@ pub trait AssemblyExt: crate::private::Sealed + planar_geo::prelude::ToBoundingB
         self.core().winding_zones(&coil_layout)
     }
 
+    /// Returns an iterator over the winding zone drawables.
+    ///
+    /// If a winding is present, this method returns the iterator produced by
+    /// [`Winding::zone_drawables`] for the given `zone_config`. Otherwise, it
+    /// returns `None`.
     #[cfg(feature = "cairo")]
     fn winding_zone_drawables<'a>(
         &'a self,
@@ -521,10 +565,16 @@ pub trait AssemblyExt: crate::private::Sealed + planar_geo::prelude::ToBoundingB
             .map(|wdg| wdg.zone_drawables(self.core().as_core_ref(), zone_config))
     }
 
+    /// Returns the [`Shape`] of the sleeve, if one is present.
     fn sleeve_shape(&self) -> Option<Shape> {
         return self.sleeve().map(|sleeve| sleeve.shape());
     }
 
+    /// Returns the [`Drawable`] of the sleeve, if one is present.
+    ///
+    /// This is the [`sleeve_shape`](AssemblyExt::sleeve_shape) combined with a
+    /// default sleeve color. See [`AssemblyExt::drawables`] for an example
+    /// image of a machine with a stator and a rotor sleeve.
     #[cfg(feature = "cairo")]
     fn sleeve_drawable(&self) -> Option<Drawable> {
         return self.sleeve().map(|sleeve| sleeve.drawable());
@@ -827,14 +877,154 @@ pub trait AssemblyExt: crate::private::Sealed + planar_geo::prelude::ToBoundingB
         }
     }
 
-    fn slot_fill_factor_conductor_at(&self, slot: u16) -> Option<f64> {
-        slot_fill_factor_at(self, slot, Wire::slot_fill_factor_conductor)
+    /// Returns the ratio between the [`winding_area`](Slot::winding_area) of
+    /// the `slot` and the conductor cross section of all wires within it.
+    ///
+    /// This method returns 0 if the assembly has no
+    /// [`winding`](AssemblyExt::winding) or if the slot is equal to or larger
+    /// than [`Winding::slots`]. Otherwise, it calculates the slot fill factor
+    /// for all wires within the slot using
+    /// [`Wire::slot_fill_factor_conductor`].
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use std::{num::NonZeroU16, sync::Arc};
+    ///
+    /// use stem_machine::prelude::*;
+    ///
+    /// // 12-slot-10-pole double-layer winding
+    /// let mut winding = ToothCoilWinding::new(ToothCoilMinimalBuilder {
+    ///     slots: NonZeroU16::new(12).expect("not zero"),
+    ///     pole_pairs: NonZeroU16::new(5).expect("not zero"),
+    ///     phases: NonZeroU16::new(3).expect("not zero"),
+    ///     layers: NonZeroU16::new(2).expect("not zero"),
+    ///     winding_table_constructor: WindingTableConstructor::Tingley,
+    /// }).expect("valid winding");
+    ///
+    /// winding.set_turns_per_coil(100.try_into().expect("not zero"));
+    ///
+    /// let wire = SffWire::new(Arc::new(Default::default()), 0.4, 0.5).expect("valid wire");
+    /// winding.set_wire(Arc::new(wire));
+    ///
+    /// // Rectangular slot
+    /// let slot = RectangularSlot::new(
+    ///     Length::new::<millimeter>(10.0),
+    ///     Length::new::<millimeter>(2.0),
+    ///     Length::new::<millimeter>(12.0),
+    ///     Length::new::<millimeter>(1.0),
+    ///     true,
+    /// ).expect("valid slot");
+    ///
+    /// // Slotted core
+    /// let core = LinCore::new(LinCoreBuilder {
+    ///     axial_length: Length::new::<millimeter>(165.0),
+    ///     axial_coil_overhang: Length::new::<millimeter>(6.0),
+    ///     skew_angle: 0.0,
+    ///     iron_fill_factor: 0.95,
+    ///     material: Arc::new(Material::default()),
+    ///     pole_pairs: NonZeroU16::new(5).expect("not zero"),
+    ///     air_gap: Box::new(SlottedAirGap::new(
+    ///         NonZeroU16::new(12).expect("not zero"),
+    ///         true,
+    ///         CarterFactorModel::Bin12,
+    ///         Arc::new(slot),
+    ///     )),
+    ///     flux_barrier: None,
+    ///     height: Length::new::<millimeter>(20.0),
+    ///     width: Length::new::<millimeter>(200.0),
+    /// }).expect("valid core");
+    ///
+    /// // Linear assembly
+    /// let assembly = LinAssembly::new(core, Some(Arc::new(winding)), None, None).expect("valid assembly");
+    ///
+    /// assert_eq!(assembly.slot_fill_factor_conductor_at(0), 0.4);
+    /// assert_eq!(assembly.slot_fill_factor_conductor_at(10), 0.4);
+    ///
+    /// // Winding only has 2 slots.
+    /// assert_eq!(assembly.slot_fill_factor_conductor_at(15), 0.0);
+    /// ```
+    fn slot_fill_factor_conductor_at(&self, slot: u16) -> f64 {
+        slot_fill_factor_at(self, slot, Wire::slot_fill_factor_conductor).unwrap_or_default()
     }
 
-    fn slot_fill_factor_overall_at(&self, slot: u16) -> Option<f64> {
-        slot_fill_factor_at(self, slot, Wire::slot_fill_factor_overall)
+    /// Returns the ratio between the [`winding_area`](Slot::winding_area) of
+    /// the `slot` and the overall cross section of all wires within it.
+    ///
+    /// This method returns 0 if the assembly has no
+    /// [`winding`](AssemblyExt::winding) or if the slot is equal to or larger
+    /// than [`Winding::slots`]. Otherwise, it calculates the slot fill factor
+    /// for all wires within the slot using [`Wire::slot_fill_factor_overall`].
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use std::{num::NonZeroU16, sync::Arc};
+    ///
+    /// use stem_machine::prelude::*;
+    ///
+    /// // 12-slot-10-pole double-layer winding
+    /// let mut winding = ToothCoilWinding::new(ToothCoilMinimalBuilder {
+    ///     slots: NonZeroU16::new(12).expect("not zero"),
+    ///     pole_pairs: NonZeroU16::new(5).expect("not zero"),
+    ///     phases: NonZeroU16::new(3).expect("not zero"),
+    ///     layers: NonZeroU16::new(2).expect("not zero"),
+    ///     winding_table_constructor: WindingTableConstructor::Tingley,
+    /// }).expect("valid winding");
+    ///
+    /// winding.set_turns_per_coil(100.try_into().expect("not zero"));
+    ///
+    /// let wire = SffWire::new(Arc::new(Default::default()), 0.4, 0.5).expect("valid wire");
+    /// winding.set_wire(Arc::new(wire));
+    ///
+    /// // Rectangular slot
+    /// let slot = RectangularSlot::new(
+    ///     Length::new::<millimeter>(10.0),
+    ///     Length::new::<millimeter>(2.0),
+    ///     Length::new::<millimeter>(12.0),
+    ///     Length::new::<millimeter>(1.0),
+    ///     true,
+    /// ).expect("valid slot");
+    ///
+    /// // Slotted core
+    /// let core = LinCore::new(LinCoreBuilder {
+    ///     axial_length: Length::new::<millimeter>(165.0),
+    ///     axial_coil_overhang: Length::new::<millimeter>(6.0),
+    ///     skew_angle: 0.0,
+    ///     iron_fill_factor: 0.95,
+    ///     material: Arc::new(Material::default()),
+    ///     pole_pairs: NonZeroU16::new(5).expect("not zero"),
+    ///     air_gap: Box::new(SlottedAirGap::new(
+    ///         NonZeroU16::new(12).expect("not zero"),
+    ///         true,
+    ///         CarterFactorModel::Bin12,
+    ///         Arc::new(slot),
+    ///     )),
+    ///     flux_barrier: None,
+    ///     height: Length::new::<millimeter>(20.0),
+    ///     width: Length::new::<millimeter>(200.0),
+    /// }).expect("valid core");
+    ///
+    /// // Linear assembly
+    /// let assembly = LinAssembly::new(core, Some(Arc::new(winding)), None, None).expect("valid assembly");
+    ///
+    /// assert_eq!(assembly.slot_fill_factor_overall_at(0), 0.5);
+    /// assert_eq!(assembly.slot_fill_factor_overall_at(10), 0.5);
+    ///
+    /// // Winding only has 2 slots.
+    /// assert_eq!(assembly.slot_fill_factor_overall_at(15), 0.0);
+    /// ```
+    fn slot_fill_factor_overall_at(&self, slot: u16) -> f64 {
+        slot_fill_factor_at(self, slot, Wire::slot_fill_factor_overall).unwrap_or_default()
     }
 
+    /// Returns the length of one half turn of the end winding associated with
+    /// the specified [`Zone`].
+    ///
+    /// This delegates to [`Winding::end_winding_half_turn_length`] using the
+    /// assembly's [`winding`](AssemblyExt::winding) and
+    /// [`core`](AssemblyExt::core). If the given zone is not part of the
+    /// winding or if the assembly has no winding, this method returns 0 m.
     fn end_winding_half_turn_length(&self, zone: Zone) -> Length {
         return self
             .winding()
@@ -842,21 +1032,42 @@ pub trait AssemblyExt: crate::private::Sealed + planar_geo::prelude::ToBoundingB
             .unwrap_or_default();
     }
 
+    /// Returns the carter factor of the assembly.
+    ///
+    /// This delegates to [`CoreExt::carter_factor`] using
+    /// [`AssemblyExt::core_air_gap`] as the second argument. The carter factor
+    /// is used to calculate the
+    /// [`effective_air_gap`](AssemblyExt::effective_air_gap) when two
+    /// assemblies are combined into a [machine](crate::machine).
     fn carter_factor(&self) -> f64 {
         return self.core().carter_factor(self.core_air_gap());
     }
 
+    /// Returns the air gap inductance of the assembly.
+    ///
+    /// This is the sum of [`AssemblyExt::main_inductance`] and
+    /// [`AssemblyExt::air_gap_leakage_inductance`].
     fn air_gap_inductance(&self, phase: NonZeroU16) -> VarQuantity<Inductance> {
         self.main_inductance(phase, SpatialOrder::Electrical(1))
             + self.air_gap_leakage_inductance(phase)
     }
 
+    /// Returns the total leakage inductance of the assembly.
+    ///
+    /// This is the sum of [`AssemblyExt::air_gap_leakage_inductance`],
+    /// [`AssemblyExt::slot_leakage_inductance`] and
+    /// [`AssemblyExt::end_winding_leakage_inductance`].
     fn leakage_inductance(&self, phase: NonZeroU16) -> VarQuantity<Inductance> {
         self.air_gap_leakage_inductance(phase)
             + self.slot_leakage_inductance(phase)
             + self.end_winding_leakage_inductance(phase)
     }
 
+    /// Returns the total inductance of the assembly.
+    ///
+    /// This is the sum of [`AssemblyExt::air_gap_inductance`],
+    /// [`AssemblyExt::slot_leakage_inductance`] and
+    /// [`AssemblyExt::end_winding_leakage_inductance`].
     fn inductance(&self, phase: NonZeroU16) -> VarQuantity<Inductance> {
         self.air_gap_inductance(phase)
             + self.slot_leakage_inductance(phase)
@@ -959,6 +1170,13 @@ impl AssemblyExt for Assembly {
         }
     }
 
+    fn interior_magnet_assemblies(&self) -> &[MagnetAssembly] {
+        match self {
+            Self::Rot(rot_assembly) => rot_assembly.interior_magnet_assemblies(),
+            Self::Lin(lin_assembly) => lin_assembly.interior_magnet_assemblies(),
+        }
+    }
+
     fn surface_magnet_assembly(&self) -> Option<&MagnetAssembly> {
         match self {
             Self::Rot(rot_assembly) => rot_assembly.surface_magnet_assembly(),
@@ -998,6 +1216,13 @@ impl AssemblyExt for Assembly {
         match self {
             Self::Rot(rot_assembly) => rot_assembly.core_mass(),
             Self::Lin(lin_assembly) => lin_assembly.core_mass(),
+        }
+    }
+
+    fn sleeve_mass(&self) -> &VarQuantity<Mass> {
+        match self {
+            Self::Rot(rot_assembly) => rot_assembly.sleeve_mass(),
+            Self::Lin(lin_assembly) => lin_assembly.sleeve_mass(),
         }
     }
 
@@ -1207,6 +1432,13 @@ impl<'a> AssemblyExt for AssemblyRef<'a> {
         }
     }
 
+    fn interior_magnet_assemblies(&self) -> &[MagnetAssembly] {
+        match self {
+            Self::Rot(rot_assembly) => (*rot_assembly).interior_magnet_assemblies(),
+            Self::Lin(lin_assembly) => (*lin_assembly).interior_magnet_assemblies(),
+        }
+    }
+
     fn surface_magnet_assembly(&self) -> Option<&MagnetAssembly> {
         match self {
             Self::Rot(rot_assembly) => (*rot_assembly).surface_magnet_assembly(),
@@ -1246,6 +1478,13 @@ impl<'a> AssemblyExt for AssemblyRef<'a> {
         match self {
             Self::Rot(rot_assembly) => (*rot_assembly).core_mass(),
             Self::Lin(lin_assembly) => (*lin_assembly).core_mass(),
+        }
+    }
+
+    fn sleeve_mass(&self) -> &VarQuantity<Mass> {
+        match self {
+            Self::Rot(rot_assembly) => (*rot_assembly).sleeve_mass(),
+            Self::Lin(lin_assembly) => (*lin_assembly).sleeve_mass(),
         }
     }
 
@@ -1485,6 +1724,13 @@ impl<'a> AssemblyExt for AssemblyRefMut<'a> {
         }
     }
 
+    fn interior_magnet_assemblies(&self) -> &[MagnetAssembly] {
+        match self {
+            Self::Rot(rot_assembly) => (*rot_assembly).interior_magnet_assemblies(),
+            Self::Lin(lin_assembly) => (*lin_assembly).interior_magnet_assemblies(),
+        }
+    }
+
     fn surface_magnet_assembly(&self) -> Option<&MagnetAssembly> {
         match self {
             Self::Rot(rot_assembly) => (*rot_assembly).surface_magnet_assembly(),
@@ -1524,6 +1770,13 @@ impl<'a> AssemblyExt for AssemblyRefMut<'a> {
         match self {
             Self::Rot(rot_assembly) => (*rot_assembly).core_mass(),
             Self::Lin(lin_assembly) => (*lin_assembly).core_mass(),
+        }
+    }
+
+    fn sleeve_mass(&self) -> &VarQuantity<Mass> {
+        match self {
+            Self::Rot(rot_assembly) => (*rot_assembly).sleeve_mass(),
+            Self::Lin(lin_assembly) => (*lin_assembly).sleeve_mass(),
         }
     }
 

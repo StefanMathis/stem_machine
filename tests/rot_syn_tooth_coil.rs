@@ -586,18 +586,12 @@ fn test_slot_fill_factor() {
 
     for slot in 0..15 {
         assert_abs_diff_eq!(
-            motor
-                .stator()
-                .slot_fill_factor_conductor_at(slot)
-                .unwrap_or_default(),
+            motor.stator().slot_fill_factor_conductor_at(slot),
             0.375,
             epsilon = 1e-3
         );
         assert_abs_diff_eq!(
-            motor
-                .stator()
-                .slot_fill_factor_overall_at(slot)
-                .unwrap_or_default(),
+            motor.stator().slot_fill_factor_overall_at(slot),
             0.4,
             epsilon = 1e-3
         );

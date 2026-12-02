@@ -90,6 +90,9 @@ impl LinAssembly {
 
         let const_cache = AssemblyConstCache::new(
             core.as_core_ref(),
+            sleeve
+                .as_ref()
+                .map(|s| Sleeve::new(&s, core.as_core_ref(), surface_magnet_assembly.as_ref())),
             winding.as_deref(),
             surface_magnet_assembly.as_ref(),
         );
@@ -135,7 +138,7 @@ impl LinAssembly {
         #[cfg(feature = "caching")]
         {
             // Setting a new air gap invalidates the cache
-            self.set_caching(false);
+            self.map_cache.as_ref().inspect(|c| c.clear());
         }
 
         Ok(())
@@ -152,7 +155,7 @@ impl LinAssembly {
         #[cfg(feature = "caching")]
         {
             // Setting a new air gap invalidates the cache
-            self.set_caching(false);
+            self.map_cache.as_ref().inspect(|c| c.clear());
         }
 
         Ok(())
@@ -212,6 +215,10 @@ impl super::AssemblyExt for LinAssembly {
         self.winding.as_ref().map(|w| &**w)
     }
 
+    fn interior_magnet_assemblies(&self) -> &[MagnetAssembly] {
+        self.core().interior_magnet_assemblies()
+    }
+
     fn surface_magnet_assembly(&self) -> Option<&MagnetAssembly> {
         self.surface_magnet_assembly.as_ref()
     }
@@ -236,6 +243,10 @@ impl super::AssemblyExt for LinAssembly {
 
     fn core_mass(&self) -> &VarQuantity<Mass> {
         &self.const_cache.core_mass
+    }
+
+    fn sleeve_mass(&self) -> &VarQuantity<Mass> {
+        &self.const_cache.sleeve_mass
     }
 
     fn winding_mass(&self) -> &VarQuantity<Mass> {
@@ -583,6 +594,10 @@ impl<'a> super::AssemblyExt for &'a LinAssembly {
         (*self).winding()
     }
 
+    fn interior_magnet_assemblies(&self) -> &[MagnetAssembly] {
+        (*self).interior_magnet_assemblies()
+    }
+
     fn surface_magnet_assembly(&self) -> Option<&MagnetAssembly> {
         (*self).surface_magnet_assembly()
     }
@@ -605,6 +620,10 @@ impl<'a> super::AssemblyExt for &'a LinAssembly {
 
     fn core_mass(&self) -> &VarQuantity<Mass> {
         (*self).core_mass()
+    }
+
+    fn sleeve_mass(&self) -> &VarQuantity<Mass> {
+        (*self).sleeve_mass()
     }
 
     fn winding_mass(&self) -> &VarQuantity<Mass> {

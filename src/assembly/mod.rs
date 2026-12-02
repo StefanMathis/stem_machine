@@ -393,6 +393,7 @@ struct AssemblyConstCache {
     winding_mass: VarQuantity<Mass>,
     surface_magnets_mass: VarQuantity<Mass>,
     interior_magnets_mass: VarQuantity<Mass>,
+    sleeve_mass: VarQuantity<Mass>,
     is_symmetric: bool,
     pole_pairs: NonZeroU16,
     slots: u16,
@@ -403,6 +404,7 @@ struct AssemblyConstCache {
 impl AssemblyConstCache {
     fn new(
         core: CoreRef<'_>,
+        sleeve: Option<Sleeve<'_>>,
         winding: Option<&dyn Winding>,
         surface_magnet_assembly: Option<&MagnetAssembly>,
     ) -> AssemblyConstCache {
@@ -411,6 +413,7 @@ impl AssemblyConstCache {
             core_air_gap: infinite_length(),
             pole_coverage: core.pole_coverage(surface_magnet_assembly),
             core_mass: core.mass(),
+            sleeve_mass: sleeve.map(|s| s.mass()).unwrap_or_default(),
             winding_mass: winding
                 .map(|w| {
                     w.coil_properties_iter(core.as_core_ref())
@@ -479,5 +482,18 @@ impl AssemblyMapCache {
             current_to_electric_loading_conversion_factor: Cache::new(phases),
             flux_linkage_per_air_gap_flux_density: Cache::new(phases),
         }
+    }
+
+    fn clear(&self) {
+        self.resistance.invalidate_all();
+        self.main_inductance.invalidate_all();
+        self.air_gap_leakage_inductance.invalidate_all();
+        self.end_winding_leakage_inductance.invalidate_all();
+        self.slot_leakage_inductance.invalidate_all();
+        self.winding_factor.invalidate_all();
+        self.slot_opening_factor.invalidate_all();
+        self.current_to_electric_loading_conversion_factor
+            .invalidate_all();
+        self.flux_linkage_per_air_gap_flux_density.invalidate_all();
     }
 }
