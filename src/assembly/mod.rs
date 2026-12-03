@@ -75,8 +75,8 @@ benefits a few non-winding properties, such as
 cases, it is disabled by default and must be enabled manually.
 
 Caching can be enabled or disabled at runtime on owning or mutable
-assembly types via [`RotAssembly::set_caching`], [`LinAssembly::set_caching`],
-[`Assembly::set_caching`] and [`AssemblyRefMut::set_caching`]. Disabling caching
+assembly types via [`RotAssembly::enable_caching`], [`LinAssembly::enable_caching`],
+[`Assembly::enable_caching`] and [`AssemblyRefMut::enable_caching`]. Disabling caching
 discards the current cache. A new cache is created when caching is enabled
 again.
 */

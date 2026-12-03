@@ -196,7 +196,7 @@ fn test_winding_properties_asymmetric_winding() {
     let mut assembly = slotted_core_with_asymmetric_winding();
 
     for enable in [false, true] {
-        assembly.set_caching(enable);
+        assembly.enable_caching(enable);
         assert_eq!(assembly.slot_fill_factor_conductor_at(0), 0.0);
         assert_eq!(assembly.slot_fill_factor_overall_at(0), 0.0);
         assert_abs_diff_eq!(
@@ -236,7 +236,7 @@ fn test_compare_resistances_and_inductances() {
     assembly.set_effective_air_gap(air_gap).expect("not zero");
 
     for enable in [false, true] {
-        assembly.set_caching(enable);
+        assembly.enable_caching(enable);
 
         let wdg = assembly.winding().unwrap();
         let core = assembly.core();

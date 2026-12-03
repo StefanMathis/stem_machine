@@ -180,10 +180,10 @@ impl Machine {
     }
 
     #[cfg(feature = "caching")]
-    pub fn set_caching(&mut self, enable: bool) {
+    pub fn enable_caching(&mut self, enable: bool) {
         match self {
-            Self::Rot(rot_machine) => rot_machine.set_caching(enable),
-            Self::Lin(lin_machine) => lin_machine.set_caching(enable),
+            Self::Rot(rot_machine) => rot_machine.enable_caching(enable),
+            Self::Lin(lin_machine) => lin_machine.enable_caching(enable),
         }
     }
 }
@@ -387,10 +387,10 @@ impl<'a> MachineRefMut<'a> {
     }
 
     #[cfg(feature = "caching")]
-    pub fn set_caching(&mut self, enable: bool) {
+    pub fn enable_caching(&mut self, enable: bool) {
         match self {
-            Self::Rot(rot_machine) => (*rot_machine).set_caching(enable),
-            Self::Lin(lin_machine) => (*lin_machine).set_caching(enable),
+            Self::Rot(rot_machine) => (*rot_machine).enable_caching(enable),
+            Self::Lin(lin_machine) => (*lin_machine).enable_caching(enable),
         }
     }
 }

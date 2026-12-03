@@ -118,14 +118,14 @@ impl RotMachine {
     }
 
     #[cfg(feature = "caching")]
-    pub fn set_caching(&mut self, enable: bool) {
+    pub fn enable_caching(&mut self, enable: bool) {
         if enable {
             self.map_cache = Some(MachineMapCache::new());
         } else {
             self.map_cache = None;
         }
-        self.stator.set_caching(enable);
-        self.rotor.set_caching(enable);
+        self.stator.enable_caching(enable);
+        self.rotor.enable_caching(enable);
     }
 
     pub fn set_name(&mut self, name: String) {

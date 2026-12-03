@@ -221,7 +221,7 @@ mod caching_tests {
 
                 assert_eq!(counter.load(Ordering::Relaxed), 0);
 
-                assembly.set_caching(true);
+                assembly.enable_caching(true);
 
                 assert_eq!(counter.load(Ordering::Relaxed), 0);
 
@@ -267,7 +267,7 @@ mod caching_tests {
 
                 assert_eq!(counter.load(Ordering::Relaxed), 0);
 
-                assembly.set_caching(false);
+                assembly.enable_caching(false);
 
                 assert_eq!(counter.load(Ordering::Relaxed), 0);
 
@@ -318,7 +318,7 @@ mod caching_tests {
 
                 assert_eq!(counter.load(Ordering::Relaxed), 0);
 
-                assembly.set_caching(true);
+                assembly.enable_caching(true);
 
                 assert_eq!(counter.load(Ordering::Relaxed), 0);
 
@@ -364,7 +364,7 @@ mod caching_tests {
 
                 assert_eq!(counter.load(Ordering::Relaxed), 0);
 
-                assembly.set_caching(false);
+                assembly.enable_caching(false);
 
                 assert_eq!(counter.load(Ordering::Relaxed), 0);
 
@@ -415,7 +415,7 @@ mod caching_tests {
 
                 assert_eq!(counter.load(Ordering::Relaxed), 0);
 
-                assembly.set_caching(true);
+                assembly.enable_caching(true);
 
                 assert_eq!(counter.load(Ordering::Relaxed), 0);
 
@@ -461,7 +461,7 @@ mod caching_tests {
 
                 assert_eq!(counter.load(Ordering::Relaxed), 0);
 
-                assembly.set_caching(false);
+                assembly.enable_caching(false);
 
                 assert_eq!(counter.load(Ordering::Relaxed), 0);
 
@@ -506,7 +506,7 @@ mod caching_tests {
 
                 assert_eq!(counter.load(Ordering::Relaxed), 0);
 
-                assembly.set_caching(true);
+                assembly.enable_caching(true);
 
                 assert_eq!(counter.load(Ordering::Relaxed), 0);
 
@@ -538,7 +538,7 @@ mod caching_tests {
 
                 assert_eq!(counter.load(Ordering::Relaxed), 0);
 
-                assembly.set_caching(false);
+                assembly.enable_caching(false);
 
                 assert_eq!(counter.load(Ordering::Relaxed), 0);
 
@@ -575,7 +575,7 @@ mod caching_tests {
 
                 assert_eq!(counter.load(Ordering::Relaxed), 0);
 
-                assembly.set_caching(true);
+                assembly.enable_caching(true);
 
                 assert_eq!(counter.load(Ordering::Relaxed), 0);
 
@@ -615,7 +615,7 @@ mod caching_tests {
 
                 assert_eq!(counter.load(Ordering::Relaxed), 0);
 
-                assembly.set_caching(false);
+                assembly.enable_caching(false);
 
                 assert_eq!(counter.load(Ordering::Relaxed), 0);
 
@@ -656,7 +656,7 @@ mod caching_tests {
             {
                 let counter = Arc::new(AtomicUsize::new(0));
                 let mut assembly = create_assembly(counter.clone());
-                assembly.set_caching(true);
+                assembly.enable_caching(true);
 
                 assert!(
                     assembly
@@ -705,7 +705,7 @@ mod caching_tests {
             {
                 let counter = Arc::new(AtomicUsize::new(0));
                 let mut assembly = create_assembly(counter.clone());
-                assembly.set_caching(false);
+                assembly.enable_caching(false);
 
                 assert!(
                     assembly
@@ -760,7 +760,7 @@ mod caching_tests {
             {
                 let counter = Arc::new(AtomicUsize::new(0));
                 let mut assembly = create_assembly(counter.clone());
-                assembly.set_caching(true);
+                assembly.enable_caching(true);
 
                 assert!(
                     assembly
@@ -809,7 +809,7 @@ mod caching_tests {
             {
                 let counter = Arc::new(AtomicUsize::new(0));
                 let mut assembly = create_assembly(counter.clone());
-                assembly.set_caching(false);
+                assembly.enable_caching(false);
 
                 assert!(
                     assembly

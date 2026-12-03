@@ -120,7 +120,7 @@ impl RotAssembly {
     }
 
     #[cfg(feature = "caching")]
-    pub fn set_caching(&mut self, enable: bool) {
+    pub fn enable_caching(&mut self, enable: bool) {
         if enable {
             self.map_cache = Some(AssemblyMapCache::new(self.phases().into()));
         } else {
@@ -612,6 +612,11 @@ impl AssemblyExt for RotAssembly {
     fn as_assembly_ref(&self) -> super::AssemblyRef<'_> {
         super::AssemblyRef::Rot(self)
     }
+
+    #[cfg(feature = "caching")]
+    fn caching_enabled(&self) -> bool {
+        self.map_cache.is_some()
+    }
 }
 
 impl<'a> private::Sealed for &'a RotAssembly {}
@@ -762,6 +767,11 @@ impl<'a> AssemblyExt for &'a RotAssembly {
     fn as_assembly_ref(&self) -> super::AssemblyRef<'_> {
         super::AssemblyRef::Rot(*self)
     }
+
+    #[cfg(feature = "caching")]
+    fn caching_enabled(&self) -> bool {
+        (*self).caching_enabled()
+    }
 }
 
 #[cfg(feature = "serde")]
@@ -780,9 +790,13 @@ impl<'de> Deserialize<'de> for RotAssembly {
             planar_geo::DEFAULT_MAX_RELATIVE
         }
 
+        fn default_true() -> bool {
+            true
+        }
+
         #[derive(Deserialize)]
         #[serde(rename = "RotAssembly")]
-        pub struct RotAssemblySerde {
+        struct RotAssemblySerde {
             core: RotCore,
             #[serde(default)]
             winding: Option<Arc<dyn Winding>>,
@@ -795,9 +809,13 @@ impl<'de> Deserialize<'de> for RotAssembly {
             #[serde(default = "default_max_relative")]
             max_relative: f64,
             #[serde(default = "infinite_length")]
+            #[serde(deserialize_with = "deserialize_quantity")]
             core_air_gap: Length,
             #[serde(default = "infinite_length")]
+            #[serde(deserialize_with = "deserialize_quantity")]
             effective_air_gap: Length,
+            #[serde(default = "default_true")]
+            is_stator: bool,
             #[cfg(feature = "caching")]
             #[serde(default)]
             enable_caching: Option<bool>,
@@ -822,8 +840,10 @@ impl<'de> Deserialize<'de> for RotAssembly {
                     .map_err(serde::de::Error::custom)?;
 
                 if let Some(enable) = de.enable_caching {
-                    assembly.set_caching(enable);
+                    assembly.enable_caching(enable);
                 }
+
+                assembly.set_is_stator(de.is_stator);
 
                 Ok(assembly)
             }

@@ -448,6 +448,13 @@ pub trait AssemblyExt: crate::private::Sealed + planar_geo::prelude::ToBoundingB
     /// useful when using an assembly as an argument for a trait object method.
     fn as_assembly_ref(&self) -> AssemblyRef<'_>;
 
+    /// Returns whether caching is enabled or not.
+    ///
+    /// This method is available if the `caching` feature is enabled. See the
+    /// [trait-level documentation](AssemblyExt) for details.
+    #[cfg(feature = "caching")]
+    fn caching_enabled(&self) -> bool;
+
     // =========================================================================
 
     /// Returns the number of poles of the assembly.
@@ -1091,10 +1098,10 @@ impl Assembly {
     }
 
     #[cfg(feature = "caching")]
-    pub fn set_caching(&mut self, enable: bool) {
+    pub fn enable_caching(&mut self, enable: bool) {
         match self {
-            Self::Rot(rot_assembly) => rot_assembly.set_caching(enable),
-            Self::Lin(lin_assembly) => lin_assembly.set_caching(enable),
+            Self::Rot(rot_assembly) => rot_assembly.enable_caching(enable),
+            Self::Lin(lin_assembly) => lin_assembly.enable_caching(enable),
         }
     }
 
@@ -1367,6 +1374,14 @@ impl AssemblyExt for Assembly {
             Self::Lin(lin_assembly) => lin_assembly.into(),
         }
     }
+
+    #[cfg(feature = "caching")]
+    fn caching_enabled(&self) -> bool {
+        match self {
+            Self::Rot(rot_assembly) => rot_assembly.caching_enabled(),
+            Self::Lin(lin_assembly) => lin_assembly.caching_enabled(),
+        }
+    }
 }
 
 #[derive(Clone)]
@@ -1626,6 +1641,14 @@ impl<'a> AssemblyExt for AssemblyRef<'a> {
     fn as_assembly_ref(&self) -> AssemblyRef<'_> {
         self.clone()
     }
+
+    #[cfg(feature = "caching")]
+    fn caching_enabled(&self) -> bool {
+        match self {
+            Self::Rot(rot_assembly) => (*rot_assembly).caching_enabled(),
+            Self::Lin(lin_assembly) => (*lin_assembly).caching_enabled(),
+        }
+    }
 }
 
 pub enum AssemblyRefMut<'a> {
@@ -1671,10 +1694,10 @@ impl<'a> AssemblyRefMut<'a> {
     }
 
     #[cfg(feature = "caching")]
-    pub fn set_caching(&mut self, enable: bool) {
+    pub fn enable_caching(&mut self, enable: bool) {
         match self {
-            AssemblyRefMut::Rot(rot_assembly) => (*rot_assembly).set_caching(enable),
-            AssemblyRefMut::Lin(lin_assembly) => (*lin_assembly).set_caching(enable),
+            AssemblyRefMut::Rot(rot_assembly) => (*rot_assembly).enable_caching(enable),
+            AssemblyRefMut::Lin(lin_assembly) => (*lin_assembly).enable_caching(enable),
         }
     }
 }
@@ -1919,6 +1942,14 @@ impl<'a> AssemblyExt for AssemblyRefMut<'a> {
         match self {
             Self::Rot(rot_assembly) => (&**rot_assembly).into(),
             Self::Lin(lin_assembly) => (&**lin_assembly).into(),
+        }
+    }
+
+    #[cfg(feature = "caching")]
+    fn caching_enabled(&self) -> bool {
+        match self {
+            Self::Rot(rot_assembly) => (*rot_assembly).caching_enabled(),
+            Self::Lin(lin_assembly) => (*lin_assembly).caching_enabled(),
         }
     }
 }

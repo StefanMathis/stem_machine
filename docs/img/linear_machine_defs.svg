@@ -14,7 +14,234 @@ font-family="Ubuntu Sans" font-size="11" font-weight="400" font-style="normal"
 <rect x="0" y="0" width="1543" height="811"/>
 </g>
 
-<g fill="none" stroke="#ffff00" stroke-opacity="1" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" transform="matrix(1,0,0,1,0,0)"
+<g fill="none" stroke="#000000" stroke-opacity="1" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" transform="matrix(1,0,0,1,0,0)"
+font-family="Ubuntu Sans" font-size="11" font-weight="400" font-style="normal" 
+>
+<polyline fill="none" vector-effect="non-scaling-stroke" points="224,782 520,782 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="542,770 537,770 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="533,765 533,767 535,769 536,769 537,770 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="533,765 533,754 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="537,750 535,750 534,752 533,753 533,754 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="537,750 542,750 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="548,765 549,767 550,769 552,769 554,769 555,769 557,767 557,765 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="548,765 548,761 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="557,761 557,759 555,757 553,756 551,757 550,757 549,759 548,761 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="557,761 557,765 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="564,770 564,756 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="564,756 570,756 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="570,756 570,759 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="586,770 580,770 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="577,766 577,768 578,769 580,770 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="577,766 577,761 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="586,761 585,759 584,757 582,756 580,757 578,757 577,759 577,761 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="586,761 586,763 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="586,763 577,763 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="601,770 592,770 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="592,770 592,750 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="592,750 601,750 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="592,759 599,759 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="607,770 616,756 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="607,756 616,770 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="625,770 625,750 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="623,756 629,756 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="636,768 636,767 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="636,760 636,759 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="643,768 643,767 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="643,760 643,759 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="658,750 658,770 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="658,770 652,770 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="649,766 650,768 651,769 652,770 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="649,766 649,760 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="652,756 651,757 650,758 649,759 649,760 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="652,756 658,756 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="665,776 689,776 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="696,756 701,756 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="704,760 704,758 703,757 701,756 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="704,760 704,770 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="704,770 699,770 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="699,763 697,763 696,765 695,766 696,768 697,769 698,770 699,770 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="699,763 704,763 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="711,770 719,756 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="711,756 719,770 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="726,770 726,756 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="726,751 726,750 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="733,768 735,769 737,769 739,770 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="739,770 740,769 741,768 741,767 741,766 740,765 740,764 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="740,764 734,762 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="735,756 734,757 733,758 733,759 733,760 734,761 734,762 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="740,758 738,757 736,756 735,756 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="748,776 772,776 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="779,765 779,767 780,769 782,769 784,769 786,769 787,767 788,765 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="779,765 779,761 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="788,761 787,759 786,757 784,756 782,757 780,757 779,759 779,761 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="788,761 788,765 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="796,770 796,753 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="800,750 798,750 797,751 796,753 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="800,750 801,750 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="794,756 801,756 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="810,770 810,753 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="813,750 811,750 810,751 810,753 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="813,750 814,750 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="807,756 814,756 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="820,768 822,769 824,769 826,770 827,770 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="827,770 828,769 829,768 829,767 829,766 828,765 828,764 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="828,764 822,762 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="823,756 822,757 821,758 820,759 821,760 822,761 822,762 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="828,758 826,757 824,756 823,756 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="845,770 839,770 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="836,766 836,768 837,769 839,770 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="836,766 836,761 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="845,761 844,759 843,757 841,756 839,757 837,757 836,759 836,761 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="845,761 845,763 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="845,763 836,763 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="853,770 853,750 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="851,756 858,756 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="879,770 888,750 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="909,776 909,756 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="909,756 915,756 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="918,760 918,758 917,757 915,756 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="918,760 918,766 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="915,770 917,769 918,768 918,767 918,766 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="915,770 909,770 " />
+</g>
+
+<g fill="#000000" fill-opacity="1" stroke="#000000" stroke-opacity="1" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" transform="matrix(1,0,0,1,0,0)"
+font-family="Ubuntu Sans" font-size="11" font-weight="400" font-style="normal" 
+>
+<path vector-effect="non-scaling-stroke" fill-rule="evenodd" d="M224,782 L244,779 L244,785 L224,782"/>
+</g>
+
+<g fill="#000000" fill-opacity="1" stroke="#000000" stroke-opacity="1" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" transform="matrix(1,0,0,1,0,0)"
+font-family="Ubuntu Sans" font-size="11" font-weight="400" font-style="normal" 
+>
+<path vector-effect="non-scaling-stroke" fill-rule="evenodd" d="M520,782 L501,785 L501,779 L520,782"/>
+</g>
+
+<g fill="none" stroke="#000000" stroke-opacity="1" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" transform="matrix(1,0,0,1,0,0)"
+font-family="Ubuntu Sans" font-size="11" font-weight="400" font-style="normal" 
+>
+<polyline fill="none" vector-effect="non-scaling-stroke" points="224,525 224,807 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="520,555 520,807 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="273,723 520,723 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="542,710 537,710 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="533,706 533,708 535,709 536,710 537,710 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="533,706 533,695 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="537,691 535,691 534,692 533,694 533,695 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="537,691 542,691 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="548,706 549,708 550,709 552,710 554,710 555,709 557,708 557,706 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="548,706 548,702 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="557,702 557,700 555,698 553,697 551,697 550,698 549,700 548,702 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="557,702 557,706 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="564,710 564,697 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="564,697 570,697 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="570,697 570,699 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="586,710 580,710 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="577,707 577,709 578,710 580,710 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="577,707 577,702 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="586,702 585,700 584,698 582,697 580,697 578,698 577,700 577,702 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="586,702 586,704 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="586,704 577,704 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="601,710 592,710 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="592,710 592,691 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="592,691 601,691 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="592,699 599,699 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="607,710 616,697 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="607,697 616,710 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="625,710 625,691 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="623,697 629,697 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="636,709 636,708 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="636,700 636,699 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="643,709 643,708 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="643,700 643,699 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="651,710 651,694 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="655,691 653,691 652,692 651,694 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="655,691 656,691 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="649,697 656,697 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="662,710 662,697 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="662,692 662,691 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="669,710 669,697 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="669,697 676,697 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="676,697 676,699 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="682,709 684,710 686,710 688,710 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="688,710 690,710 690,709 691,708 691,706 690,705 689,705 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="689,705 684,702 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="685,697 684,697 683,698 682,700 682,701 683,702 684,702 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="690,698 688,698 686,697 685,697 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="700,710 700,691 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="698,697 704,697 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="711,717 735,717 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="741,709 743,710 745,710 747,710 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="747,710 749,710 750,709 750,708 750,706 749,705 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="749,705 743,702 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="744,697 743,697 742,698 741,700 742,701 743,702 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="749,698 747,698 745,697 744,697 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="757,691 757,708 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="757,708 757,709 758,710 759,710 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="766,706 766,708 767,709 769,710 771,710 773,709 774,708 774,706 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="766,706 766,702 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="774,702 774,700 773,698 771,697 769,697 767,698 766,700 766,702 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="774,702 774,706 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="783,710 783,691 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="781,697 788,697 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="794,717 818,717 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="827,710 827,691 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="825,697 831,697 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="838,706 839,708 840,709 842,710 844,710 845,709 846,708 847,706 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="838,706 838,702 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="847,702 846,700 845,698 843,697 841,697 840,698 838,700 838,702 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="847,702 847,706 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="853,717 878,717 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="893,691 893,710 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="893,710 887,710 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="884,707 885,709 886,710 887,710 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="884,707 884,700 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="887,697 886,698 885,699 884,700 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="887,697 893,697 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="900,717 924,717 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="931,697 936,697 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="939,700 939,699 938,698 936,697 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="939,700 939,710 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="939,710 934,710 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="934,704 932,704 931,705 930,707 931,708 932,710 933,710 934,710 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="934,704 939,704 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="946,710 954,697 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="946,697 954,710 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="961,710 961,697 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="961,692 961,691 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="968,709 970,710 972,710 973,710 974,710 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="974,710 975,710 976,709 976,708 976,706 975,705 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="975,705 969,702 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="970,697 969,697 968,698 968,700 968,701 969,702 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="975,698 973,698 971,697 970,697 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="998,710 1007,691 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="1028,717 1028,697 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="1028,697 1034,697 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="1037,700 1036,699 1035,698 1034,697 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="1037,700 1037,707 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="1034,710 1035,710 1036,709 1037,707 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="1034,710 1028,710 " />
+</g>
+
+<g fill="#000000" fill-opacity="1" stroke="#000000" stroke-opacity="1" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" transform="matrix(1,0,0,1,0,0)"
+font-family="Ubuntu Sans" font-size="11" font-weight="400" font-style="normal" 
+>
+<path vector-effect="non-scaling-stroke" fill-rule="evenodd" d="M273,723 L293,719 L293,726 L273,723"/>
+</g>
+
+<g fill="#000000" fill-opacity="1" stroke="#000000" stroke-opacity="1" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" transform="matrix(1,0,0,1,0,0)"
+font-family="Ubuntu Sans" font-size="11" font-weight="400" font-style="normal" 
+>
+<path vector-effect="non-scaling-stroke" fill-rule="evenodd" d="M520,723 L501,726 L501,719 L520,723"/>
+</g>
+
+<g fill="none" stroke="#000000" stroke-opacity="1" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" transform="matrix(1,0,0,1,0,0)"
+font-family="Ubuntu Sans" font-size="11" font-weight="400" font-style="normal" 
+>
+<polyline fill="none" vector-effect="non-scaling-stroke" points="273,495 273,747 " />
+<polyline fill="none" vector-effect="non-scaling-stroke" points="520,555 520,747 " />
+</g>
+
+<g fill="none" stroke="#808000" stroke-opacity="1" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" transform="matrix(1,0,0,1,0,0)"
 font-family="Ubuntu Sans" font-size="11" font-weight="400" font-style="normal" 
 >
 <polyline fill="none" vector-effect="non-scaling-stroke" points="249,574 249,555 " />
@@ -23,13 +250,13 @@ font-family="Ubuntu Sans" font-size="11" font-weight="400" font-style="normal"
 <polyline fill="none" vector-effect="non-scaling-stroke" points="898,574 898,555 " />
 </g>
 
-<g fill="#ffff00" fill-opacity="1" stroke="none" transform="matrix(1,0,0,1,0,0)"
+<g fill="#808000" fill-opacity="1" stroke="none" transform="matrix(1,0,0,1,0,0)"
 font-family="Ubuntu Sans" font-size="11" font-weight="400" font-style="normal" 
 >
 <circle cx="873" cy="574" r="0.5"/>
 </g>
 
-<g fill="none" stroke="#ffff00" stroke-opacity="1" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" transform="matrix(1,0,0,1,0,0)"
+<g fill="none" stroke="#808000" stroke-opacity="1" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" transform="matrix(1,0,0,1,0,0)"
 font-family="Ubuntu Sans" font-size="11" font-weight="400" font-style="normal" 
 >
 <polyline fill="none" vector-effect="non-scaling-stroke" points="870,574 870,555 " />
@@ -533,18 +760,6 @@ font-family="Ubuntu Sans" font-size="11" font-weight="400" font-style="normal"
 <g fill="none" stroke="#000000" stroke-opacity="1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" transform="matrix(1,0,0,1,0,0)"
 font-family="Ubuntu Sans" font-size="11" font-weight="400" font-style="normal" 
 >
-<polyline fill="none" vector-effect="none" points="1074,229 1052,229 " />
-<polyline fill="none" vector-effect="none" points="1038,229 1037,229 " />
-<polyline fill="none" vector-effect="none" points="1020,229 986,229 " />
-<polyline fill="none" vector-effect="none" points="972,229 971,229 " />
-<polyline fill="none" vector-effect="none" points="954,229 920,229 " />
-<polyline fill="none" vector-effect="none" points="906,229 905,229 " />
-<polyline fill="none" vector-effect="none" points="888,229 876,229 " />
-</g>
-
-<g fill="none" stroke="#000000" stroke-opacity="1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" transform="matrix(1,0,0,1,0,0)"
-font-family="Ubuntu Sans" font-size="11" font-weight="400" font-style="normal" 
->
 <polyline fill="none" vector-effect="none" points="876,179 893,179 " />
 <polyline fill="none" vector-effect="none" points="910,179 944,179 " />
 <polyline fill="none" vector-effect="none" points="961,179 995,179 " />
@@ -680,18 +895,6 @@ font-family="Ubuntu Sans" font-size="11" font-weight="400" font-style="normal"
 <polyline fill="none" vector-effect="none" points="878,327 877,327 " />
 </g>
 
-<g fill="none" stroke="#000000" stroke-opacity="1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" transform="matrix(1,0,0,1,0,0)"
-font-family="Ubuntu Sans" font-size="11" font-weight="400" font-style="normal" 
->
-<polyline fill="none" vector-effect="none" points="1074,278 1051,278 " />
-<polyline fill="none" vector-effect="none" points="1043,278 1034,278 " />
-<polyline fill="none" vector-effect="none" points="1026,278 980,278 " />
-<polyline fill="none" vector-effect="none" points="972,278 963,278 " />
-<polyline fill="none" vector-effect="none" points="955,278 909,278 " />
-<polyline fill="none" vector-effect="none" points="901,278 892,278 " />
-<polyline fill="none" vector-effect="none" points="884,278 876,278 " />
-</g>
-
 <g fill="none" stroke="#000000" stroke-opacity="1" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" transform="matrix(1,0,0,1,0,0)"
 font-family="Ubuntu Sans" font-size="11" font-weight="400" font-style="normal" 
 >
@@ -728,16 +931,6 @@ font-family="Ubuntu Sans" font-size="11" font-weight="400" font-style="normal"
 <polyline fill="none" vector-effect="none" points="619,398 619,377 " />
 </g>
 
-<g fill="none" stroke="#ff0000" stroke-opacity="1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" transform="matrix(1,0,0,1,0,0)"
-font-family="Ubuntu Sans" font-size="11" font-weight="400" font-style="normal" 
->
-<polyline fill="none" vector-effect="none" points="1212,545 1212,517 " />
-<polyline fill="none" vector-effect="none" points="1212,502 1212,501 " />
-<polyline fill="none" vector-effect="none" points="1212,485 1212,451 " />
-<polyline fill="none" vector-effect="none" points="1212,436 1212,435 " />
-<polyline fill="none" vector-effect="none" points="1212,419 1212,384 " />
-</g>
-
 <g fill="none" stroke="#0000ff" stroke-opacity="1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" transform="matrix(1,0,0,1,0,0)"
 font-family="Ubuntu Sans" font-size="11" font-weight="400" font-style="normal" 
 >
@@ -745,16 +938,6 @@ font-family="Ubuntu Sans" font-size="11" font-weight="400" font-style="normal"
 <polyline fill="none" vector-effect="none" points="224,500 224,466 " />
 <polyline fill="none" vector-effect="none" points="224,449 224,415 " />
 <polyline fill="none" vector-effect="none" points="224,398 224,377 " />
-</g>
-
-<g fill="none" stroke="#0000ff" stroke-opacity="1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" transform="matrix(1,0,0,1,0,0)"
-font-family="Ubuntu Sans" font-size="11" font-weight="400" font-style="normal" 
->
-<polyline fill="none" vector-effect="none" points="817,545 817,517 " />
-<polyline fill="none" vector-effect="none" points="817,502 817,501 " />
-<polyline fill="none" vector-effect="none" points="817,485 817,451 " />
-<polyline fill="none" vector-effect="none" points="817,436 817,435 " />
-<polyline fill="none" vector-effect="none" points="817,419 817,384 " />
 </g>
 
 <g fill="none" stroke="#0000ff" stroke-opacity="1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" transform="matrix(1,0,0,1,0,0)"
@@ -769,42 +952,10 @@ font-family="Ubuntu Sans" font-size="11" font-weight="400" font-style="normal"
 <g fill="none" stroke="#008000" stroke-opacity="1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" transform="matrix(1,0,0,1,0,0)"
 font-family="Ubuntu Sans" font-size="11" font-weight="400" font-style="normal" 
 >
-<polyline fill="none" vector-effect="none" points="422,545 422,517 " />
-<polyline fill="none" vector-effect="none" points="422,502 422,501 " />
-<polyline fill="none" vector-effect="none" points="422,485 422,451 " />
-<polyline fill="none" vector-effect="none" points="422,436 422,435 " />
-<polyline fill="none" vector-effect="none" points="422,419 422,384 " />
-</g>
-
-<g fill="none" stroke="#008000" stroke-opacity="1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" transform="matrix(1,0,0,1,0,0)"
-font-family="Ubuntu Sans" font-size="11" font-weight="400" font-style="normal" 
->
 <polyline fill="none" vector-effect="none" points="1015,545 1015,517 " />
 <polyline fill="none" vector-effect="none" points="1015,500 1015,466 " />
 <polyline fill="none" vector-effect="none" points="1015,449 1015,415 " />
 <polyline fill="none" vector-effect="none" points="1015,398 1015,377 " />
-</g>
-
-<g fill="none" stroke="#000000" stroke-opacity="1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" transform="matrix(1,0,0,1,0,0)"
-font-family="Ubuntu Sans" font-size="11" font-weight="400" font-style="normal" 
->
-<polyline fill="none" vector-effect="none" points="520,723 520,695 " />
-<polyline fill="none" vector-effect="none" points="520,687 520,678 " />
-<polyline fill="none" vector-effect="none" points="520,670 520,624 " />
-<polyline fill="none" vector-effect="none" points="520,616 520,607 " />
-<polyline fill="none" vector-effect="none" points="520,599 520,555 " />
-</g>
-
-<g fill="none" stroke="#000000" stroke-opacity="1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" transform="matrix(1,0,0,1,0,0)"
-font-family="Ubuntu Sans" font-size="11" font-weight="400" font-style="normal" 
->
-<polyline fill="none" vector-effect="none" points="1113,723 1113,694 " />
-<polyline fill="none" vector-effect="none" points="1113,680 1113,679 " />
-<polyline fill="none" vector-effect="none" points="1113,665 1113,664 " />
-<polyline fill="none" vector-effect="none" points="1113,650 1113,616 " />
-<polyline fill="none" vector-effect="none" points="1113,602 1113,601 " />
-<polyline fill="none" vector-effect="none" points="1113,587 1113,586 " />
-<polyline fill="none" vector-effect="none" points="1113,573 1113,555 " />
 </g>
 
 <g fill="none" stroke="#000000" stroke-opacity="1" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" transform="matrix(1,0,0,1,0,0)"
@@ -881,228 +1032,6 @@ font-family="Ubuntu Sans" font-size="11" font-weight="400" font-style="normal"
 >
 <polyline fill="none" vector-effect="non-scaling-stroke" points="1410,624 1533,624 " />
 <polyline fill="none" vector-effect="non-scaling-stroke" points="1410,525 1533,525 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="224,782 520,782 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="542,770 537,770 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="533,765 533,767 535,769 536,769 537,770 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="533,765 533,754 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="537,750 535,750 534,752 533,753 533,754 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="537,750 542,750 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="548,765 549,767 550,769 552,769 554,769 555,769 557,767 557,765 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="548,765 548,761 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="557,761 557,759 555,757 553,756 551,757 550,757 549,759 548,761 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="557,761 557,765 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="564,770 564,756 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="564,756 570,756 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="570,756 570,759 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="586,770 580,770 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="577,766 577,768 578,769 580,770 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="577,766 577,761 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="586,761 585,759 584,757 582,756 580,757 578,757 577,759 577,761 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="586,761 586,763 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="586,763 577,763 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="601,770 592,770 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="592,770 592,750 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="592,750 601,750 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="592,759 599,759 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="607,770 616,756 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="607,756 616,770 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="625,770 625,750 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="623,756 629,756 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="636,768 636,767 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="636,760 636,759 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="643,768 643,767 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="643,760 643,759 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="658,750 658,770 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="658,770 652,770 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="649,766 650,768 651,769 652,770 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="649,766 649,760 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="652,756 651,757 650,758 649,759 649,760 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="652,756 658,756 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="665,776 689,776 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="696,756 701,756 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="704,760 704,758 703,757 701,756 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="704,760 704,770 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="704,770 699,770 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="699,763 697,763 696,765 695,766 696,768 697,769 698,770 699,770 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="699,763 704,763 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="711,770 719,756 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="711,756 719,770 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="726,770 726,756 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="726,751 726,750 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="733,768 735,769 737,769 739,770 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="739,770 740,769 741,768 741,767 741,766 740,765 740,764 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="740,764 734,762 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="735,756 734,757 733,758 733,759 733,760 734,761 734,762 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="740,758 738,757 736,756 735,756 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="748,776 772,776 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="779,765 779,767 780,769 782,769 784,769 786,769 787,767 788,765 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="779,765 779,761 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="788,761 787,759 786,757 784,756 782,757 780,757 779,759 779,761 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="788,761 788,765 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="796,770 796,753 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="800,750 798,750 797,751 796,753 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="800,750 801,750 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="794,756 801,756 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="810,770 810,753 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="813,750 811,750 810,751 810,753 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="813,750 814,750 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="807,756 814,756 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="820,768 822,769 824,769 826,770 827,770 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="827,770 828,769 829,768 829,767 829,766 828,765 828,764 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="828,764 822,762 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="823,756 822,757 821,758 820,759 821,760 822,761 822,762 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="828,758 826,757 824,756 823,756 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="845,770 839,770 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="836,766 836,768 837,769 839,770 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="836,766 836,761 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="845,761 844,759 843,757 841,756 839,757 837,757 836,759 836,761 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="845,761 845,763 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="845,763 836,763 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="853,770 853,750 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="851,756 858,756 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="879,770 888,750 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="909,776 909,756 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="909,756 915,756 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="918,760 918,758 917,757 915,756 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="918,760 918,766 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="915,770 917,769 918,768 918,767 918,766 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="915,770 909,770 " />
-</g>
-
-<g fill="#000000" fill-opacity="1" stroke="#000000" stroke-opacity="1" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" transform="matrix(1,0,0,1,0,0)"
-font-family="Ubuntu Sans" font-size="11" font-weight="400" font-style="normal" 
->
-<path vector-effect="non-scaling-stroke" fill-rule="evenodd" d="M224,782 L244,779 L244,785 L224,782"/>
-</g>
-
-<g fill="#000000" fill-opacity="1" stroke="#000000" stroke-opacity="1" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" transform="matrix(1,0,0,1,0,0)"
-font-family="Ubuntu Sans" font-size="11" font-weight="400" font-style="normal" 
->
-<path vector-effect="non-scaling-stroke" fill-rule="evenodd" d="M520,782 L501,785 L501,779 L520,782"/>
-</g>
-
-<g fill="none" stroke="#000000" stroke-opacity="1" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" transform="matrix(1,0,0,1,0,0)"
-font-family="Ubuntu Sans" font-size="11" font-weight="400" font-style="normal" 
->
-<polyline fill="none" vector-effect="non-scaling-stroke" points="224,525 224,807 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="520,555 520,807 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="273,723 520,723 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="542,710 537,710 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="533,706 533,708 535,709 536,710 537,710 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="533,706 533,695 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="537,691 535,691 534,692 533,694 533,695 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="537,691 542,691 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="548,706 549,708 550,709 552,710 554,710 555,709 557,708 557,706 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="548,706 548,702 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="557,702 557,700 555,698 553,697 551,697 550,698 549,700 548,702 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="557,702 557,706 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="564,710 564,697 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="564,697 570,697 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="570,697 570,699 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="586,710 580,710 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="577,707 577,709 578,710 580,710 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="577,707 577,702 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="586,702 585,700 584,698 582,697 580,697 578,698 577,700 577,702 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="586,702 586,704 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="586,704 577,704 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="601,710 592,710 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="592,710 592,691 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="592,691 601,691 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="592,699 599,699 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="607,710 616,697 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="607,697 616,710 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="625,710 625,691 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="623,697 629,697 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="636,709 636,708 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="636,700 636,699 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="643,709 643,708 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="643,700 643,699 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="651,710 651,694 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="655,691 653,691 652,692 651,694 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="655,691 656,691 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="649,697 656,697 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="662,710 662,697 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="662,692 662,691 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="669,710 669,697 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="669,697 676,697 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="676,697 676,699 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="682,709 684,710 686,710 688,710 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="688,710 690,710 690,709 691,708 691,706 690,705 689,705 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="689,705 684,702 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="685,697 684,697 683,698 682,700 682,701 683,702 684,702 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="690,698 688,698 686,697 685,697 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="700,710 700,691 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="698,697 704,697 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="711,717 735,717 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="741,709 743,710 745,710 747,710 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="747,710 749,710 750,709 750,708 750,706 749,705 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="749,705 743,702 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="744,697 743,697 742,698 741,700 742,701 743,702 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="749,698 747,698 745,697 744,697 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="757,691 757,708 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="757,708 757,709 758,710 759,710 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="766,706 766,708 767,709 769,710 771,710 773,709 774,708 774,706 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="766,706 766,702 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="774,702 774,700 773,698 771,697 769,697 767,698 766,700 766,702 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="774,702 774,706 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="783,710 783,691 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="781,697 788,697 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="794,717 818,717 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="827,710 827,691 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="825,697 831,697 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="838,706 839,708 840,709 842,710 844,710 845,709 846,708 847,706 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="838,706 838,702 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="847,702 846,700 845,698 843,697 841,697 840,698 838,700 838,702 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="847,702 847,706 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="853,717 878,717 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="893,691 893,710 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="893,710 887,710 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="884,707 885,709 886,710 887,710 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="884,707 884,700 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="887,697 886,698 885,699 884,700 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="887,697 893,697 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="900,717 924,717 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="931,697 936,697 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="939,700 939,699 938,698 936,697 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="939,700 939,710 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="939,710 934,710 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="934,704 932,704 931,705 930,707 931,708 932,710 933,710 934,710 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="934,704 939,704 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="946,710 954,697 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="946,697 954,710 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="961,710 961,697 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="961,692 961,691 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="968,709 970,710 972,710 973,710 974,710 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="974,710 975,710 976,709 976,708 976,706 975,705 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="975,705 969,702 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="970,697 969,697 968,698 968,700 968,701 969,702 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="975,698 973,698 971,697 970,697 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="998,710 1007,691 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="1028,717 1028,697 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="1028,697 1034,697 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="1037,700 1036,699 1035,698 1034,697 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="1037,700 1037,707 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="1034,710 1035,710 1036,709 1037,707 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="1034,710 1028,710 " />
-</g>
-
-<g fill="#000000" fill-opacity="1" stroke="#000000" stroke-opacity="1" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" transform="matrix(1,0,0,1,0,0)"
-font-family="Ubuntu Sans" font-size="11" font-weight="400" font-style="normal" 
->
-<path vector-effect="non-scaling-stroke" fill-rule="evenodd" d="M273,723 L293,719 L293,726 L273,723"/>
-</g>
-
-<g fill="#000000" fill-opacity="1" stroke="#000000" stroke-opacity="1" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" transform="matrix(1,0,0,1,0,0)"
-font-family="Ubuntu Sans" font-size="11" font-weight="400" font-style="normal" 
->
-<path vector-effect="non-scaling-stroke" fill-rule="evenodd" d="M520,723 L501,726 L501,719 L520,723"/>
-</g>
-
-<g fill="none" stroke="#000000" stroke-opacity="1" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" transform="matrix(1,0,0,1,0,0)"
-font-family="Ubuntu Sans" font-size="11" font-weight="400" font-style="normal" 
->
-<polyline fill="none" vector-effect="non-scaling-stroke" points="273,495 273,747 " />
-<polyline fill="none" vector-effect="non-scaling-stroke" points="520,555 520,747 " />
 <polyline fill="none" vector-effect="non-scaling-stroke" points="273,495 273,747 " />
 <polyline fill="none" vector-effect="non-scaling-stroke" points="224,495 224,747 " />
 <polyline fill="none" vector-effect="non-scaling-stroke" points="273,723 224,723 " />
@@ -1427,7 +1356,7 @@ font-family="Ubuntu Sans" font-size="11" font-weight="400" font-style="normal"
 <polyline fill="none" vector-effect="non-scaling-stroke" points="264,11 264,6 " />
 </g>
 
-<g fill="none" stroke="#ffff00" stroke-opacity="1" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" transform="matrix(1,0,0,1,0,0)"
+<g fill="none" stroke="#808000" stroke-opacity="1" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" transform="matrix(1,0,0,1,0,0)"
 font-family="Ubuntu Sans" font-size="11" font-weight="400" font-style="normal" 
 >
 <polyline fill="none" vector-effect="non-scaling-stroke" points="775,602 777,603 779,604 781,604 782,604 " />
@@ -1589,6 +1518,116 @@ font-family="Ubuntu Sans" font-size="11" font-weight="400" font-style="normal"
 font-family="Ubuntu Sans" font-size="11" font-weight="400" font-style="normal" 
 >
 <path vector-effect="non-scaling-stroke" fill-rule="evenodd" d="M461,525 L441,528 L441,522 L461,525"/>
+</g>
+
+<g fill="none" stroke="#000000" stroke-opacity="1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" transform="matrix(1,0,0,1,0,0)"
+font-family="Ubuntu Sans" font-size="11" font-weight="400" font-style="normal" 
+>
+<polyline fill="none" vector-effect="none" points="1074,229 1051,229 " />
+<polyline fill="none" vector-effect="none" points="1043,229 1034,229 " />
+<polyline fill="none" vector-effect="none" points="1026,229 980,229 " />
+<polyline fill="none" vector-effect="none" points="972,229 963,229 " />
+<polyline fill="none" vector-effect="none" points="955,229 909,229 " />
+<polyline fill="none" vector-effect="none" points="901,229 892,229 " />
+<polyline fill="none" vector-effect="none" points="884,229 876,229 " />
+</g>
+
+<g fill="none" stroke="#000000" stroke-opacity="1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" transform="matrix(1,0,0,1,0,0)"
+font-family="Ubuntu Sans" font-size="11" font-weight="400" font-style="normal" 
+>
+<polyline fill="none" vector-effect="none" points="1074,278 1052,278 " />
+<polyline fill="none" vector-effect="none" points="1038,278 1037,278 " />
+<polyline fill="none" vector-effect="none" points="1020,278 986,278 " />
+<polyline fill="none" vector-effect="none" points="972,278 971,278 " />
+<polyline fill="none" vector-effect="none" points="954,278 920,278 " />
+<polyline fill="none" vector-effect="none" points="906,278 905,278 " />
+<polyline fill="none" vector-effect="none" points="888,278 876,278 " />
+</g>
+
+<g fill="none" stroke="#008000" stroke-opacity="1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" transform="matrix(1,0,0,1,0,0)"
+font-family="Ubuntu Sans" font-size="11" font-weight="400" font-style="normal" 
+>
+<polyline fill="none" vector-effect="none" points="422,545 422,517 " />
+<polyline fill="none" vector-effect="none" points="422,509 422,500 " />
+<polyline fill="none" vector-effect="none" points="422,492 422,446 " />
+<polyline fill="none" vector-effect="none" points="422,438 422,429 " />
+<polyline fill="none" vector-effect="none" points="422,421 422,377 " />
+</g>
+
+<g fill="none" stroke="#0000ff" stroke-opacity="1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" transform="matrix(1,0,0,1,0,0)"
+font-family="Ubuntu Sans" font-size="11" font-weight="400" font-style="normal" 
+>
+<polyline fill="none" vector-effect="none" points="817,545 817,517 " />
+<polyline fill="none" vector-effect="none" points="817,509 817,500 " />
+<polyline fill="none" vector-effect="none" points="817,492 817,446 " />
+<polyline fill="none" vector-effect="none" points="817,438 817,429 " />
+<polyline fill="none" vector-effect="none" points="817,421 817,377 " />
+</g>
+
+<g fill="none" stroke="#ff0000" stroke-opacity="1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" transform="matrix(1,0,0,1,0,0)"
+font-family="Ubuntu Sans" font-size="11" font-weight="400" font-style="normal" 
+>
+<polyline fill="none" vector-effect="none" points="1212,545 1212,517 " />
+<polyline fill="none" vector-effect="none" points="1212,509 1212,500 " />
+<polyline fill="none" vector-effect="none" points="1212,492 1212,446 " />
+<polyline fill="none" vector-effect="none" points="1212,438 1212,429 " />
+<polyline fill="none" vector-effect="none" points="1212,421 1212,377 " />
+</g>
+
+<g fill="none" stroke="#000000" stroke-opacity="1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" transform="matrix(1,0,0,1,0,0)"
+font-family="Ubuntu Sans" font-size="11" font-weight="400" font-style="normal" 
+>
+<polyline fill="none" vector-effect="none" points="520,723 520,695 " />
+<polyline fill="none" vector-effect="none" points="520,680 520,679 " />
+<polyline fill="none" vector-effect="none" points="520,662 520,628 " />
+<polyline fill="none" vector-effect="none" points="520,614 520,613 " />
+<polyline fill="none" vector-effect="none" points="520,596 520,562 " />
+</g>
+
+<g fill="none" stroke="#000000" stroke-opacity="1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" transform="matrix(1,0,0,1,0,0)"
+font-family="Ubuntu Sans" font-size="11" font-weight="400" font-style="normal" 
+>
+<polyline fill="none" vector-effect="none" points="1113,723 1113,695 " />
+<polyline fill="none" vector-effect="none" points="1113,680 1113,679 " />
+<polyline fill="none" vector-effect="none" points="1113,662 1113,628 " />
+<polyline fill="none" vector-effect="none" points="1113,614 1113,613 " />
+<polyline fill="none" vector-effect="none" points="1113,596 1113,562 " />
+</g>
+
+<g fill="none" stroke="#000000" stroke-opacity="1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" transform="matrix(1,0,0,1,0,0)"
+font-family="Ubuntu Sans" font-size="11" font-weight="400" font-style="normal" 
+>
+<polyline fill="none" vector-effect="none" points="224,713 224,684 " />
+<polyline fill="none" vector-effect="none" points="224,670 224,669 " />
+<polyline fill="none" vector-effect="none" points="224,655 224,654 " />
+<polyline fill="none" vector-effect="none" points="224,640 224,606 " />
+<polyline fill="none" vector-effect="none" points="224,592 224,591 " />
+<polyline fill="none" vector-effect="none" points="224,578 224,577 " />
+<polyline fill="none" vector-effect="none" points="224,563 224,545 " />
+</g>
+
+<g fill="none" stroke="#000000" stroke-opacity="1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" transform="matrix(1,0,0,1,0,0)"
+font-family="Ubuntu Sans" font-size="11" font-weight="400" font-style="normal" 
+>
+<polyline fill="none" vector-effect="none" points="817,723 817,694 " />
+<polyline fill="none" vector-effect="none" points="817,680 817,679 " />
+<polyline fill="none" vector-effect="none" points="817,665 817,664 " />
+<polyline fill="none" vector-effect="none" points="817,650 817,616 " />
+<polyline fill="none" vector-effect="none" points="817,602 817,601 " />
+<polyline fill="none" vector-effect="none" points="817,587 817,586 " />
+<polyline fill="none" vector-effect="none" points="817,573 817,555 " />
+</g>
+
+<g fill="none" stroke="#000000" stroke-opacity="1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" transform="matrix(1,0,0,1,0,0)"
+font-family="Ubuntu Sans" font-size="11" font-weight="400" font-style="normal" 
+>
+<polyline fill="none" vector-effect="none" points="1410,723 1410,694 " />
+<polyline fill="none" vector-effect="none" points="1410,680 1410,679 " />
+<polyline fill="none" vector-effect="none" points="1410,665 1410,664 " />
+<polyline fill="none" vector-effect="none" points="1410,650 1410,616 " />
+<polyline fill="none" vector-effect="none" points="1410,602 1410,601 " />
+<polyline fill="none" vector-effect="none" points="1410,587 1410,586 " />
+<polyline fill="none" vector-effect="none" points="1410,573 1410,555 " />
 </g>
 </g>
 </svg>

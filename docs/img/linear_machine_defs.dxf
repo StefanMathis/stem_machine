@@ -1121,9 +1121,9 @@ AcDbViewportTableRecord
  21
 1
  12
-74.97323314193692
+120.4187608576349
  22
-30.80543731018752
+60.36142431878923
  13
 0
  23
@@ -1149,7 +1149,7 @@ AcDbViewportTableRecord
  37
 0
  40
-109.9394048420718
+208.9083048212
  41
 1.831149927219796
  42
@@ -2445,7 +2445,9 @@ Sleeve
  70
     0
  62
-    2
+   56
+420
+8421376
   6
 CONTINUOUS
 370
@@ -2777,7 +2779,7 @@ AcDbSymbolTableRecord
 100
 AcDbBlockTableRecord
   2
-*D7
+*D2
  70
     0
 280
@@ -2795,7 +2797,7 @@ AcDbSymbolTableRecord
 100
 AcDbBlockTableRecord
   2
-*D1
+*D3
  70
     0
 280
@@ -2813,7 +2815,7 @@ AcDbSymbolTableRecord
 100
 AcDbBlockTableRecord
   2
-*D5
+*D1
  70
     0
 280
@@ -2831,7 +2833,7 @@ AcDbSymbolTableRecord
 100
 AcDbBlockTableRecord
   2
-*D2
+*D7
  70
     0
 280
@@ -2849,7 +2851,7 @@ AcDbSymbolTableRecord
 100
 AcDbBlockTableRecord
   2
-*D6
+*D5
  70
     0
 280
@@ -2867,7 +2869,7 @@ AcDbSymbolTableRecord
 100
 AcDbBlockTableRecord
   2
-*D3
+*D6
  70
     0
 280
@@ -2989,7 +2991,7 @@ AcDbEntity
 100
 AcDbBlockBegin
   2
-*D7
+*D2
  70
     1
  10
@@ -2997,915 +2999,13 @@ AcDbBlockBegin
  20
 0
   3
-*D7
+*D2
   1
 
   0
 LINE
   5
 6B
-100
-AcDbEntity
-  8
-Coordinate_System
-  6
-ByLayer
- 62
-  256
-370
-   -1
-100
-AcDbLine
- 10
-24
- 20
-0
- 11
-0
- 21
-0
-  0
-SOLID
-  5
-6C
-100
-AcDbEntity
-  8
-Coordinate_System
-  6
-CONTINUOUS
- 62
-    7
-370
-    0
-100
-AcDbTrace
- 10
-24
- 20
-0
- 30
-0
- 11
-22
- 21
--0.3330277262182723
- 31
-0
- 12
-22
- 22
-0.3330277262182723
- 32
-0
- 13
-22
- 23
-0.3330277262182723
- 33
-0
-  0
-ENDBLK
-  5
-58
-330
-56
-100
-AcDbEntity
-  8
-0
-100
-AcDbBlockEnd
-  0
-BLOCK
-  5
-5A
-330
-59
-100
-AcDbEntity
-  8
-0
-100
-AcDbBlockBegin
-  2
-*D1
- 70
-    1
- 10
-0
- 20
-0
-  3
-*D1
-  1
-
-  0
-LINE
-  5
-6D
-100
-AcDbEntity
-  8
-Dimensions
-  6
-ByBlock
- 62
-    0
-370
-   -2
-100
-AcDbLine
- 10
-130
- 20
--9.999999999999998
- 11
-130
- 21
-0
-  0
-MTEXT
-  5
-6E
-100
-AcDbEntity
-  8
-Dimensions
-  6
-CONTINUOUS
- 62
-    0
-370
-   -2
-100
-AcDbMText
- 10
-127.75
- 20
-11.02777777777796
- 30
-0
- 40
-2
- 41
-19.55555555555593
- 71
-    5
- 72
-    1
-  1
-core_air_gap
-  7
-standard
-210
-0
-220
-0
-230
-1
- 50
-90
- 73
-    2
- 44
-1
-  0
-SOLID
-  5
-6F
-100
-AcDbEntity
-  8
-Dimensions
-  6
-ByBlock
- 62
-    0
-370
-   -2
-100
-AcDbTrace
- 10
-130
- 20
--9.999999999999998
- 30
-0
- 11
-129.6669722737817
- 21
--7.999999999999998
- 31
-0
- 12
-130.3330277262183
- 22
--7.999999999999998
- 32
-0
- 13
-130.3330277262183
- 23
--7.999999999999998
- 33
-0
-  0
-SOLID
-  5
-70
-100
-AcDbEntity
-  8
-Dimensions
-  6
-ByBlock
- 62
-    0
-370
-   -2
-100
-AcDbTrace
- 10
-130
- 20
-0
- 30
-0
- 11
-130.3330277262183
- 21
--2
- 31
-0
- 12
-129.6669722737817
- 22
--2
- 32
-0
- 13
-129.6669722737817
- 23
--2
- 33
-0
-  0
-LINE
-  5
-71
-100
-AcDbEntity
-  8
-Dimensions
-  6
-ByBlock
- 62
-    0
-370
-   -2
-100
-AcDbLine
- 10
-120
- 20
--10
- 11
-132.5
- 21
--9.999999999999998
-  0
-LINE
-  5
-72
-100
-AcDbEntity
-  8
-Dimensions
-  6
-ByBlock
- 62
-    0
-370
-   -2
-100
-AcDbLine
- 10
-120
- 20
-0
- 11
-132.5
- 21
-0
-  0
-ENDBLK
-  5
-5B
-330
-59
-100
-AcDbEntity
-  8
-0
-100
-AcDbBlockEnd
-  0
-BLOCK
-  5
-5D
-330
-5C
-100
-AcDbEntity
-  8
-0
-100
-AcDbBlockBegin
-  2
-*D5
- 70
-    1
- 10
-0
- 20
-0
-  3
-*D5
-  1
-
-  0
-LINE
-  5
-73
-100
-AcDbEntity
-  8
-Dimensions
-  6
-ByBlock
- 62
-    0
-370
-   -2
-100
-AcDbLine
- 10
-125
- 20
--7
- 11
-125
- 21
-4
-  0
-MTEXT
-  5
-74
-100
-AcDbEntity
-  8
-Dimensions
-  6
-CONTINUOUS
- 62
-    0
-370
-   -2
-100
-AcDbMText
- 10
-122.75
- 20
-14.58333333333361
- 30
-0
- 40
-2
- 41
-26.66666666666723
- 71
-    5
- 72
-    1
-  1
-geometric_air_gap
-  7
-standard
-210
-0
-220
-0
-230
-1
- 50
-90
- 73
-    2
- 44
-1
-  0
-SOLID
-  5
-75
-100
-AcDbEntity
-  8
-Dimensions
-  6
-ByBlock
- 62
-    0
-370
-   -2
-100
-AcDbTrace
- 10
-125
- 20
--3
- 30
-0
- 11
-125.3330277262183
- 21
--5
- 31
-0
- 12
-124.6669722737817
- 22
--5
- 32
-0
- 13
-124.6669722737817
- 23
--5
- 33
-0
-  0
-SOLID
-  5
-76
-100
-AcDbEntity
-  8
-Dimensions
-  6
-ByBlock
- 62
-    0
-370
-   -2
-100
-AcDbTrace
- 10
-125
- 20
-0
- 30
-0
- 11
-124.6669722737817
- 21
-2
- 31
-0
- 12
-125.3330277262183
- 22
-2
- 32
-0
- 13
-125.3330277262183
- 23
-2
- 33
-0
-  0
-LINE
-  5
-77
-100
-AcDbEntity
-  8
-Dimensions
-  6
-ByBlock
- 62
-    0
-370
-   -2
-100
-AcDbLine
- 10
-120
- 20
--3
- 11
-127.5
- 21
--3
-  0
-LINE
-  5
-78
-100
-AcDbEntity
-  8
-Dimensions
-  6
-ByBlock
- 62
-    0
-370
-   -2
-100
-AcDbLine
- 10
-110
- 20
-0
- 11
-127.5
- 21
-0
-  0
-ENDBLK
-  5
-5E
-330
-5C
-100
-AcDbEntity
-  8
-0
-100
-AcDbBlockEnd
-  0
-BLOCK
-  5
-60
-330
-5F
-100
-AcDbEntity
-  8
-0
-100
-AcDbBlockBegin
-  2
-*D2
- 70
-    1
- 10
-0
- 20
-0
-  3
-*D2
-  1
-
-  0
-LINE
-  5
-79
-100
-AcDbEntity
-  8
-Dimensions
-  6
-ByBlock
- 62
-    0
-370
-   -2
-100
-AcDbLine
- 10
-0
- 20
--26
- 11
-30
- 21
--26
-  0
-MTEXT
-  5
-7A
-100
-AcDbEntity
-  8
-Dimensions
-  6
-CONTINUOUS
- 62
-    0
-370
-   -2
-100
-AcDbMText
- 10
-50.7500010285745
- 20
--23.75
- 30
-0
- 40
-2
- 41
-39.000002057149
- 71
-    5
- 72
-    1
-  1
-CoreExt::d_axis_offset / p
-  7
-standard
-210
-0
-220
-0
-230
-1
- 50
-0
- 73
-    2
- 44
-1
-  0
-SOLID
-  5
-7B
-100
-AcDbEntity
-  8
-Dimensions
-  6
-ByBlock
- 62
-    0
-370
-   -2
-100
-AcDbTrace
- 10
-0
- 20
--26
- 30
-0
- 11
-2
- 21
--25.66697227378173
- 31
-0
- 12
-2
- 22
--26.33302772621827
- 32
-0
- 13
-2
- 23
--26.33302772621827
- 33
-0
-  0
-SOLID
-  5
-7C
-100
-AcDbEntity
-  8
-Dimensions
-  6
-ByBlock
- 62
-    0
-370
-   -2
-100
-AcDbTrace
- 10
-30
- 20
--26
- 30
-0
- 11
-28
- 21
--26.33302772621827
- 31
-0
- 12
-28
- 22
--25.66697227378173
- 32
-0
- 13
-28
- 23
--25.66697227378173
- 33
-0
-  0
-LINE
-  5
-7D
-100
-AcDbEntity
-  8
-Dimensions
-  6
-ByBlock
- 62
-    0
-370
-   -2
-100
-AcDbLine
- 10
-0
- 20
-0
- 11
--4.592425496802574e-16
- 21
--28.5
-  0
-LINE
-  5
-7E
-100
-AcDbEntity
-  8
-Dimensions
-  6
-ByBlock
- 62
-    0
-370
-   -2
-100
-AcDbLine
- 10
-30
- 20
--3
- 11
-30
- 21
--28.5
-  0
-ENDBLK
-  5
-61
-330
-5F
-100
-AcDbEntity
-  8
-0
-100
-AcDbBlockEnd
-  0
-BLOCK
-  5
-63
-330
-62
-100
-AcDbEntity
-  8
-0
-100
-AcDbBlockBegin
-  2
-*D6
- 70
-    1
- 10
-0
- 20
-0
-  3
-*D6
-  1
-
-  0
-LINE
-  5
-7F
-100
-AcDbEntity
-  8
-Coordinate_System
-  6
-ByLayer
- 62
-  256
-370
-   -1
-100
-AcDbLine
- 10
-0
- 20
-24
- 11
-0
- 21
-0
-  0
-SOLID
-  5
-80
-100
-AcDbEntity
-  8
-Coordinate_System
-  6
-CONTINUOUS
- 62
-    7
-370
-    0
-100
-AcDbTrace
- 10
-0
- 20
-24
- 30
-0
- 11
-0.3330277262182723
- 21
-22
- 31
-0
- 12
--0.3330277262182725
- 22
-22
- 32
-0
- 13
--0.3330277262182725
- 23
-22
- 33
-0
-  0
-ENDBLK
-  5
-64
-330
-62
-100
-AcDbEntity
-  8
-0
-100
-AcDbBlockEnd
-  0
-BLOCK
-  5
-66
-330
-65
-100
-AcDbEntity
-  8
-0
-100
-AcDbBlockBegin
-  2
-*D3
- 70
-    1
- 10
-0
- 20
-0
-  3
-*D3
-  1
-
-  0
-LINE
-  5
-81
 100
 AcDbEntity
   8
@@ -3929,7 +3029,7 @@ AcDbLine
   0
 MTEXT
   5
-82
+6C
 100
 AcDbEntity
   8
@@ -3975,7 +3075,7 @@ standard
   0
 SOLID
   5
-83
+6D
 100
 AcDbEntity
   8
@@ -4015,7 +3115,7 @@ AcDbTrace
   0
 SOLID
   5
-84
+6E
 100
 AcDbEntity
   8
@@ -4055,7 +3155,7 @@ AcDbTrace
   0
 LINE
   5
-85
+6F
 100
 AcDbEntity
   8
@@ -4079,7 +3179,7 @@ AcDbLine
   0
 LINE
   5
-86
+70
 100
 AcDbEntity
   8
@@ -4100,6 +3200,908 @@ AcDbLine
 30
  21
 -22.5
+  0
+ENDBLK
+  5
+58
+330
+56
+100
+AcDbEntity
+  8
+0
+100
+AcDbBlockEnd
+  0
+BLOCK
+  5
+5A
+330
+59
+100
+AcDbEntity
+  8
+0
+100
+AcDbBlockBegin
+  2
+*D3
+ 70
+    1
+ 10
+0
+ 20
+0
+  3
+*D3
+  1
+
+  0
+LINE
+  5
+71
+100
+AcDbEntity
+  8
+Dimensions
+  6
+ByBlock
+ 62
+    0
+370
+   -2
+100
+AcDbLine
+ 10
+130
+ 20
+-9.999999999999998
+ 11
+130
+ 21
+0
+  0
+MTEXT
+  5
+72
+100
+AcDbEntity
+  8
+Dimensions
+  6
+CONTINUOUS
+ 62
+    0
+370
+   -2
+100
+AcDbMText
+ 10
+127.75
+ 20
+11.02777777777796
+ 30
+0
+ 40
+2
+ 41
+19.55555555555593
+ 71
+    5
+ 72
+    1
+  1
+core_air_gap
+  7
+standard
+210
+0
+220
+0
+230
+1
+ 50
+90
+ 73
+    2
+ 44
+1
+  0
+SOLID
+  5
+73
+100
+AcDbEntity
+  8
+Dimensions
+  6
+ByBlock
+ 62
+    0
+370
+   -2
+100
+AcDbTrace
+ 10
+130
+ 20
+-9.999999999999998
+ 30
+0
+ 11
+129.6669722737817
+ 21
+-7.999999999999998
+ 31
+0
+ 12
+130.3330277262183
+ 22
+-7.999999999999998
+ 32
+0
+ 13
+130.3330277262183
+ 23
+-7.999999999999998
+ 33
+0
+  0
+SOLID
+  5
+74
+100
+AcDbEntity
+  8
+Dimensions
+  6
+ByBlock
+ 62
+    0
+370
+   -2
+100
+AcDbTrace
+ 10
+130
+ 20
+0
+ 30
+0
+ 11
+130.3330277262183
+ 21
+-2
+ 31
+0
+ 12
+129.6669722737817
+ 22
+-2
+ 32
+0
+ 13
+129.6669722737817
+ 23
+-2
+ 33
+0
+  0
+LINE
+  5
+75
+100
+AcDbEntity
+  8
+Dimensions
+  6
+ByBlock
+ 62
+    0
+370
+   -2
+100
+AcDbLine
+ 10
+120
+ 20
+-10
+ 11
+132.5
+ 21
+-9.999999999999998
+  0
+LINE
+  5
+76
+100
+AcDbEntity
+  8
+Dimensions
+  6
+ByBlock
+ 62
+    0
+370
+   -2
+100
+AcDbLine
+ 10
+120
+ 20
+0
+ 11
+132.5
+ 21
+0
+  0
+ENDBLK
+  5
+5B
+330
+59
+100
+AcDbEntity
+  8
+0
+100
+AcDbBlockEnd
+  0
+BLOCK
+  5
+5D
+330
+5C
+100
+AcDbEntity
+  8
+0
+100
+AcDbBlockBegin
+  2
+*D1
+ 70
+    1
+ 10
+0
+ 20
+0
+  3
+*D1
+  1
+
+  0
+LINE
+  5
+77
+100
+AcDbEntity
+  8
+Dimensions
+  6
+ByBlock
+ 62
+    0
+370
+   -2
+100
+AcDbLine
+ 10
+0
+ 20
+-26
+ 11
+30
+ 21
+-26
+  0
+MTEXT
+  5
+78
+100
+AcDbEntity
+  8
+Dimensions
+  6
+CONTINUOUS
+ 62
+    0
+370
+   -2
+100
+AcDbMText
+ 10
+50.7500010285745
+ 20
+-23.75
+ 30
+0
+ 40
+2
+ 41
+39.000002057149
+ 71
+    5
+ 72
+    1
+  1
+CoreExt::d_axis_offset / p
+  7
+standard
+210
+0
+220
+0
+230
+1
+ 50
+0
+ 73
+    2
+ 44
+1
+  0
+SOLID
+  5
+79
+100
+AcDbEntity
+  8
+Dimensions
+  6
+ByBlock
+ 62
+    0
+370
+   -2
+100
+AcDbTrace
+ 10
+0
+ 20
+-26
+ 30
+0
+ 11
+2
+ 21
+-25.66697227378173
+ 31
+0
+ 12
+2
+ 22
+-26.33302772621827
+ 32
+0
+ 13
+2
+ 23
+-26.33302772621827
+ 33
+0
+  0
+SOLID
+  5
+7A
+100
+AcDbEntity
+  8
+Dimensions
+  6
+ByBlock
+ 62
+    0
+370
+   -2
+100
+AcDbTrace
+ 10
+30
+ 20
+-26
+ 30
+0
+ 11
+28
+ 21
+-26.33302772621827
+ 31
+0
+ 12
+28
+ 22
+-25.66697227378173
+ 32
+0
+ 13
+28
+ 23
+-25.66697227378173
+ 33
+0
+  0
+LINE
+  5
+7B
+100
+AcDbEntity
+  8
+Dimensions
+  6
+ByBlock
+ 62
+    0
+370
+   -2
+100
+AcDbLine
+ 10
+0
+ 20
+0
+ 11
+-4.592425496802574e-16
+ 21
+-28.5
+  0
+LINE
+  5
+7C
+100
+AcDbEntity
+  8
+Dimensions
+  6
+ByBlock
+ 62
+    0
+370
+   -2
+100
+AcDbLine
+ 10
+30
+ 20
+-3
+ 11
+30
+ 21
+-28.5
+  0
+ENDBLK
+  5
+5E
+330
+5C
+100
+AcDbEntity
+  8
+0
+100
+AcDbBlockEnd
+  0
+BLOCK
+  5
+60
+330
+5F
+100
+AcDbEntity
+  8
+0
+100
+AcDbBlockBegin
+  2
+*D7
+ 70
+    1
+ 10
+0
+ 20
+0
+  3
+*D7
+  1
+
+  0
+LINE
+  5
+7D
+100
+AcDbEntity
+  8
+Coordinate_System
+  6
+CONTINUOUS
+ 62
+    7
+370
+    0
+100
+AcDbLine
+ 10
+24
+ 20
+0
+ 11
+0
+ 21
+0
+  0
+SOLID
+  5
+7E
+100
+AcDbEntity
+  8
+Coordinate_System
+  6
+CONTINUOUS
+ 62
+    7
+370
+    0
+100
+AcDbTrace
+ 10
+24
+ 20
+0
+ 30
+0
+ 11
+22
+ 21
+-0.3330277262182723
+ 31
+0
+ 12
+22
+ 22
+0.3330277262182723
+ 32
+0
+ 13
+22
+ 23
+0.3330277262182723
+ 33
+0
+  0
+ENDBLK
+  5
+61
+330
+5F
+100
+AcDbEntity
+  8
+0
+100
+AcDbBlockEnd
+  0
+BLOCK
+  5
+63
+330
+62
+100
+AcDbEntity
+  8
+0
+100
+AcDbBlockBegin
+  2
+*D5
+ 70
+    1
+ 10
+0
+ 20
+0
+  3
+*D5
+  1
+
+  0
+LINE
+  5
+7F
+100
+AcDbEntity
+  8
+Dimensions
+  6
+ByBlock
+ 62
+    0
+370
+   -2
+100
+AcDbLine
+ 10
+125
+ 20
+-7
+ 11
+125
+ 21
+4
+  0
+MTEXT
+  5
+80
+100
+AcDbEntity
+  8
+Dimensions
+  6
+CONTINUOUS
+ 62
+    0
+370
+   -2
+100
+AcDbMText
+ 10
+122.75
+ 20
+14.58333333333361
+ 30
+0
+ 40
+2
+ 41
+26.66666666666723
+ 71
+    5
+ 72
+    1
+  1
+geometric_air_gap
+  7
+standard
+210
+0
+220
+0
+230
+1
+ 50
+90
+ 73
+    2
+ 44
+1
+  0
+SOLID
+  5
+81
+100
+AcDbEntity
+  8
+Dimensions
+  6
+ByBlock
+ 62
+    0
+370
+   -2
+100
+AcDbTrace
+ 10
+125
+ 20
+-3
+ 30
+0
+ 11
+125.3330277262183
+ 21
+-5
+ 31
+0
+ 12
+124.6669722737817
+ 22
+-5
+ 32
+0
+ 13
+124.6669722737817
+ 23
+-5
+ 33
+0
+  0
+SOLID
+  5
+82
+100
+AcDbEntity
+  8
+Dimensions
+  6
+ByBlock
+ 62
+    0
+370
+   -2
+100
+AcDbTrace
+ 10
+125
+ 20
+0
+ 30
+0
+ 11
+124.6669722737817
+ 21
+2
+ 31
+0
+ 12
+125.3330277262183
+ 22
+2
+ 32
+0
+ 13
+125.3330277262183
+ 23
+2
+ 33
+0
+  0
+LINE
+  5
+83
+100
+AcDbEntity
+  8
+Dimensions
+  6
+ByBlock
+ 62
+    0
+370
+   -2
+100
+AcDbLine
+ 10
+120
+ 20
+-3
+ 11
+127.5
+ 21
+-3
+  0
+LINE
+  5
+84
+100
+AcDbEntity
+  8
+Dimensions
+  6
+ByBlock
+ 62
+    0
+370
+   -2
+100
+AcDbLine
+ 10
+110
+ 20
+0
+ 11
+127.5
+ 21
+0
+  0
+ENDBLK
+  5
+64
+330
+62
+100
+AcDbEntity
+  8
+0
+100
+AcDbBlockEnd
+  0
+BLOCK
+  5
+66
+330
+65
+100
+AcDbEntity
+  8
+0
+100
+AcDbBlockBegin
+  2
+*D6
+ 70
+    1
+ 10
+0
+ 20
+0
+  3
+*D6
+  1
+
+  0
+LINE
+  5
+85
+100
+AcDbEntity
+  8
+Coordinate_System
+  6
+CONTINUOUS
+ 62
+    7
+370
+    0
+100
+AcDbLine
+ 10
+0
+ 20
+24
+ 11
+0
+ 21
+0
+  0
+SOLID
+  5
+86
+100
+AcDbEntity
+  8
+Coordinate_System
+  6
+CONTINUOUS
+ 62
+    7
+370
+    0
+100
+AcDbTrace
+ 10
+0
+ 20
+24
+ 30
+0
+ 11
+0.3330277262182723
+ 21
+22
+ 31
+0
+ 12
+-0.3330277262182725
+ 22
+22
+ 32
+0
+ 13
+-0.3330277262182725
+ 23
+22
+ 33
+0
   0
 ENDBLK
   5
@@ -4353,9 +4355,137 @@ SECTION
   2
 ENTITIES
   0
-HATCH
+DIMENSION
   5
 8D
+100
+AcDbEntity
+  8
+Dimensions
+  6
+ByLayer
+ 62
+  256
+370
+   -1
+100
+AcDbDimension
+  2
+*D1
+ 10
+30
+ 20
+-26
+ 30
+0
+ 11
+15
+ 21
+-23.75
+ 31
+0
+ 70
+   32
+  1
+CoreExt::d_axis_offset / p
+ 71
+    5
+ 72
+    0
+  3
+Standard
+ 53
+0
+210
+0
+220
+0
+230
+1
+100
+AcDbAlignedDimension
+ 13
+0
+ 23
+0
+ 33
+0
+ 14
+30
+ 24
+-3
+ 34
+0
+100
+AcDbRotatedDimension
+  0
+DIMENSION
+  5
+8E
+100
+AcDbEntity
+  8
+Dimensions
+  6
+ByLayer
+ 62
+  256
+370
+   -1
+100
+AcDbDimension
+  2
+*D2
+ 10
+30
+ 20
+-20
+ 30
+0
+ 11
+17.5
+ 21
+-17.75
+ 31
+0
+ 70
+   32
+  1
+CoreExt::first_slot_to_d_axis / p
+ 71
+    5
+ 72
+    0
+  3
+Standard
+ 53
+0
+210
+0
+220
+0
+230
+1
+100
+AcDbAlignedDimension
+ 13
+5
+ 23
+3
+ 33
+0
+ 14
+30
+ 24
+-3
+ 34
+0
+100
+AcDbRotatedDimension
+  0
+HATCH
+  5
+8F
 100
 AcDbEntity
   8
@@ -4451,7 +4581,7 @@ gost_metal
   0
 HATCH
   5
-8E
+90
 100
 AcDbEntity
   8
@@ -4547,7 +4677,7 @@ gost_wood1
   0
 HATCH
   5
-8F
+91
 100
 AcDbEntity
   8
@@ -4643,7 +4773,7 @@ gost_wood1
   0
 HATCH
   5
-90
+92
 100
 AcDbEntity
   8
@@ -4739,7 +4869,7 @@ gost_wood1
   0
 HATCH
   5
-91
+93
 100
 AcDbEntity
   8
@@ -5315,7 +5445,7 @@ gost_wood1
   0
 HATCH
   5
-92
+94
 100
 AcDbEntity
   8
@@ -5377,7 +5507,7 @@ SOLID
   0
 HATCH
   5
-93
+95
 100
 AcDbEntity
   8
@@ -5418,130 +5548,6 @@ SOLID
     2
  10
 95
- 20
-3
- 40
-0.2
- 50
-0
- 51
-360
- 73
-    1
- 97
-    0
- 75
-    0
- 76
-    1
- 98
-    0
-  0
-HATCH
-  5
-94
-100
-AcDbEntity
-  8
-Phase B
-  6
-ByLayer
- 62
-  256
-370
-   -1
-100
-AcDbHatch
- 10
-0
- 20
-0
- 30
-0
-210
-0
-220
-0
-230
-1
-  2
-SOLID
- 70
-    1
- 71
-    0
- 91
-    1
- 92
-    0
- 93
-    1
- 72
-    2
- 10
-55
- 20
-3
- 40
-0.2
- 50
-0
- 51
-360
- 73
-    1
- 97
-    0
- 75
-    0
- 76
-    1
- 98
-    0
-  0
-HATCH
-  5
-95
-100
-AcDbEntity
-  8
-Phase B
-  6
-ByLayer
- 62
-  256
-370
-   -1
-100
-AcDbHatch
- 10
-0
- 20
-0
- 30
-0
-210
-0
-220
-0
-230
-1
-  2
-SOLID
- 70
-    1
- 71
-    0
- 91
-    1
- 92
-    0
- 93
-    1
- 72
-    2
- 10
-45
  20
 3
  40
@@ -5567,6 +5573,130 @@ HATCH
 100
 AcDbEntity
   8
+Phase B
+  6
+ByLayer
+ 62
+  256
+370
+   -1
+100
+AcDbHatch
+ 10
+0
+ 20
+0
+ 30
+0
+210
+0
+220
+0
+230
+1
+  2
+SOLID
+ 70
+    1
+ 71
+    0
+ 91
+    1
+ 92
+    0
+ 93
+    1
+ 72
+    2
+ 10
+55
+ 20
+3
+ 40
+0.2
+ 50
+0
+ 51
+360
+ 73
+    1
+ 97
+    0
+ 75
+    0
+ 76
+    1
+ 98
+    0
+  0
+HATCH
+  5
+97
+100
+AcDbEntity
+  8
+Phase B
+  6
+ByLayer
+ 62
+  256
+370
+   -1
+100
+AcDbHatch
+ 10
+0
+ 20
+0
+ 30
+0
+210
+0
+220
+0
+230
+1
+  2
+SOLID
+ 70
+    1
+ 71
+    0
+ 91
+    1
+ 92
+    0
+ 93
+    1
+ 72
+    2
+ 10
+45
+ 20
+3
+ 40
+0.2
+ 50
+0
+ 51
+360
+ 73
+    1
+ 97
+    0
+ 75
+    0
+ 76
+    1
+ 98
+    0
+  0
+HATCH
+  5
+98
+100
+AcDbEntity
+  8
 Phase A
   6
 ByLayer
@@ -5625,7 +5755,7 @@ SOLID
   0
 HATCH
   5
-97
+99
 100
 AcDbEntity
   8
@@ -5687,7 +5817,7 @@ SOLID
   0
 CIRCLE
   5
-98
+9A
 100
 AcDbEntity
   8
@@ -5709,7 +5839,7 @@ AcDbCircle
   0
 CIRCLE
   5
-99
+9B
 100
 AcDbEntity
   8
@@ -5731,54 +5861,6 @@ AcDbCircle
   0
 LINE
   5
-9A
-100
-AcDbEntity
-  8
-Core
-  6
-ByLayer
- 62
-  256
-370
-   -1
-100
-AcDbLine
- 10
-0
- 20
-0
- 11
-2
- 21
-0
-  0
-LINE
-  5
-9B
-100
-AcDbEntity
-  8
-Core
-  6
-ByLayer
- 62
-  256
-370
-   -1
-100
-AcDbLine
- 10
-2
- 20
-0
- 11
-2
- 21
-6
-  0
-LINE
-  5
 9C
 100
 AcDbEntity
@@ -5793,13 +5875,13 @@ ByLayer
 100
 AcDbLine
  10
-2
+0
  20
-6
+0
  11
-8
+2
  21
-6
+0
   0
 LINE
   5
@@ -5817,13 +5899,13 @@ ByLayer
 100
 AcDbLine
  10
-8
+2
  20
-6
- 11
-8
- 21
 0
+ 11
+2
+ 21
+6
   0
 LINE
   5
@@ -5841,13 +5923,13 @@ ByLayer
 100
 AcDbLine
  10
-8
+2
  20
-0
+6
  11
-12
+8
  21
-0
+6
   0
 LINE
   5
@@ -5865,13 +5947,13 @@ ByLayer
 100
 AcDbLine
  10
-12
+8
  20
-0
- 11
-12
- 21
 6
+ 11
+8
+ 21
+0
   0
 LINE
   5
@@ -5889,13 +5971,13 @@ ByLayer
 100
 AcDbLine
  10
-12
+8
  20
-6
+0
  11
-18
+12
  21
-6
+0
   0
 LINE
   5
@@ -5913,13 +5995,13 @@ ByLayer
 100
 AcDbLine
  10
-18
+12
  20
-6
- 11
-18
- 21
 0
+ 11
+12
+ 21
+6
   0
 LINE
   5
@@ -5937,13 +6019,13 @@ ByLayer
 100
 AcDbLine
  10
-18
+12
  20
-0
+6
  11
-22
+18
  21
-0
+6
   0
 LINE
   5
@@ -5961,13 +6043,13 @@ ByLayer
 100
 AcDbLine
  10
-22
+18
  20
-0
- 11
-22
- 21
 6
+ 11
+18
+ 21
+0
   0
 LINE
   5
@@ -5985,13 +6067,13 @@ ByLayer
 100
 AcDbLine
  10
-22
+18
  20
-6
+0
  11
-28
+22
  21
-6
+0
   0
 LINE
   5
@@ -6009,13 +6091,13 @@ ByLayer
 100
 AcDbLine
  10
-28
+22
  20
-6
- 11
-28
- 21
 0
+ 11
+22
+ 21
+6
   0
 LINE
   5
@@ -6033,13 +6115,13 @@ ByLayer
 100
 AcDbLine
  10
-28
+22
  20
-0
+6
  11
-32
+28
  21
-0
+6
   0
 LINE
   5
@@ -6057,13 +6139,13 @@ ByLayer
 100
 AcDbLine
  10
-32
+28
  20
-0
- 11
-32
- 21
 6
+ 11
+28
+ 21
+0
   0
 LINE
   5
@@ -6081,13 +6163,13 @@ ByLayer
 100
 AcDbLine
  10
-32
+28
  20
-6
+0
  11
-38
+32
  21
-6
+0
   0
 LINE
   5
@@ -6105,13 +6187,13 @@ ByLayer
 100
 AcDbLine
  10
-38
+32
  20
-6
- 11
-38
- 21
 0
+ 11
+32
+ 21
+6
   0
 LINE
   5
@@ -6129,13 +6211,13 @@ ByLayer
 100
 AcDbLine
  10
-38
+32
  20
-0
+6
  11
-42
+38
  21
-0
+6
   0
 LINE
   5
@@ -6153,13 +6235,13 @@ ByLayer
 100
 AcDbLine
  10
-42
+38
  20
-0
- 11
-42
- 21
 6
+ 11
+38
+ 21
+0
   0
 LINE
   5
@@ -6177,13 +6259,13 @@ ByLayer
 100
 AcDbLine
  10
-42
+38
  20
-6
+0
  11
-48
+42
  21
-6
+0
   0
 LINE
   5
@@ -6201,13 +6283,13 @@ ByLayer
 100
 AcDbLine
  10
-48
+42
  20
-6
- 11
-48
- 21
 0
+ 11
+42
+ 21
+6
   0
 LINE
   5
@@ -6225,13 +6307,13 @@ ByLayer
 100
 AcDbLine
  10
-48
+42
  20
-0
+6
  11
-52
+48
  21
-0
+6
   0
 LINE
   5
@@ -6249,13 +6331,13 @@ ByLayer
 100
 AcDbLine
  10
-52
+48
  20
-0
- 11
-52
- 21
 6
+ 11
+48
+ 21
+0
   0
 LINE
   5
@@ -6273,13 +6355,13 @@ ByLayer
 100
 AcDbLine
  10
-52
+48
  20
-6
+0
  11
-58
+52
  21
-6
+0
   0
 LINE
   5
@@ -6297,13 +6379,13 @@ ByLayer
 100
 AcDbLine
  10
-58
+52
  20
-6
- 11
-58
- 21
 0
+ 11
+52
+ 21
+6
   0
 LINE
   5
@@ -6321,13 +6403,13 @@ ByLayer
 100
 AcDbLine
  10
-58
+52
  20
-0
+6
  11
-62
+58
  21
-0
+6
   0
 LINE
   5
@@ -6345,13 +6427,13 @@ ByLayer
 100
 AcDbLine
  10
-62
+58
  20
-0
- 11
-62
- 21
 6
+ 11
+58
+ 21
+0
   0
 LINE
   5
@@ -6369,13 +6451,13 @@ ByLayer
 100
 AcDbLine
  10
-62
+58
  20
-6
+0
  11
-68
+62
  21
-6
+0
   0
 LINE
   5
@@ -6393,13 +6475,13 @@ ByLayer
 100
 AcDbLine
  10
-68
+62
  20
-6
- 11
-68
- 21
 0
+ 11
+62
+ 21
+6
   0
 LINE
   5
@@ -6417,13 +6499,13 @@ ByLayer
 100
 AcDbLine
  10
-68
+62
  20
-0
+6
  11
-72
+68
  21
-0
+6
   0
 LINE
   5
@@ -6441,13 +6523,13 @@ ByLayer
 100
 AcDbLine
  10
-72
+68
  20
-0
- 11
-72
- 21
 6
+ 11
+68
+ 21
+0
   0
 LINE
   5
@@ -6465,13 +6547,13 @@ ByLayer
 100
 AcDbLine
  10
-72
+68
  20
-6
+0
  11
-78
+72
  21
-6
+0
   0
 LINE
   5
@@ -6489,13 +6571,13 @@ ByLayer
 100
 AcDbLine
  10
-78
+72
  20
-6
- 11
-78
- 21
 0
+ 11
+72
+ 21
+6
   0
 LINE
   5
@@ -6513,13 +6595,13 @@ ByLayer
 100
 AcDbLine
  10
-78
+72
  20
-0
+6
  11
-82
+78
  21
-0
+6
   0
 LINE
   5
@@ -6537,13 +6619,13 @@ ByLayer
 100
 AcDbLine
  10
-82
+78
  20
-0
- 11
-82
- 21
 6
+ 11
+78
+ 21
+0
   0
 LINE
   5
@@ -6561,13 +6643,13 @@ ByLayer
 100
 AcDbLine
  10
-82
+78
  20
-6
+0
  11
-88
+82
  21
-6
+0
   0
 LINE
   5
@@ -6585,13 +6667,13 @@ ByLayer
 100
 AcDbLine
  10
-88
+82
  20
-6
- 11
-88
- 21
 0
+ 11
+82
+ 21
+6
   0
 LINE
   5
@@ -6609,13 +6691,13 @@ ByLayer
 100
 AcDbLine
  10
-88
+82
  20
-0
+6
  11
-92
+88
  21
-0
+6
   0
 LINE
   5
@@ -6633,13 +6715,13 @@ ByLayer
 100
 AcDbLine
  10
-92
+88
  20
-0
- 11
-92
- 21
 6
+ 11
+88
+ 21
+0
   0
 LINE
   5
@@ -6657,13 +6739,13 @@ ByLayer
 100
 AcDbLine
  10
-92
+88
  20
-6
+0
  11
-98
+92
  21
-6
+0
   0
 LINE
   5
@@ -6681,13 +6763,13 @@ ByLayer
 100
 AcDbLine
  10
-98
+92
  20
-6
- 11
-98
- 21
 0
+ 11
+92
+ 21
+6
   0
 LINE
   5
@@ -6705,13 +6787,13 @@ ByLayer
 100
 AcDbLine
  10
-98
+92
  20
-0
+6
  11
-102
+98
  21
-0
+6
   0
 LINE
   5
@@ -6729,13 +6811,13 @@ ByLayer
 100
 AcDbLine
  10
-102
+98
  20
-0
- 11
-102
- 21
 6
+ 11
+98
+ 21
+0
   0
 LINE
   5
@@ -6753,13 +6835,13 @@ ByLayer
 100
 AcDbLine
  10
-102
+98
  20
-6
+0
  11
-108
+102
  21
-6
+0
   0
 LINE
   5
@@ -6777,13 +6859,13 @@ ByLayer
 100
 AcDbLine
  10
-108
+102
  20
-6
- 11
-108
- 21
 0
+ 11
+102
+ 21
+6
   0
 LINE
   5
@@ -6801,13 +6883,13 @@ ByLayer
 100
 AcDbLine
  10
-108
+102
  20
-0
+6
  11
-112
+108
  21
-0
+6
   0
 LINE
   5
@@ -6825,13 +6907,13 @@ ByLayer
 100
 AcDbLine
  10
-112
+108
  20
-0
- 11
-112
- 21
 6
+ 11
+108
+ 21
+0
   0
 LINE
   5
@@ -6849,6 +6931,54 @@ ByLayer
 100
 AcDbLine
  10
+108
+ 20
+0
+ 11
+112
+ 21
+0
+  0
+LINE
+  5
+C9
+100
+AcDbEntity
+  8
+Core
+  6
+ByLayer
+ 62
+  256
+370
+   -1
+100
+AcDbLine
+ 10
+112
+ 20
+0
+ 11
+112
+ 21
+6
+  0
+LINE
+  5
+CA
+100
+AcDbEntity
+  8
+Core
+  6
+ByLayer
+ 62
+  256
+370
+   -1
+100
+AcDbLine
+ 10
 112
  20
 6
@@ -6859,7 +6989,7 @@ AcDbLine
   0
 LINE
   5
-C9
+CB
 100
 AcDbEntity
   8
@@ -6883,7 +7013,7 @@ AcDbLine
   0
 LINE
   5
-CA
+CC
 100
 AcDbEntity
   8
@@ -6907,7 +7037,7 @@ AcDbLine
   0
 CIRCLE
   5
-CB
+CD
 100
 AcDbEntity
   8
@@ -6929,7 +7059,7 @@ AcDbCircle
   0
 CIRCLE
   5
-CC
+CE
 100
 AcDbEntity
   8
@@ -6951,7 +7081,7 @@ AcDbCircle
   0
 CIRCLE
   5
-CD
+CF
 100
 AcDbEntity
   8
@@ -6973,7 +7103,7 @@ AcDbCircle
   0
 LINE
   5
-CE
+D0
 100
 AcDbEntity
   8
@@ -6997,7 +7127,7 @@ AcDbLine
   0
 LINE
   5
-CF
+D1
 100
 AcDbEntity
   8
@@ -7021,7 +7151,7 @@ AcDbLine
   0
 CIRCLE
   5
-D0
+D2
 100
 AcDbEntity
   8
@@ -7043,7 +7173,7 @@ AcDbCircle
   0
 LINE
   5
-D1
+D3
 100
 AcDbEntity
   8
@@ -7067,7 +7197,7 @@ AcDbLine
   0
 LINE
   5
-D2
+D4
 100
 AcDbEntity
   8
@@ -7091,50 +7221,6 @@ AcDbLine
   0
 CIRCLE
   5
-D3
-100
-AcDbEntity
-  8
-Phase B
-  6
-ByLayer
- 62
-  256
-370
-   -1
-100
-AcDbCircle
- 10
-45
- 20
-3
- 40
-2.600000000000001
-  0
-CIRCLE
-  5
-D4
-100
-AcDbEntity
-  8
-Phase B
-  6
-ByLayer
- 62
-  256
-370
-   -1
-100
-AcDbCircle
- 10
-45
- 20
-3
- 40
-0.2
-  0
-CIRCLE
-  5
 D5
 100
 AcDbEntity
@@ -7149,7 +7235,7 @@ ByLayer
 100
 AcDbCircle
  10
-55
+45
  20
 3
  40
@@ -7171,7 +7257,7 @@ ByLayer
 100
 AcDbCircle
  10
-55
+45
  20
 3
  40
@@ -7180,6 +7266,50 @@ AcDbCircle
 CIRCLE
   5
 D7
+100
+AcDbEntity
+  8
+Phase B
+  6
+ByLayer
+ 62
+  256
+370
+   -1
+100
+AcDbCircle
+ 10
+55
+ 20
+3
+ 40
+2.600000000000001
+  0
+CIRCLE
+  5
+D8
+100
+AcDbEntity
+  8
+Phase B
+  6
+ByLayer
+ 62
+  256
+370
+   -1
+100
+AcDbCircle
+ 10
+55
+ 20
+3
+ 40
+0.2
+  0
+CIRCLE
+  5
+D9
 100
 AcDbEntity
   8
@@ -7201,7 +7331,7 @@ AcDbCircle
   0
 LINE
   5
-D8
+DA
 100
 AcDbEntity
   8
@@ -7225,7 +7355,7 @@ AcDbLine
   0
 LINE
   5
-D9
+DB
 100
 AcDbEntity
   8
@@ -7249,7 +7379,7 @@ AcDbLine
   0
 CIRCLE
   5
-DA
+DC
 100
 AcDbEntity
   8
@@ -7271,7 +7401,7 @@ AcDbCircle
   0
 LINE
   5
-DB
+DD
 100
 AcDbEntity
   8
@@ -7295,7 +7425,7 @@ AcDbLine
   0
 LINE
   5
-DC
+DE
 100
 AcDbEntity
   8
@@ -7319,50 +7449,6 @@ AcDbLine
   0
 CIRCLE
   5
-DD
-100
-AcDbEntity
-  8
-Phase C
-  6
-ByLayer
- 62
-  256
-370
-   -1
-100
-AcDbCircle
- 10
-85
- 20
-3
- 40
-2.600000000000001
-  0
-CIRCLE
-  5
-DE
-100
-AcDbEntity
-  8
-Phase C
-  6
-ByLayer
- 62
-  256
-370
-   -1
-100
-AcDbCircle
- 10
-85
- 20
-3
- 40
-0.2
-  0
-CIRCLE
-  5
 DF
 100
 AcDbEntity
@@ -7377,7 +7463,7 @@ ByLayer
 100
 AcDbCircle
  10
-95
+85
  20
 3
  40
@@ -7399,7 +7485,7 @@ ByLayer
 100
 AcDbCircle
  10
-95
+85
  20
 3
  40
@@ -7408,6 +7494,50 @@ AcDbCircle
 CIRCLE
   5
 E1
+100
+AcDbEntity
+  8
+Phase C
+  6
+ByLayer
+ 62
+  256
+370
+   -1
+100
+AcDbCircle
+ 10
+95
+ 20
+3
+ 40
+2.600000000000001
+  0
+CIRCLE
+  5
+E2
+100
+AcDbEntity
+  8
+Phase C
+  6
+ByLayer
+ 62
+  256
+370
+   -1
+100
+AcDbCircle
+ 10
+95
+ 20
+3
+ 40
+0.2
+  0
+CIRCLE
+  5
+E3
 100
 AcDbEntity
   8
@@ -7429,7 +7559,7 @@ AcDbCircle
   0
 LINE
   5
-E2
+E4
 100
 AcDbEntity
   8
@@ -7453,7 +7583,7 @@ AcDbLine
   0
 LINE
   5
-E3
+E5
 100
 AcDbEntity
   8
@@ -7477,7 +7607,7 @@ AcDbLine
   0
 CIRCLE
   5
-E4
+E6
 100
 AcDbEntity
   8
@@ -7499,7 +7629,7 @@ AcDbCircle
   0
 LINE
   5
-E5
+E7
 100
 AcDbEntity
   8
@@ -7523,7 +7653,7 @@ AcDbLine
   0
 LINE
   5
-E6
+E8
 100
 AcDbEntity
   8
@@ -7547,55 +7677,55 @@ AcDbLine
   0
 LINE
   5
-E7
-100
-AcDbEntity
-  8
-Core
-  6
-ByLayer
- 62
-  256
-370
-   -1
-100
-AcDbLine
- 10
-0
- 20
-10
- 11
-120
- 21
-10
-  0
-LINE
-  5
-E8
-100
-AcDbEntity
-  8
-Core
-  6
-ByLayer
- 62
-  256
-370
-   -1
-100
-AcDbLine
- 10
-120
- 20
-10
- 11
-120
- 21
-0
-  0
-LINE
-  5
 E9
+100
+AcDbEntity
+  8
+Core
+  6
+ByLayer
+ 62
+  256
+370
+   -1
+100
+AcDbLine
+ 10
+0
+ 20
+10
+ 11
+120
+ 21
+10
+  0
+LINE
+  5
+EA
+100
+AcDbEntity
+  8
+Core
+  6
+ByLayer
+ 62
+  256
+370
+   -1
+100
+AcDbLine
+ 10
+120
+ 20
+10
+ 11
+120
+ 21
+0
+  0
+LINE
+  5
+EB
 100
 AcDbEntity
   8
@@ -7619,54 +7749,6 @@ AcDbLine
   0
 LINE
   5
-EA
-100
-AcDbEntity
-  8
-Magnet_pos
-  6
-ByLayer
- 62
-  256
-370
-   -1
-100
-AcDbLine
- 10
-15
- 20
--10
- 11
-15
- 21
--5
-  0
-LINE
-  5
-EB
-100
-AcDbEntity
-  8
-Magnet_pos
-  6
-ByLayer
- 62
-  256
-370
-   -1
-100
-AcDbLine
- 10
-15
- 20
--5
- 11
-45
- 21
--5
-  0
-LINE
-  5
 EC
 100
 AcDbEntity
@@ -7681,13 +7763,13 @@ ByLayer
 100
 AcDbLine
  10
-45
+15
  20
--5
- 11
-45
- 21
 -10
+ 11
+15
+ 21
+-5
   0
 LINE
   5
@@ -7707,11 +7789,11 @@ AcDbLine
  10
 15
  20
--10
+-5
  11
 45
  21
--10
+-5
   0
 LINE
   5
@@ -7719,7 +7801,7 @@ EE
 100
 AcDbEntity
   8
-Magnet_neg
+Magnet_pos
   6
 ByLayer
  62
@@ -7729,11 +7811,11 @@ ByLayer
 100
 AcDbLine
  10
-75
+45
  20
 -5
  11
-75
+45
  21
 -10
   0
@@ -7743,7 +7825,7 @@ EF
 100
 AcDbEntity
   8
-Magnet_neg
+Magnet_pos
   6
 ByLayer
  62
@@ -7753,11 +7835,11 @@ ByLayer
 100
 AcDbLine
  10
-75
+15
  20
 -10
  11
-105
+45
  21
 -10
   0
@@ -7777,6 +7859,54 @@ ByLayer
 100
 AcDbLine
  10
+75
+ 20
+-5
+ 11
+75
+ 21
+-10
+  0
+LINE
+  5
+F1
+100
+AcDbEntity
+  8
+Magnet_neg
+  6
+ByLayer
+ 62
+  256
+370
+   -1
+100
+AcDbLine
+ 10
+75
+ 20
+-10
+ 11
+105
+ 21
+-10
+  0
+LINE
+  5
+F2
+100
+AcDbEntity
+  8
+Magnet_neg
+  6
+ByLayer
+ 62
+  256
+370
+   -1
+100
+AcDbLine
+ 10
 105
  20
 -10
@@ -7787,7 +7917,7 @@ AcDbLine
   0
 LINE
   5
-F1
+F3
 100
 AcDbEntity
   8
@@ -7811,54 +7941,6 @@ AcDbLine
   0
 LINE
   5
-F2
-100
-AcDbEntity
-  8
-Core
-  6
-ByLayer
- 62
-  256
-370
-   -1
-100
-AcDbLine
- 10
-0
- 20
--10
- 11
-120
- 21
--10
-  0
-LINE
-  5
-F3
-100
-AcDbEntity
-  8
-Core
-  6
-ByLayer
- 62
-  256
-370
-   -1
-100
-AcDbLine
- 10
-120
- 20
--10
- 11
-120
- 21
--15
-  0
-LINE
-  5
 F4
 100
 AcDbEntity
@@ -7873,6 +7955,54 @@ ByLayer
 100
 AcDbLine
  10
+0
+ 20
+-10
+ 11
+120
+ 21
+-10
+  0
+LINE
+  5
+F5
+100
+AcDbEntity
+  8
+Core
+  6
+ByLayer
+ 62
+  256
+370
+   -1
+100
+AcDbLine
+ 10
+120
+ 20
+-10
+ 11
+120
+ 21
+-15
+  0
+LINE
+  5
+F6
+100
+AcDbEntity
+  8
+Core
+  6
+ByLayer
+ 62
+  256
+370
+   -1
+100
+AcDbLine
+ 10
 120
  20
 -15
@@ -7883,7 +8013,7 @@ AcDbLine
   0
 LINE
   5
-F5
+F7
 100
 AcDbEntity
   8
@@ -7907,7 +8037,7 @@ AcDbLine
   0
 MTEXT
   5
-F6
+F8
 100
 AcDbEntity
   8
@@ -7953,31 +8083,7 @@ STANDARD
   0
 LINE
   5
-F7
-100
-AcDbEntity
-  8
-Dimensions
-  6
-DASHDOT
- 62
-  256
-370
-   30
-100
-AcDbLine
- 10
-86
- 20
-30
- 11
-66
- 21
-30
-  0
-LINE
-  5
-F8
+F9
 100
 AcDbEntity
   8
@@ -8001,7 +8107,7 @@ AcDbLine
   0
 MTEXT
   5
-F9
+FA
 100
 AcDbEntity
   8
@@ -8047,7 +8153,7 @@ STANDARD
   0
 MTEXT
   5
-FA
+FB
 100
 AcDbEntity
   8
@@ -8093,7 +8199,7 @@ STANDARD
   0
 LINE
   5
-FB
+FC
 100
 AcDbEntity
   8
@@ -8114,30 +8220,6 @@ AcDbLine
 66
  21
 20
-  0
-LINE
-  5
-FC
-100
-AcDbEntity
-  8
-Dimensions
-  6
-CENTER2
- 62
-  256
-370
-   30
-100
-AcDbLine
- 10
-86
- 20
-25
- 11
-66
- 21
-25
   0
 MTEXT
   5
@@ -8217,19 +8299,19 @@ AcDbEntity
   8
 Dimensions
   6
-DASHDOT
+DASHED
  62
-    1
+    5
 370
    30
 100
 AcDbLine
  10
-100
+0
  20
 -2
  11
-100
+0
  21
 15
   0
@@ -8249,11 +8331,11 @@ DASHED
 100
 AcDbLine
  10
-0
+120
  20
 -2
  11
-0
+120
  21
 15
   0
@@ -8265,80 +8347,6 @@ AcDbEntity
   8
 Dimensions
   6
-DASHDOT
- 62
-    5
-370
-   30
-100
-AcDbLine
- 10
-60
- 20
--2
- 11
-60
- 21
-15
-  0
-LINE
-  5
-102
-100
-AcDbEntity
-  8
-Dimensions
-  6
-DASHED
- 62
-    5
-370
-   30
-100
-AcDbLine
- 10
-120
- 20
--2
- 11
-120
- 21
-15
-  0
-LINE
-  5
-103
-100
-AcDbEntity
-  8
-Dimensions
-  6
-DASHDOT
- 62
-   96
-420
-32768
-370
-   30
-100
-AcDbLine
- 10
-20
- 20
--2
- 11
-20
- 21
-15
-  0
-LINE
-  5
-104
-100
-AcDbEntity
-  8
-Dimensions
-  6
 DASHED
  62
    96
@@ -8356,58 +8364,10 @@ AcDbLine
 80
  21
 15
-  0
-LINE
-  5
-105
-100
-AcDbEntity
-  8
-Dimensions
-  6
-CENTER2
- 62
-  256
-370
-   30
-100
-AcDbLine
- 10
-30
- 20
--20
- 11
-30
- 21
--3
-  0
-LINE
-  5
-106
-100
-AcDbEntity
-  8
-Dimensions
-  6
-DIVIDE
- 62
-  256
-370
-   30
-100
-AcDbLine
- 10
-90
- 20
--20
- 11
-90
- 21
--3
   0
 DIMENSION
   5
-107
+102
 100
 AcDbEntity
   8
@@ -8421,7 +8381,7 @@ ByLayer
 100
 AcDbDimension
   2
-*D1
+*D3
  10
 130
  20
@@ -8440,6 +8400,8 @@ AcDbDimension
 core_air_gap
  71
     5
+ 72
+    0
   3
 Standard
  53
@@ -8471,131 +8433,7 @@ AcDbRotatedDimension
   0
 DIMENSION
   5
-108
-100
-AcDbEntity
-  8
-Dimensions
-  6
-ByLayer
- 62
-  256
-370
-   -1
-100
-AcDbDimension
-  2
-*D2
- 10
-30
- 20
--26
- 30
-0
- 11
-15
- 21
--23.75
- 31
-0
- 70
-   32
-  1
-CoreExt::d_axis_offset / p
- 71
-    5
-  3
-Standard
- 53
-0
-210
-0
-220
-0
-230
-1
-100
-AcDbAlignedDimension
- 13
-0
- 23
-0
- 33
-0
- 14
-30
- 24
--3
- 34
-0
-100
-AcDbRotatedDimension
-  0
-DIMENSION
-  5
-109
-100
-AcDbEntity
-  8
-Dimensions
-  6
-ByLayer
- 62
-  256
-370
-   -1
-100
-AcDbDimension
-  2
-*D3
- 10
-30
- 20
--20
- 30
-0
- 11
-17.5
- 21
--17.75
- 31
-0
- 70
-   32
-  1
-CoreExt::first_slot_to_d_axis / p
- 71
-    5
-  3
-Standard
- 53
-0
-210
-0
-220
-0
-230
-1
-100
-AcDbAlignedDimension
- 13
-5
- 23
-3
- 33
-0
- 14
-30
- 24
--3
- 34
-0
-100
-AcDbRotatedDimension
-  0
-DIMENSION
-  5
-10A
+103
 100
 AcDbEntity
   8
@@ -8628,6 +8466,8 @@ AcDbDimension
  CoreExt::first_slot_offset / p
  71
     5
+ 72
+    0
   3
 Standard
  53
@@ -8655,7 +8495,7 @@ AcDbAlignedDimension
   0
 MTEXT
   5
-10B
+104
 100
 AcDbEntity
   8
@@ -8701,7 +8541,7 @@ STANDARD
   0
 LINE
   5
-10C
+105
 100
 AcDbEntity
   8
@@ -8725,7 +8565,7 @@ AcDbLine
   0
 MTEXT
   5
-10D
+106
 100
 AcDbEntity
   8
@@ -8771,7 +8611,7 @@ STANDARD
   0
 MTEXT
   5
-10E
+107
 100
 AcDbEntity
   8
@@ -8817,7 +8657,7 @@ STANDARD
   0
 LWPOLYLINE
   5
-10F
+108
 100
 AcDbEntity
   8
@@ -8855,7 +8695,7 @@ AcDbPolyline
   0
 DIMENSION
   5
-110
+109
 100
 AcDbEntity
   8
@@ -8888,6 +8728,8 @@ AcDbDimension
 geometric_air_gap
  71
     5
+ 72
+    0
   3
 Standard
  53
@@ -8919,7 +8761,7 @@ AcDbRotatedDimension
   0
 MTEXT
   5
-111
+10A
 100
 AcDbEntity
   8
@@ -8965,7 +8807,7 @@ STANDARD
   0
 MTEXT
   5
-112
+10B
 100
 AcDbEntity
   8
@@ -9011,7 +8853,7 @@ STANDARD
   0
 LEADER
   5
-113
+10C
 100
 AcDbEntity
   8
@@ -9059,7 +8901,7 @@ Standard
   0
 LEADER
   5
-114
+10D
 100
 AcDbEntity
   8
@@ -9105,6 +8947,248 @@ Standard
  30
 0
   0
+LINE
+  5
+10E
+100
+AcDbEntity
+  8
+Dimensions
+  6
+CENTER2
+ 62
+  256
+370
+   30
+100
+AcDbLine
+ 10
+86
+ 20
+30
+ 11
+66
+ 21
+30
+  0
+LINE
+  5
+10F
+100
+AcDbEntity
+  8
+Dimensions
+  6
+DASHDOT
+ 62
+  256
+370
+   30
+100
+AcDbLine
+ 10
+86
+ 20
+25
+ 11
+66
+ 21
+25
+  0
+LINE
+  5
+110
+100
+AcDbEntity
+  8
+Dimensions
+  6
+CENTER2
+ 62
+   96
+420
+32768
+370
+   30
+100
+AcDbLine
+ 10
+20
+ 20
+-2
+ 11
+20
+ 21
+15
+  0
+LINE
+  5
+111
+100
+AcDbEntity
+  8
+Dimensions
+  6
+CENTER2
+ 62
+    5
+370
+   30
+100
+AcDbLine
+ 10
+60
+ 20
+-2
+ 11
+60
+ 21
+15
+  0
+LINE
+  5
+112
+100
+AcDbEntity
+  8
+Dimensions
+  6
+CENTER2
+ 62
+    1
+370
+   30
+100
+AcDbLine
+ 10
+100
+ 20
+-2
+ 11
+100
+ 21
+15
+  0
+LINE
+  5
+113
+100
+AcDbEntity
+  8
+Dimensions
+  6
+DASHDOT
+ 62
+  256
+370
+   30
+100
+AcDbLine
+ 10
+30
+ 20
+-20
+ 11
+30
+ 21
+-3
+  0
+LINE
+  5
+114
+100
+AcDbEntity
+  8
+Dimensions
+  6
+DASHDOT
+ 62
+  256
+370
+   30
+100
+AcDbLine
+ 10
+90
+ 20
+-20
+ 11
+90
+ 21
+-3
+  0
+LINE
+  5
+115
+100
+AcDbEntity
+  8
+Dimensions
+  6
+DIVIDE
+ 62
+  256
+370
+   30
+100
+AcDbLine
+ 10
+0
+ 20
+-19
+ 11
+0
+ 21
+-2
+  0
+LINE
+  5
+116
+100
+AcDbEntity
+  8
+Dimensions
+  6
+DIVIDE
+ 62
+  256
+370
+   30
+100
+AcDbLine
+ 10
+60
+ 20
+-20
+ 11
+60
+ 21
+-3
+  0
+LINE
+  5
+117
+100
+AcDbEntity
+  8
+Dimensions
+  6
+DIVIDE
+ 62
+  256
+370
+   30
+100
+AcDbLine
+ 10
+120
+ 20
+-20
+ 11
+120
+ 21
+-3
+  0
 ENDSEC
   0
 SECTION
@@ -9137,7 +9221,7 @@ AcDbDictionary
   0
 PLOTSETTINGS
   5
-115
+118
 100
 AcDbPlotSettings
   6

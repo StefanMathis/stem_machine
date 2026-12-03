@@ -17,6 +17,255 @@ use super::AssemblyMapCache;
 #[cfg(feature = "serde")]
 use serde::{Deserialize, Serialize};
 
+/**
+A stator or rotor assembly for a
+[linear electric machine](crate::machine::LinMachine).
+
+A [`LinAssembly`] is composed of a [`LinCore`] and the following optional
+components:
+- A winding [`Winding`] mounted inside or on the core
+- A surface [`MagnetAssembly`] mounted on the air gap surface of the core.
+- A [`Sleeve`] covering the air gap.
+
+It can also have interior magnets inside its [`LinCore`], see
+[`CoreExt::interior_magnet_assemblies`] for details.
+
+[`LinAssembly`] implements the [`AssemblyExt`], which provides methods for
+accessing the components or calculating properties like the
+[`mass`](AssemblyExt::mass) of the assembly or the
+[`resistance`](AssemblyExt::resistance) of its
+[`winding`](AssemblyExt::winding). The high-level concept of assemblies is
+explained in the trait-level documentation; the remainder of this docstring will
+cover the specifics of [`LinAssembly`].
+
+# Coordinate systems and dimensions
+
+The following image shows the stator and rotor assemblies of a linear machine
+in their common coordinate system. The stator consists of a slotted core where
+a [`winding`](AssemblyExt::winding) has been inserted, while the rotor assembly
+has a [`surface_magnet_assembly`](AssemblyExt::surface_magnet_assembly) which is
+covered by a [`sleeve`](AssemblyExt::sleeve).
+
+ */
+#[doc = ""]
+#[cfg_attr(
+    feature = "doc-images",
+    doc = "![Coordinate systems and dimensions of a linear machine][linear_machine_defs]"
+)]
+#[cfg_attr(
+    not(feature = "doc-images"),
+    doc = "**Doc images not enabled**. Compile docs with
+    `cargo doc --features 'doc-images'` and Rust version >= 1.54."
+)]
+#[cfg_attr(
+    feature = "doc-images",
+    embed_doc_image::embed_doc_image("linear_machine_defs", "docs/img/linear_machine_defs.svg")
+)]
+/**
+
+The shared cartesian coordinate system has its origin at the corner of the air
+gap surface and the left edge of the stator core. The stator core extents in
+positive y-direction, the air gap surface is oriented along the x-axis. As
+explained in the [`AssemblyExt`] documentation, the
+[`components`](AssemblyExt::components) of the rotor assembly are given in the
+stator coordinate system. The role of a component is defined by the
+[`is_stator`](AssemblyExt::is_stator) property. For a standalone
+[`LinAssembly`], this role can be set freely with
+[`LinAssembly::set_is_stator`]. When used as part of a
+`LinMachine`](crate::machine::LinMachine), the role of an assembly is set
+automatically.
+
+The image also shows the reference axis of the [`LinCore`] as well as the
+[`CoreExt::first_slot_offset`], [`CoreExt::first_slot_to_d_axis`] and
+[`CoreExt::d_axis_offset`] dimensions. Similarly, the reference axis of the
+[`Winding`] along with the positions of its
+[magnetic axes](Winding::magnetic_axis) is shown. Lastly, the d- and q-axes of
+the rotor core are visible as dash-dotted lines.
+
+The [`core_air_gap`](AssemblyExt::core_air_gap) is the distance between the
+magnetic cores of stator and rotor, whereas the
+[`geometric_air_gap`](crate::machine::MachineExt::geometric_air_gap) is the
+actual free space between stator and rotor.
+
+# Construction and usage
+
+During construction of a [`LinAssembly`], an
+[`assembly_check`](CoreExt::assembly_check) is performed to detect possible
+collisions between the given components. The [`LinAssembly::new`] constructor
+uses `planar_geo::DEFAULT_EPSILON` and `planar_geo::DEFAULT_MAX_RELATIVE` as
+tolerances, but they can be customized with [`LinAssembly::with_tolerance`].
+If a winding is inserted, the number of pole pairs and slots of winding and core
+must match.
+
+The following snippet shows both a successful and a failed assembly due to a
+collision.
+
+```
+use std::{num::NonZeroU16, sync::Arc};
+
+use stem_machine::prelude::*;
+
+let core = LinCore::new(LinCoreBuilder {
+    axial_length: Length::new::<millimeter>(165.0),
+    axial_coil_overhang: Length::new::<millimeter>(0.0),
+    skew_angle: 0.0,
+    iron_fill_factor: 0.95,
+    material: Arc::new(Material::default()),
+    pole_pairs: NonZeroU16::new(5).expect("not zero"),
+    air_gap: Box::new(PlainAirGap::with_num_segments(0)),
+    flux_barrier: None,
+    height: Length::new::<millimeter>(10.0),
+    width: Length::new::<millimeter>(200.0),
+})
+.expect("valid core");
+
+let sleeve = SleeveDef::new(
+    Arc::new(Material::default()),
+    Length::new::<millimeter>(2.0),
+)
+.expect("valid sleeve");
+
+// Assembly attempt with a block magnet. This succeeds, because the block
+// magnet can be mounted on the planar air gap surface of the core.
+let block_magnet = BlockMagnet::new(
+    Length::new::<millimeter>(20.0),
+    Length::new::<millimeter>(8.0),
+    Length::new::<millimeter>(5.0),
+    Length::new::<millimeter>(0.0),
+    Arc::new(Material::default()),
+)
+.expect("valid magnet");
+let block_surface_magnet_assembly = MagnetAssembly::new(
+    block_magnet,
+    1.try_into().expect("not zero"),
+    2.try_into().expect("not zero"),
+);
+assert!(LinAssembly::new(
+    core.clone(),
+    None, // winding
+    Some(block_surface_magnet_assembly),
+    Some(sleeve.clone())
+).is_ok());
+
+// Assembly attempt with an arced magnet. This fails, because the curved inner
+// surface of the arced magnet cannot be mounted on the planar air gap surface.
+let arc_magnet = ArcParallelMagnet::new(
+    Length::new::<millimeter>(165.0),
+    Length::new::<millimeter>(50.0),
+    Length::new::<millimeter>(60.0),
+    Length::new::<millimeter>(10.0),
+    1.0.into(),
+    Arc::new(Material::default())
+).expect("valid magnet");
+let arc_surface_magnet_assembly = MagnetAssembly::new(
+    arc_magnet,
+    1.try_into().expect("not zero"),
+    2.try_into().expect("not zero"),
+);
+assert!(LinAssembly::new(
+    core,
+    None, // winding
+    Some(arc_surface_magnet_assembly),
+    Some(sleeve)
+).is_err());
+```
+
+# Serialization and deserialization
+
+A [`LinAssembly`] is deserialized by first deserializing the individual
+components into a helper struct. Then, the actual assembly is built while
+performing the checks outlined in the previous section. The helper struct looks
+roughly like this (pseudo-code):
+
+```ignore
+#[derive(Deserialize)]
+struct LinAssemblySerde {
+    core: LinCore,
+    #[serde(default)]
+    winding: Option<Arc<dyn Winding>>,
+    #[serde(default)]
+    surface_magnet_assembly: Option<MagnetAssembly>,
+    #[serde(default)]
+    sleeve: Option<SleeveDef>,
+    #[serde(default = "planar_geo::DEFAULT_EPSILON")]
+    epsilon: f64,
+    #[serde(default = "planar_geo::DEFAULT_MAX_RELATIVE")]
+    max_relative: f64,
+    #[serde(default = "inf m")]
+    core_air_gap: Length,
+    #[serde(default = "inf m")]
+    effective_air_gap: Length,
+    #[serde(default = "true")]
+    is_stator: bool,
+    #[cfg(feature = "caching")]
+    #[serde(default)]
+    enable_caching: Option<bool>,
+}
+```
+The `epsilon` and `max_relative` values are used in the
+[`LinAssembly::with_tolerance`] constructor. Their default values correspond to
+those used within [`LinAssembly::new`] (`planar_geo::DEFAULT_EPSILON` and
+`planar_geo::DEFAULT_MAX_RELATIVE` respectively).
+
+If the air gap widths are provided, they are set after successful construction
+of the [`LinAssembly`] with [`LinAssembly::set_core_air_gap`] /
+[`LinAssembly::set_effective_air_gap`]. Note that invalid (negative) values will
+cause the deserialization to fail, even if the actual construction of the
+assembly succeeded.
+
+`is_stator` is also used after construction to set the role of the assembly with
+[`LinAssembly::set_is_stator`]. Lastly, `enable_caching` can be used to specify
+the caching behavior with [`LinAssembly::enable_caching`]. If not provided, the
+default caching behavior stated in the [module documentation](crate::assembly)
+is used for the new assembly.
+
+
+```
+# #[cfg(all(feature = "serde", feature = "caching"))]
+# {
+use std::{num::NonZeroU16, sync::Arc};
+use serde_yaml;
+
+use stem_machine::prelude::*;
+
+let str = indoc::indoc! {"
+core:
+    height: 20 mm
+    width: 100 mm
+    axial_length: 100 mm
+    axial_coil_overhang: 0 mm
+    skew_angle: 0
+    iron_fill_factor: 1
+    material:
+        name: lamination
+        relative_permeability: 6000
+    pole_pairs: 2
+    air_gap:
+        PlainAirGap:
+            air_gap_winding_height: 0 mm
+            winding_coverage: 0
+            num_segments: 1
+            starts_in_slot_middle: true
+            slots: 0
+core_air_gap: 1 mm
+is_stator: false
+enable_caching: true
+"};
+
+let assembly: LinAssembly = serde_yaml::from_str(&str).expect("valid input");
+
+// core_air_gap was provided, but effective_air_gap wasn't -> default value of infinity.
+assert_eq!(assembly.core_air_gap().get::<millimeter>(), 1.0);
+assert!(assembly.effective_air_gap().get::<millimeter>().is_infinite());
+
+// Assembly was specified as a rotor (default is stator)
+assert!(!assembly.is_stator());
+
+// Caching was enabled (default would be a disabled cache since the assembly has no winding)
+assert!(assembly.caching_enabled());
+# }
+```
+*/
 #[derive(Clone)]
 #[cfg_attr(feature = "serde", derive(Serialize))]
 pub struct LinAssembly {
@@ -120,7 +369,7 @@ impl LinAssembly {
     }
 
     #[cfg(feature = "caching")]
-    pub fn set_caching(&mut self, enable: bool) {
+    pub fn enable_caching(&mut self, enable: bool) {
         if enable {
             self.map_cache = Some(AssemblyMapCache::new(
                 super::AssemblyExt::phases(self).into(),
@@ -566,6 +815,11 @@ impl super::AssemblyExt for LinAssembly {
     fn as_assembly_ref(&self) -> super::AssemblyRef<'_> {
         super::AssemblyRef::Lin(self)
     }
+
+    #[cfg(feature = "caching")]
+    fn caching_enabled(&self) -> bool {
+        self.map_cache.is_some()
+    }
 }
 
 impl<'a> private::Sealed for &'a LinAssembly {}
@@ -716,6 +970,11 @@ impl<'a> super::AssemblyExt for &'a LinAssembly {
     fn as_assembly_ref(&self) -> super::AssemblyRef<'_> {
         super::AssemblyRef::Lin(*self)
     }
+
+    #[cfg(feature = "caching")]
+    fn caching_enabled(&self) -> bool {
+        (*self).caching_enabled()
+    }
 }
 
 #[cfg(feature = "serde")]
@@ -734,9 +993,13 @@ impl<'de> Deserialize<'de> for LinAssembly {
             planar_geo::DEFAULT_MAX_RELATIVE
         }
 
+        fn default_true() -> bool {
+            true
+        }
+
         #[derive(Deserialize)]
         #[serde(rename = "LinAssembly")]
-        pub struct LinAssemblySerde {
+        struct LinAssemblySerde {
             core: LinCore,
             #[serde(default)]
             winding: Option<Arc<dyn Winding>>,
@@ -749,9 +1012,13 @@ impl<'de> Deserialize<'de> for LinAssembly {
             #[serde(default = "default_max_relative")]
             max_relative: f64,
             #[serde(default = "infinite_length")]
+            #[serde(deserialize_with = "deserialize_quantity")]
             core_air_gap: Length,
             #[serde(default = "infinite_length")]
+            #[serde(deserialize_with = "deserialize_quantity")]
             effective_air_gap: Length,
+            #[serde(default = "default_true")]
+            is_stator: bool,
             #[cfg(feature = "caching")]
             #[serde(default)]
             enable_caching: Option<bool>,
@@ -776,8 +1043,10 @@ impl<'de> Deserialize<'de> for LinAssembly {
                     .map_err(serde::de::Error::custom)?;
 
                 if let Some(enable) = de.enable_caching {
-                    assembly.set_caching(enable);
+                    assembly.enable_caching(enable);
                 }
+
+                assembly.set_is_stator(de.is_stator);
 
                 Ok(assembly)
             }
