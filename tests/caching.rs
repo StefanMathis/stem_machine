@@ -76,9 +76,8 @@ mod caching_tests {
             let _ = core;
             let _ = spatial_order;
             let _ = phase;
-            let _ = effective_air_gap;
             self.0.fetch_add(1, Ordering::Relaxed);
-            Inductance::new::<henry>(1.0).into()
+            (Inductance::new::<henry>(1.0) * effective_air_gap.get::<meter>()).into()
         }
 
         fn air_gap_leakage_inductance(
@@ -89,9 +88,8 @@ mod caching_tests {
         ) -> VarQuantity<Inductance> {
             let _ = core;
             let _ = phase;
-            let _ = effective_air_gap;
             self.0.fetch_add(1, Ordering::Relaxed);
-            Inductance::new::<henry>(1.0).into()
+            (Inductance::new::<henry>(1.0) * effective_air_gap.get::<meter>()).into()
         }
 
         fn end_winding_leakage_inductance(
@@ -102,9 +100,8 @@ mod caching_tests {
         ) -> VarQuantity<Inductance> {
             let _ = core;
             let _ = phase;
-            let _ = effective_air_gap;
             self.0.fetch_add(1, Ordering::Relaxed);
-            Inductance::new::<henry>(1.0).into()
+            (Inductance::new::<henry>(1.0) * effective_air_gap.get::<meter>()).into()
         }
 
         fn slot_leakage_inductance(
@@ -115,9 +112,8 @@ mod caching_tests {
         ) -> VarQuantity<Inductance> {
             let _ = core;
             let _ = phase;
-            let _ = effective_air_gap;
             self.0.fetch_add(1, Ordering::Relaxed);
-            Inductance::new::<henry>(1.0).into()
+            (Inductance::new::<henry>(1.0) * effective_air_gap.get::<meter>()).into()
         }
 
         fn is_symmetric(&self) -> bool {
@@ -137,7 +133,7 @@ mod caching_tests {
         }
     }
 
-    fn create_assembly(counter: Arc<AtomicUsize>) -> LinAssembly {
+    fn create_lin_assembly(counter: Arc<AtomicUsize>) -> Assembly {
         let stator_slot = RectangularSlot::new(
             Length::new::<millimeter>(10.0),
             Length::new::<millimeter>(2.0),
@@ -147,7 +143,7 @@ mod caching_tests {
         )
         .expect("valid slot");
 
-        let stator_core = LinCore::new(LinCoreBuilder {
+        let core = LinCore::new(LinCoreBuilder {
             axial_length: Length::new::<millimeter>(165.0),
             axial_coil_overhang: Length::new::<millimeter>(6.0),
             skew_angle: 0.0,
@@ -167,432 +163,697 @@ mod caching_tests {
         .expect("valid core");
 
         return LinAssembly::new(
-            stator_core,
+            core,
             Some(Arc::new(CacheCounterWinding(counter))),
             None,
             None,
         )
-        .expect("valid assembly");
+        .expect("valid assembly")
+        .into();
+    }
+
+    fn create_rot_assembly(counter: Arc<AtomicUsize>) -> Assembly {
+        let stator_slot = RectangularSlot::new(
+            Length::new::<millimeter>(10.0),
+            Length::new::<millimeter>(2.0),
+            Length::new::<millimeter>(12.0),
+            Length::new::<millimeter>(1.0),
+            true,
+        )
+        .expect("valid slot");
+
+        let core = RotCore::new(RotCoreBuilder {
+            axial_length: Length::new::<millimeter>(165.0),
+            axial_coil_overhang: Length::new::<millimeter>(6.0),
+            skew_angle: 0.0,
+            iron_fill_factor: 0.95,
+            material: Arc::new(Material::default()),
+            pole_pairs: NonZeroU16::new(1).expect("not zero"),
+            air_gap: Box::new(SlottedAirGap::new(
+                NonZeroU16::new(12).expect("not zero"),
+                false,
+                CarterFactorModel::Bin12,
+                Arc::new(stator_slot),
+            )),
+            flux_barrier: None,
+            air_gap_radius: Length::new::<millimeter>(50.0),
+            yoke_radius: Length::new::<millimeter>(20.0),
+        })
+        .expect("valid core");
+
+        return RotAssembly::new(
+            core,
+            Some(Arc::new(CacheCounterWinding(counter))),
+            None,
+            None,
+        )
+        .expect("valid assembly")
+        .into();
     }
 
     #[test]
     fn test_resistance() {
-        // With caching
-        {
-            let counter = Arc::new(AtomicUsize::new(0));
-            let mut assembly = create_assembly(counter.clone());
+        for create_assembly in [create_lin_assembly, create_rot_assembly] {
+            // With caching
+            {
+                let counter = Arc::new(AtomicUsize::new(0));
+                let mut assembly = create_assembly(counter.clone());
 
-            assert_eq!(counter.load(Ordering::Relaxed), 0);
+                assert_eq!(counter.load(Ordering::Relaxed), 0);
 
-            assembly.set_caching(true);
+                assembly.set_caching(true);
 
-            assert_eq!(counter.load(Ordering::Relaxed), 0);
+                assert_eq!(counter.load(Ordering::Relaxed), 0);
 
-            assembly
-                .resistance(1.try_into().expect("not zero"))
-                .eval(&[]);
+                assembly
+                    .resistance(1.try_into().expect("not zero"))
+                    .eval(&[]);
 
-            assert_eq!(counter.load(Ordering::Relaxed), 1);
+                assert_eq!(counter.load(Ordering::Relaxed), 1);
 
-            assembly
-                .resistance(1.try_into().expect("not zero"))
-                .eval(&[]);
+                assembly
+                    .resistance(1.try_into().expect("not zero"))
+                    .eval(&[]);
 
-            assembly
-                .resistance(2.try_into().expect("not zero"))
-                .eval(&[]);
+                assembly
+                    .resistance(2.try_into().expect("not zero"))
+                    .eval(&[]);
 
-            assembly
-                .resistance(3.try_into().expect("not zero"))
-                .eval(&[]);
+                assembly
+                    .resistance(3.try_into().expect("not zero"))
+                    .eval(&[]);
 
-            assert_eq!(counter.load(Ordering::Relaxed), 3);
+                assert_eq!(counter.load(Ordering::Relaxed), 3);
 
-            assembly
-                .resistance(1.try_into().expect("not zero"))
-                .eval(&[]);
+                assembly
+                    .resistance(1.try_into().expect("not zero"))
+                    .eval(&[]);
 
-            assembly
-                .resistance(2.try_into().expect("not zero"))
-                .eval(&[]);
+                assembly
+                    .resistance(2.try_into().expect("not zero"))
+                    .eval(&[]);
 
-            assembly
-                .resistance(3.try_into().expect("not zero"))
-                .eval(&[]);
+                assembly
+                    .resistance(3.try_into().expect("not zero"))
+                    .eval(&[]);
 
-            assert_eq!(counter.load(Ordering::Relaxed), 3);
-        }
+                assert_eq!(counter.load(Ordering::Relaxed), 3);
+            }
 
-        // Without caching
-        {
-            let counter = Arc::new(AtomicUsize::new(0));
-            let mut assembly = create_assembly(counter.clone());
+            // Without caching
+            {
+                let counter = Arc::new(AtomicUsize::new(0));
+                let mut assembly = create_assembly(counter.clone());
 
-            assert_eq!(counter.load(Ordering::Relaxed), 0);
+                assert_eq!(counter.load(Ordering::Relaxed), 0);
 
-            assembly.set_caching(false);
+                assembly.set_caching(false);
 
-            assert_eq!(counter.load(Ordering::Relaxed), 0);
+                assert_eq!(counter.load(Ordering::Relaxed), 0);
 
-            assembly
-                .resistance(1.try_into().expect("not zero"))
-                .eval(&[]);
+                assembly
+                    .resistance(1.try_into().expect("not zero"))
+                    .eval(&[]);
 
-            assert_eq!(counter.load(Ordering::Relaxed), 1);
+                assert_eq!(counter.load(Ordering::Relaxed), 1);
 
-            assembly
-                .resistance(1.try_into().expect("not zero"))
-                .eval(&[]);
+                assembly
+                    .resistance(1.try_into().expect("not zero"))
+                    .eval(&[]);
 
-            assembly
-                .resistance(2.try_into().expect("not zero"))
-                .eval(&[]);
+                assembly
+                    .resistance(2.try_into().expect("not zero"))
+                    .eval(&[]);
 
-            assembly
-                .resistance(3.try_into().expect("not zero"))
-                .eval(&[]);
+                assembly
+                    .resistance(3.try_into().expect("not zero"))
+                    .eval(&[]);
 
-            assert_eq!(counter.load(Ordering::Relaxed), 4);
+                assert_eq!(counter.load(Ordering::Relaxed), 4);
 
-            assembly
-                .resistance(1.try_into().expect("not zero"))
-                .eval(&[]);
+                assembly
+                    .resistance(1.try_into().expect("not zero"))
+                    .eval(&[]);
 
-            assembly
-                .resistance(2.try_into().expect("not zero"))
-                .eval(&[]);
+                assembly
+                    .resistance(2.try_into().expect("not zero"))
+                    .eval(&[]);
 
-            assembly
-                .resistance(3.try_into().expect("not zero"))
-                .eval(&[]);
+                assembly
+                    .resistance(3.try_into().expect("not zero"))
+                    .eval(&[]);
 
-            assert_eq!(counter.load(Ordering::Relaxed), 7);
+                assert_eq!(counter.load(Ordering::Relaxed), 7);
+            }
         }
     }
 
     #[test]
     fn test_main_inductance() {
-        // With caching
-        {
-            let counter = Arc::new(AtomicUsize::new(0));
-            let mut assembly = create_assembly(counter.clone());
+        for create_assembly in [create_lin_assembly, create_rot_assembly] {
+            // With caching
+            {
+                let counter = Arc::new(AtomicUsize::new(0));
+                let mut assembly = create_assembly(counter.clone());
 
-            assert_eq!(counter.load(Ordering::Relaxed), 0);
+                assert_eq!(counter.load(Ordering::Relaxed), 0);
 
-            assembly.set_caching(true);
+                assembly.set_caching(true);
 
-            assert_eq!(counter.load(Ordering::Relaxed), 0);
+                assert_eq!(counter.load(Ordering::Relaxed), 0);
 
-            assembly
-                .main_inductance(1.try_into().expect("not zero"), SpatialOrder::Electrical(1))
-                .eval(&[]);
+                assembly
+                    .main_inductance(1.try_into().expect("not zero"), SpatialOrder::Electrical(1))
+                    .eval(&[]);
 
-            assembly
-                .main_inductance(1.try_into().expect("not zero"), SpatialOrder::Electrical(1))
-                .eval(&[]);
+                assembly
+                    .main_inductance(1.try_into().expect("not zero"), SpatialOrder::Electrical(1))
+                    .eval(&[]);
 
-            assert_eq!(counter.load(Ordering::Relaxed), 1);
+                assert_eq!(counter.load(Ordering::Relaxed), 1);
 
-            assembly
-                .main_inductance(1.try_into().expect("not zero"), SpatialOrder::Electrical(2))
-                .eval(&[]);
+                assembly
+                    .main_inductance(1.try_into().expect("not zero"), SpatialOrder::Electrical(2))
+                    .eval(&[]);
 
-            assert_eq!(counter.load(Ordering::Relaxed), 2);
+                assert_eq!(counter.load(Ordering::Relaxed), 2);
 
-            assembly
-                .main_inductance(1.try_into().expect("not zero"), SpatialOrder::Electrical(2))
-                .eval(&[]);
+                assembly
+                    .main_inductance(1.try_into().expect("not zero"), SpatialOrder::Electrical(2))
+                    .eval(&[]);
 
-            assert_eq!(counter.load(Ordering::Relaxed), 2);
+                assert_eq!(counter.load(Ordering::Relaxed), 2);
 
-            assembly
-                .main_inductance(2.try_into().expect("not zero"), SpatialOrder::Electrical(1))
-                .eval(&[]);
+                assembly
+                    .main_inductance(2.try_into().expect("not zero"), SpatialOrder::Electrical(1))
+                    .eval(&[]);
 
-            assert_eq!(counter.load(Ordering::Relaxed), 3);
+                assert_eq!(counter.load(Ordering::Relaxed), 3);
 
-            assembly
-                .main_inductance(2.try_into().expect("not zero"), SpatialOrder::Electrical(2))
-                .eval(&[]);
+                assembly
+                    .main_inductance(2.try_into().expect("not zero"), SpatialOrder::Electrical(2))
+                    .eval(&[]);
 
-            assert_eq!(counter.load(Ordering::Relaxed), 4);
-        }
+                assert_eq!(counter.load(Ordering::Relaxed), 4);
+            }
 
-        // Without caching
-        {
-            let counter = Arc::new(AtomicUsize::new(0));
-            let mut assembly = create_assembly(counter.clone());
+            // Without caching
+            {
+                let counter = Arc::new(AtomicUsize::new(0));
+                let mut assembly = create_assembly(counter.clone());
 
-            assert_eq!(counter.load(Ordering::Relaxed), 0);
+                assert_eq!(counter.load(Ordering::Relaxed), 0);
 
-            assembly.set_caching(false);
+                assembly.set_caching(false);
 
-            assert_eq!(counter.load(Ordering::Relaxed), 0);
+                assert_eq!(counter.load(Ordering::Relaxed), 0);
 
-            assembly
-                .main_inductance(1.try_into().expect("not zero"), SpatialOrder::Electrical(1))
-                .eval(&[]);
+                assembly
+                    .main_inductance(1.try_into().expect("not zero"), SpatialOrder::Electrical(1))
+                    .eval(&[]);
 
-            assembly
-                .main_inductance(1.try_into().expect("not zero"), SpatialOrder::Electrical(1))
-                .eval(&[]);
+                assembly
+                    .main_inductance(1.try_into().expect("not zero"), SpatialOrder::Electrical(1))
+                    .eval(&[]);
 
-            assert_eq!(counter.load(Ordering::Relaxed), 2);
+                assert_eq!(counter.load(Ordering::Relaxed), 2);
 
-            assembly
-                .main_inductance(1.try_into().expect("not zero"), SpatialOrder::Electrical(2))
-                .eval(&[]);
+                assembly
+                    .main_inductance(1.try_into().expect("not zero"), SpatialOrder::Electrical(2))
+                    .eval(&[]);
 
-            assert_eq!(counter.load(Ordering::Relaxed), 3);
+                assert_eq!(counter.load(Ordering::Relaxed), 3);
 
-            assembly
-                .main_inductance(1.try_into().expect("not zero"), SpatialOrder::Electrical(2))
-                .eval(&[]);
+                assembly
+                    .main_inductance(1.try_into().expect("not zero"), SpatialOrder::Electrical(2))
+                    .eval(&[]);
 
-            assert_eq!(counter.load(Ordering::Relaxed), 4);
+                assert_eq!(counter.load(Ordering::Relaxed), 4);
 
-            assembly
-                .main_inductance(2.try_into().expect("not zero"), SpatialOrder::Electrical(1))
-                .eval(&[]);
+                assembly
+                    .main_inductance(2.try_into().expect("not zero"), SpatialOrder::Electrical(1))
+                    .eval(&[]);
 
-            assert_eq!(counter.load(Ordering::Relaxed), 5);
+                assert_eq!(counter.load(Ordering::Relaxed), 5);
 
-            assembly
-                .main_inductance(2.try_into().expect("not zero"), SpatialOrder::Electrical(2))
-                .eval(&[]);
+                assembly
+                    .main_inductance(2.try_into().expect("not zero"), SpatialOrder::Electrical(2))
+                    .eval(&[]);
 
-            assert_eq!(counter.load(Ordering::Relaxed), 6);
+                assert_eq!(counter.load(Ordering::Relaxed), 6);
+            }
         }
     }
 
     #[test]
     fn test_inductance() {
-        // With caching
-        {
-            let counter = Arc::new(AtomicUsize::new(0));
-            let mut assembly = create_assembly(counter.clone());
+        for create_assembly in [create_lin_assembly, create_rot_assembly] {
+            // With caching
+            {
+                let counter = Arc::new(AtomicUsize::new(0));
+                let mut assembly = create_assembly(counter.clone());
 
-            assert_eq!(counter.load(Ordering::Relaxed), 0);
+                assert_eq!(counter.load(Ordering::Relaxed), 0);
 
-            assembly.set_caching(true);
+                assembly.set_caching(true);
 
-            assert_eq!(counter.load(Ordering::Relaxed), 0);
+                assert_eq!(counter.load(Ordering::Relaxed), 0);
 
-            assembly
-                .inductance(1.try_into().expect("not zero"))
-                .eval(&[]);
+                assembly
+                    .inductance(1.try_into().expect("not zero"))
+                    .eval(&[]);
 
-            assembly
-                .inductance(1.try_into().expect("not zero"))
-                .eval(&[]);
+                assembly
+                    .inductance(1.try_into().expect("not zero"))
+                    .eval(&[]);
 
-            assert_eq!(counter.load(Ordering::Relaxed), 4);
+                assert_eq!(counter.load(Ordering::Relaxed), 4);
 
-            assembly
-                .inductance(1.try_into().expect("not zero"))
-                .eval(&[]);
+                assembly
+                    .inductance(1.try_into().expect("not zero"))
+                    .eval(&[]);
 
-            assert_eq!(counter.load(Ordering::Relaxed), 4);
+                assert_eq!(counter.load(Ordering::Relaxed), 4);
 
-            assembly
-                .inductance(1.try_into().expect("not zero"))
-                .eval(&[]);
+                assembly
+                    .inductance(1.try_into().expect("not zero"))
+                    .eval(&[]);
 
-            assert_eq!(counter.load(Ordering::Relaxed), 4);
+                assert_eq!(counter.load(Ordering::Relaxed), 4);
 
-            assembly
-                .inductance(2.try_into().expect("not zero"))
-                .eval(&[]);
+                assembly
+                    .inductance(2.try_into().expect("not zero"))
+                    .eval(&[]);
 
-            assert_eq!(counter.load(Ordering::Relaxed), 8);
+                assert_eq!(counter.load(Ordering::Relaxed), 8);
 
-            assembly
-                .inductance(2.try_into().expect("not zero"))
-                .eval(&[]);
+                assembly
+                    .inductance(2.try_into().expect("not zero"))
+                    .eval(&[]);
 
-            assert_eq!(counter.load(Ordering::Relaxed), 8);
-        }
+                assert_eq!(counter.load(Ordering::Relaxed), 8);
+            }
 
-        // Without caching
-        {
-            let counter = Arc::new(AtomicUsize::new(0));
-            let mut assembly = create_assembly(counter.clone());
+            // Without caching
+            {
+                let counter = Arc::new(AtomicUsize::new(0));
+                let mut assembly = create_assembly(counter.clone());
 
-            assert_eq!(counter.load(Ordering::Relaxed), 0);
+                assert_eq!(counter.load(Ordering::Relaxed), 0);
 
-            assembly.set_caching(false);
+                assembly.set_caching(false);
 
-            assert_eq!(counter.load(Ordering::Relaxed), 0);
+                assert_eq!(counter.load(Ordering::Relaxed), 0);
 
-            assembly
-                .inductance(1.try_into().expect("not zero"))
-                .eval(&[]);
+                assembly
+                    .inductance(1.try_into().expect("not zero"))
+                    .eval(&[]);
 
-            assembly
-                .inductance(1.try_into().expect("not zero"))
-                .eval(&[]);
+                assembly
+                    .inductance(1.try_into().expect("not zero"))
+                    .eval(&[]);
 
-            assert_eq!(counter.load(Ordering::Relaxed), 8);
+                assert_eq!(counter.load(Ordering::Relaxed), 8);
 
-            assembly
-                .inductance(1.try_into().expect("not zero"))
-                .eval(&[]);
+                assembly
+                    .inductance(1.try_into().expect("not zero"))
+                    .eval(&[]);
 
-            assert_eq!(counter.load(Ordering::Relaxed), 12);
+                assert_eq!(counter.load(Ordering::Relaxed), 12);
 
-            assembly
-                .inductance(2.try_into().expect("not zero"))
-                .eval(&[]);
+                assembly
+                    .inductance(2.try_into().expect("not zero"))
+                    .eval(&[]);
 
-            assert_eq!(counter.load(Ordering::Relaxed), 16);
+                assert_eq!(counter.load(Ordering::Relaxed), 16);
 
-            assembly
-                .inductance(2.try_into().expect("not zero"))
-                .eval(&[]);
+                assembly
+                    .inductance(2.try_into().expect("not zero"))
+                    .eval(&[]);
 
-            assert_eq!(counter.load(Ordering::Relaxed), 20);
+                assert_eq!(counter.load(Ordering::Relaxed), 20);
+            }
         }
     }
 
     #[test]
     fn test_winding_factor() {
-        // With caching
-        {
-            let counter = Arc::new(AtomicUsize::new(0));
-            let mut assembly = create_assembly(counter.clone());
+        for create_assembly in [create_lin_assembly, create_rot_assembly] {
+            // With caching
+            {
+                let counter = Arc::new(AtomicUsize::new(0));
+                let mut assembly = create_assembly(counter.clone());
 
-            assert_eq!(counter.load(Ordering::Relaxed), 0);
+                assert_eq!(counter.load(Ordering::Relaxed), 0);
 
-            assembly.set_caching(true);
+                assembly.set_caching(true);
 
-            assert_eq!(counter.load(Ordering::Relaxed), 0);
+                assert_eq!(counter.load(Ordering::Relaxed), 0);
 
-            assembly.winding_factor(1.try_into().expect("not zero"), SpatialOrder::Electrical(1));
+                assembly
+                    .winding_factor(1.try_into().expect("not zero"), SpatialOrder::Electrical(1));
 
-            assert_eq!(counter.load(Ordering::Relaxed), 1);
+                assert_eq!(counter.load(Ordering::Relaxed), 1);
 
-            assembly.winding_factor(1.try_into().expect("not zero"), SpatialOrder::Electrical(1));
+                assembly
+                    .winding_factor(1.try_into().expect("not zero"), SpatialOrder::Electrical(1));
 
-            assert_eq!(counter.load(Ordering::Relaxed), 1);
+                assert_eq!(counter.load(Ordering::Relaxed), 1);
 
-            assembly.winding_factor(1.try_into().expect("not zero"), SpatialOrder::Electrical(2));
+                assembly
+                    .winding_factor(1.try_into().expect("not zero"), SpatialOrder::Electrical(2));
 
-            assert_eq!(counter.load(Ordering::Relaxed), 2);
+                assert_eq!(counter.load(Ordering::Relaxed), 2);
 
-            assembly.winding_factor(1.try_into().expect("not zero"), SpatialOrder::Electrical(2));
+                assembly
+                    .winding_factor(1.try_into().expect("not zero"), SpatialOrder::Electrical(2));
 
-            assert_eq!(counter.load(Ordering::Relaxed), 2);
-        }
+                assert_eq!(counter.load(Ordering::Relaxed), 2);
+            }
 
-        // Without caching
-        {
-            let counter = Arc::new(AtomicUsize::new(0));
-            let mut assembly = create_assembly(counter.clone());
+            // Without caching
+            {
+                let counter = Arc::new(AtomicUsize::new(0));
+                let mut assembly = create_assembly(counter.clone());
 
-            assert_eq!(counter.load(Ordering::Relaxed), 0);
+                assert_eq!(counter.load(Ordering::Relaxed), 0);
 
-            assembly.set_caching(false);
+                assembly.set_caching(false);
 
-            assert_eq!(counter.load(Ordering::Relaxed), 0);
+                assert_eq!(counter.load(Ordering::Relaxed), 0);
 
-            assembly.winding_factor(1.try_into().expect("not zero"), SpatialOrder::Electrical(1));
+                assembly
+                    .winding_factor(1.try_into().expect("not zero"), SpatialOrder::Electrical(1));
 
-            assert_eq!(counter.load(Ordering::Relaxed), 1);
+                assert_eq!(counter.load(Ordering::Relaxed), 1);
 
-            assembly.winding_factor(1.try_into().expect("not zero"), SpatialOrder::Electrical(1));
+                assembly
+                    .winding_factor(1.try_into().expect("not zero"), SpatialOrder::Electrical(1));
 
-            assert_eq!(counter.load(Ordering::Relaxed), 2);
+                assert_eq!(counter.load(Ordering::Relaxed), 2);
 
-            assembly.winding_factor(1.try_into().expect("not zero"), SpatialOrder::Electrical(2));
+                assembly
+                    .winding_factor(1.try_into().expect("not zero"), SpatialOrder::Electrical(2));
 
-            assert_eq!(counter.load(Ordering::Relaxed), 3);
+                assert_eq!(counter.load(Ordering::Relaxed), 3);
 
-            assembly.winding_factor(1.try_into().expect("not zero"), SpatialOrder::Electrical(2));
+                assembly
+                    .winding_factor(1.try_into().expect("not zero"), SpatialOrder::Electrical(2));
 
-            assert_eq!(counter.load(Ordering::Relaxed), 4);
+                assert_eq!(counter.load(Ordering::Relaxed), 4);
+            }
         }
     }
 
     #[test]
     fn test_flux_linkage_per_air_gap_flux_density() {
-        // With caching
-        {
-            let counter = Arc::new(AtomicUsize::new(0));
-            let mut assembly = create_assembly(counter.clone());
+        for create_assembly in [create_lin_assembly, create_rot_assembly] {
+            // With caching
+            {
+                let counter = Arc::new(AtomicUsize::new(0));
+                let mut assembly = create_assembly(counter.clone());
 
-            assert_eq!(counter.load(Ordering::Relaxed), 0);
+                assert_eq!(counter.load(Ordering::Relaxed), 0);
 
-            assembly.set_caching(true);
+                assembly.set_caching(true);
 
-            assert_eq!(counter.load(Ordering::Relaxed), 0);
+                assert_eq!(counter.load(Ordering::Relaxed), 0);
 
-            assembly.flux_linkage_per_air_gap_flux_density(
-                1.try_into().expect("not zero"),
-                SpatialOrder::Electrical(1),
-            );
+                assembly.flux_linkage_per_air_gap_flux_density(
+                    1.try_into().expect("not zero"),
+                    SpatialOrder::Electrical(1),
+                );
 
-            assert_eq!(counter.load(Ordering::Relaxed), 1);
+                assert_eq!(counter.load(Ordering::Relaxed), 1);
 
-            assembly.flux_linkage_per_air_gap_flux_density(
-                1.try_into().expect("not zero"),
-                SpatialOrder::Electrical(1),
-            );
+                assembly.flux_linkage_per_air_gap_flux_density(
+                    1.try_into().expect("not zero"),
+                    SpatialOrder::Electrical(1),
+                );
 
-            assert_eq!(counter.load(Ordering::Relaxed), 1);
+                assert_eq!(counter.load(Ordering::Relaxed), 1);
 
-            assembly.flux_linkage_per_air_gap_flux_density(
-                1.try_into().expect("not zero"),
-                SpatialOrder::Electrical(2),
-            );
+                assembly.flux_linkage_per_air_gap_flux_density(
+                    1.try_into().expect("not zero"),
+                    SpatialOrder::Electrical(2),
+                );
 
-            assert_eq!(counter.load(Ordering::Relaxed), 2);
+                assert_eq!(counter.load(Ordering::Relaxed), 2);
 
-            assembly.flux_linkage_per_air_gap_flux_density(
-                1.try_into().expect("not zero"),
-                SpatialOrder::Electrical(2),
-            );
+                assembly.flux_linkage_per_air_gap_flux_density(
+                    1.try_into().expect("not zero"),
+                    SpatialOrder::Electrical(2),
+                );
 
-            assert_eq!(counter.load(Ordering::Relaxed), 2);
+                assert_eq!(counter.load(Ordering::Relaxed), 2);
+            }
+
+            // Without caching
+            {
+                let counter = Arc::new(AtomicUsize::new(0));
+                let mut assembly = create_assembly(counter.clone());
+
+                assert_eq!(counter.load(Ordering::Relaxed), 0);
+
+                assembly.set_caching(false);
+
+                assert_eq!(counter.load(Ordering::Relaxed), 0);
+
+                assembly.flux_linkage_per_air_gap_flux_density(
+                    1.try_into().expect("not zero"),
+                    SpatialOrder::Electrical(1),
+                );
+
+                assert_eq!(counter.load(Ordering::Relaxed), 1);
+
+                assembly.flux_linkage_per_air_gap_flux_density(
+                    1.try_into().expect("not zero"),
+                    SpatialOrder::Electrical(1),
+                );
+
+                assert_eq!(counter.load(Ordering::Relaxed), 2);
+
+                assembly.flux_linkage_per_air_gap_flux_density(
+                    1.try_into().expect("not zero"),
+                    SpatialOrder::Electrical(2),
+                );
+
+                assert_eq!(counter.load(Ordering::Relaxed), 3);
+
+                assembly.flux_linkage_per_air_gap_flux_density(
+                    1.try_into().expect("not zero"),
+                    SpatialOrder::Electrical(2),
+                );
+
+                assert_eq!(counter.load(Ordering::Relaxed), 4);
+            }
         }
+    }
 
-        // Without caching
-        {
-            let counter = Arc::new(AtomicUsize::new(0));
-            let mut assembly = create_assembly(counter.clone());
+    #[test]
+    fn test_set_core_air_gap() {
+        for create_assembly in [create_lin_assembly, create_rot_assembly] {
+            {
+                let counter = Arc::new(AtomicUsize::new(0));
+                let mut assembly = create_assembly(counter.clone());
+                assembly.set_caching(true);
 
-            assert_eq!(counter.load(Ordering::Relaxed), 0);
+                assert!(
+                    assembly
+                        .inductance(1.try_into().expect("not zero"))
+                        .eval(&[])
+                        .get::<henry>()
+                        .is_infinite()
+                );
 
-            assembly.set_caching(false);
+                assert_eq!(counter.load(Ordering::Relaxed), 4);
 
-            assert_eq!(counter.load(Ordering::Relaxed), 0);
+                assert!(
+                    assembly
+                        .inductance(1.try_into().expect("not zero"))
+                        .eval(&[])
+                        .get::<henry>()
+                        .is_infinite()
+                );
 
-            assembly.flux_linkage_per_air_gap_flux_density(
-                1.try_into().expect("not zero"),
-                SpatialOrder::Electrical(1),
-            );
+                assert_eq!(counter.load(Ordering::Relaxed), 4);
 
-            assert_eq!(counter.load(Ordering::Relaxed), 1);
+                assembly
+                    .set_core_air_gap(Length::new::<meter>(2.0))
+                    .unwrap();
 
-            assembly.flux_linkage_per_air_gap_flux_density(
-                1.try_into().expect("not zero"),
-                SpatialOrder::Electrical(1),
-            );
+                assert!(
+                    assembly
+                        .inductance(1.try_into().expect("not zero"))
+                        .eval(&[])
+                        .get::<henry>()
+                        .is_infinite()
+                );
 
-            assert_eq!(counter.load(Ordering::Relaxed), 2);
+                assert_eq!(counter.load(Ordering::Relaxed), 8);
 
-            assembly.flux_linkage_per_air_gap_flux_density(
-                1.try_into().expect("not zero"),
-                SpatialOrder::Electrical(2),
-            );
+                assert!(
+                    assembly
+                        .inductance(1.try_into().expect("not zero"))
+                        .eval(&[])
+                        .get::<henry>()
+                        .is_infinite()
+                );
 
-            assert_eq!(counter.load(Ordering::Relaxed), 3);
+                assert_eq!(counter.load(Ordering::Relaxed), 8);
+            }
+            {
+                let counter = Arc::new(AtomicUsize::new(0));
+                let mut assembly = create_assembly(counter.clone());
+                assembly.set_caching(false);
 
-            assembly.flux_linkage_per_air_gap_flux_density(
-                1.try_into().expect("not zero"),
-                SpatialOrder::Electrical(2),
-            );
+                assert!(
+                    assembly
+                        .inductance(1.try_into().expect("not zero"))
+                        .eval(&[])
+                        .get::<henry>()
+                        .is_infinite()
+                );
 
-            assert_eq!(counter.load(Ordering::Relaxed), 4);
+                assert_eq!(counter.load(Ordering::Relaxed), 4);
+
+                assert!(
+                    assembly
+                        .inductance(1.try_into().expect("not zero"))
+                        .eval(&[])
+                        .get::<henry>()
+                        .is_infinite()
+                );
+
+                assert_eq!(counter.load(Ordering::Relaxed), 8);
+
+                assembly
+                    .set_core_air_gap(Length::new::<meter>(2.0))
+                    .unwrap();
+
+                assert!(
+                    assembly
+                        .inductance(1.try_into().expect("not zero"))
+                        .eval(&[])
+                        .get::<henry>()
+                        .is_infinite()
+                );
+
+                assert_eq!(counter.load(Ordering::Relaxed), 12);
+
+                assert!(
+                    assembly
+                        .inductance(1.try_into().expect("not zero"))
+                        .eval(&[])
+                        .get::<henry>()
+                        .is_infinite()
+                );
+
+                assert_eq!(counter.load(Ordering::Relaxed), 16);
+            }
+        }
+    }
+
+    #[test]
+    fn test_set_effective_air_gap() {
+        for create_assembly in [create_lin_assembly, create_rot_assembly] {
+            {
+                let counter = Arc::new(AtomicUsize::new(0));
+                let mut assembly = create_assembly(counter.clone());
+                assembly.set_caching(true);
+
+                assert!(
+                    assembly
+                        .inductance(1.try_into().expect("not zero"))
+                        .eval(&[])
+                        .get::<henry>()
+                        .is_infinite()
+                );
+
+                assert_eq!(counter.load(Ordering::Relaxed), 4);
+
+                assert!(
+                    assembly
+                        .inductance(1.try_into().expect("not zero"))
+                        .eval(&[])
+                        .get::<henry>()
+                        .is_infinite()
+                );
+
+                assert_eq!(counter.load(Ordering::Relaxed), 4);
+
+                assembly
+                    .set_effective_air_gap(Length::new::<meter>(2.0))
+                    .unwrap();
+
+                assert_eq!(
+                    assembly
+                        .inductance(1.try_into().expect("not zero"))
+                        .eval(&[])
+                        .get::<henry>(),
+                    8.0
+                );
+
+                assert_eq!(counter.load(Ordering::Relaxed), 8);
+
+                assert_eq!(
+                    assembly
+                        .inductance(1.try_into().expect("not zero"))
+                        .eval(&[])
+                        .get::<henry>(),
+                    8.0
+                );
+
+                assert_eq!(counter.load(Ordering::Relaxed), 8);
+            }
+            {
+                let counter = Arc::new(AtomicUsize::new(0));
+                let mut assembly = create_assembly(counter.clone());
+                assembly.set_caching(false);
+
+                assert!(
+                    assembly
+                        .inductance(1.try_into().expect("not zero"))
+                        .eval(&[])
+                        .get::<henry>()
+                        .is_infinite()
+                );
+
+                assert_eq!(counter.load(Ordering::Relaxed), 4);
+
+                assert!(
+                    assembly
+                        .inductance(1.try_into().expect("not zero"))
+                        .eval(&[])
+                        .get::<henry>()
+                        .is_infinite()
+                );
+
+                assert_eq!(counter.load(Ordering::Relaxed), 8);
+
+                assembly
+                    .set_effective_air_gap(Length::new::<meter>(2.0))
+                    .unwrap();
+
+                assert_eq!(
+                    assembly
+                        .inductance(1.try_into().expect("not zero"))
+                        .eval(&[])
+                        .get::<henry>(),
+                    8.0
+                );
+
+                assert_eq!(counter.load(Ordering::Relaxed), 12);
+
+                assert_eq!(
+                    assembly
+                        .inductance(1.try_into().expect("not zero"))
+                        .eval(&[])
+                        .get::<henry>(),
+                    8.0
+                );
+                assert_eq!(counter.load(Ordering::Relaxed), 16);
+            }
         }
     }
 }
