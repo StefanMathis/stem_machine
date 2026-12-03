@@ -1,7 +1,6 @@
 use std::{num::NonZeroU16, sync::Arc};
 
 use approxim::assert_abs_diff_eq;
-use cairo_viewport::bounding_box::ToBoundingBox;
 use stem_machine::prelude::*;
 
 fn create_stator() -> LinAssembly {
