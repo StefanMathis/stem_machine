@@ -29,7 +29,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
         with:
-          submodules: recursivecheckout@v6
+          submodules: recursive
 
       - name: Install system dependencies
         if: runner.os == 'Linux'
