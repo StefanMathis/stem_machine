@@ -8,7 +8,7 @@ use stem_winding::prelude::*;
 
 use planar_geo::prelude::{BoundingBox, ToBoundingBox};
 
-use super::{AssemblyConstCache, AssemblyExt, Sleeve, SleeveDef};
+use super::{AssemblyConfig, AssemblyConstCache, AssemblyExt, Sleeve, SleeveDef};
 use crate::{error::Error, private};
 
 #[cfg(feature = "caching")]
@@ -18,19 +18,20 @@ use super::AssemblyMapCache;
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone)]
-#[cfg_attr(feature = "serde", derive(Serialize))]
+#[cfg_attr(feature = "serde", derive(Deserialize, Serialize))]
+#[cfg_attr(feature = "serde", serde(into = "RotAssemblyBuilder"))]
+#[cfg_attr(feature = "serde", serde(try_from = "RotAssemblyBuilder"))]
 pub struct RotAssembly {
     core: RotCore,
     winding: Option<Arc<dyn Winding>>,
     surface_magnet_assembly: Option<MagnetAssembly>,
     sleeve: Option<SleeveDef>,
+    config: AssemblyConfig,
     #[cfg_attr(feature = "serde", serde(skip))]
     const_cache: AssemblyConstCache,
     #[cfg_attr(feature = "serde", serde(skip))]
     #[cfg(feature = "caching")]
     map_cache: Option<AssemblyMapCache>,
-    #[cfg_attr(feature = "serde", serde(skip))]
-    is_stator: bool,
 }
 
 impl RotAssembly {
@@ -40,23 +41,21 @@ impl RotAssembly {
         surface_magnet_assembly: Option<MagnetAssembly>,
         sleeve: Option<SleeveDef>,
     ) -> Result<Self, Error> {
-        return Self::with_tolerance(
+        return Self::with_config(
             core,
             winding,
             surface_magnet_assembly,
             sleeve,
-            planar_geo::DEFAULT_EPSILON,
-            planar_geo::DEFAULT_MAX_RELATIVE,
+            Default::default(),
         );
     }
 
-    pub fn with_tolerance(
+    pub fn with_config(
         core: RotCore,
         winding: Option<Arc<dyn Winding>>,
         surface_magnet_assembly: Option<MagnetAssembly>,
         sleeve: Option<SleeveDef>,
-        epsilon: f64,
-        max_relative: f64,
+        config: AssemblyConfig,
     ) -> Result<Self, Error> {
         let coil_layout = if let Some(wdg) = winding.as_ref() {
             // Check if the core is windable
@@ -84,8 +83,8 @@ impl RotAssembly {
         core.assembly_check(
             &coil_layout,
             surface_magnet_assembly.as_ref(),
-            epsilon,
-            max_relative,
+            config.epsilon,
+            config.max_relative,
         )?;
 
         let const_cache = AssemblyConstCache::new(
@@ -103,20 +102,29 @@ impl RotAssembly {
             None => None,
         };
 
-        return Ok(Self {
+        let mut assembly = Self {
             core,
             winding,
             surface_magnet_assembly,
             sleeve,
-            is_stator: true,
             const_cache,
             #[cfg(feature = "caching")]
             map_cache,
-        });
+            config,
+        };
+
+        assembly.set_core_air_gap(assembly.config.core_air_gap)?;
+        assembly.set_effective_air_gap(assembly.config.effective_air_gap)?;
+
+        if let Some(enable) = assembly.config.enable_caching {
+            assembly.enable_caching(enable);
+        }
+
+        Ok(assembly)
     }
 
     pub fn set_is_stator(&mut self, is_stator: bool) {
-        self.is_stator = is_stator;
+        self.config.is_stator = is_stator;
     }
 
     #[cfg(feature = "caching")]
@@ -131,7 +139,7 @@ impl RotAssembly {
     pub fn set_core_air_gap(&mut self, core_air_gap: Length) -> Result<(), Comparison<Length>> {
         let zero = Length::new::<meter>(0.0);
         compare_variables!(core_air_gap >= zero)?;
-        self.const_cache.core_air_gap = core_air_gap;
+        self.config.core_air_gap = core_air_gap;
 
         #[cfg(feature = "caching")]
         {
@@ -148,7 +156,7 @@ impl RotAssembly {
     ) -> Result<(), Comparison<Length>> {
         let zero = Length::new::<meter>(0.0);
         compare_variables!(effective_air_gap >= zero)?;
-        self.const_cache.effective_air_gap = effective_air_gap;
+        self.config.effective_air_gap = effective_air_gap;
 
         #[cfg(feature = "caching")]
         {
@@ -245,10 +253,6 @@ impl ToBoundingBox for RotAssembly {
 impl AssemblyExt for RotAssembly {
     type Core<'a> = &'a RotCore;
 
-    fn is_stator(&self) -> bool {
-        self.is_stator
-    }
-
     fn core(&self) -> Self::Core<'_> {
         &self.core
     }
@@ -275,12 +279,8 @@ impl AssemblyExt for RotAssembly {
             .map(|s| Sleeve::new(s, self.core().as_core_ref(), self.surface_magnet_assembly()))
     }
 
-    fn effective_air_gap(&self) -> Length {
-        self.const_cache.effective_air_gap
-    }
-
-    fn core_air_gap(&self) -> Length {
-        self.const_cache.core_air_gap
+    fn config(&self) -> &AssemblyConfig {
+        &self.config
     }
 
     fn pole_coverage(&self) -> f64 {
@@ -657,12 +657,8 @@ impl<'a> AssemblyExt for &'a RotAssembly {
         (*self).sleeve()
     }
 
-    fn effective_air_gap(&self) -> Length {
-        (*self).effective_air_gap()
-    }
-
-    fn core_air_gap(&self) -> Length {
-        (*self).core_air_gap()
+    fn config(&self) -> &AssemblyConfig {
+        &self.config
     }
 
     fn pole_coverage(&self) -> f64 {
@@ -760,10 +756,6 @@ impl<'a> AssemblyExt for &'a RotAssembly {
         (*self).coil_properties_at(zone)
     }
 
-    fn is_stator(&self) -> bool {
-        (*self).is_stator()
-    }
-
     fn as_assembly_ref(&self) -> super::AssemblyRef<'_> {
         super::AssemblyRef::Rot(*self)
     }
@@ -774,81 +766,44 @@ impl<'a> AssemblyExt for &'a RotAssembly {
     }
 }
 
-#[cfg(feature = "serde")]
-impl<'de> Deserialize<'de> for RotAssembly {
-    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        use super::infinite_length;
+#[derive(Clone)]
+#[cfg_attr(feature = "serde", derive(Deserialize, Serialize))]
+#[cfg_attr(feature = "serde", serde(rename = "RotAssembly"))]
+pub struct RotAssemblyBuilder {
+    pub core: RotCore,
+    #[serde(default)]
+    pub winding: Option<Arc<dyn Winding>>,
+    #[serde(default)]
+    pub surface_magnet_assembly: Option<MagnetAssembly>,
+    #[serde(default)]
+    pub sleeve: Option<SleeveDef>,
+    #[serde(default)]
+    pub config: AssemblyConfig,
+}
 
-        fn default_epsilon() -> f64 {
-            planar_geo::DEFAULT_EPSILON
+impl From<RotAssembly> for RotAssemblyBuilder {
+    fn from(value: RotAssembly) -> Self {
+        Self {
+            core: value.core,
+            winding: value.winding,
+            surface_magnet_assembly: value.surface_magnet_assembly,
+            sleeve: value.sleeve,
+            config: value.config,
         }
+    }
+}
 
-        fn default_max_relative() -> f64 {
-            planar_geo::DEFAULT_MAX_RELATIVE
-        }
+impl TryFrom<RotAssemblyBuilder> for RotAssembly {
+    type Error = Error;
 
-        fn default_true() -> bool {
-            true
-        }
-
-        #[derive(Deserialize)]
-        #[serde(rename = "RotAssembly")]
-        struct RotAssemblySerde {
-            core: RotCore,
-            #[serde(default)]
-            winding: Option<Arc<dyn Winding>>,
-            #[serde(default)]
-            surface_magnet_assembly: Option<MagnetAssembly>,
-            #[serde(default)]
-            sleeve: Option<SleeveDef>,
-            #[serde(default = "default_epsilon")]
-            epsilon: f64,
-            #[serde(default = "default_max_relative")]
-            max_relative: f64,
-            #[serde(default = "infinite_length")]
-            #[serde(deserialize_with = "deserialize_quantity")]
-            core_air_gap: Length,
-            #[serde(default = "infinite_length")]
-            #[serde(deserialize_with = "deserialize_quantity")]
-            effective_air_gap: Length,
-            #[serde(default = "default_true")]
-            is_stator: bool,
-            #[cfg(feature = "caching")]
-            #[serde(default)]
-            enable_caching: Option<bool>,
-        }
-
-        let de = RotAssemblySerde::deserialize(deserializer)?;
-
-        match RotAssembly::with_tolerance(
-            de.core,
-            de.winding,
-            de.surface_magnet_assembly,
-            de.sleeve,
-            de.epsilon,
-            de.max_relative,
-        ) {
-            Ok(mut assembly) => {
-                assembly
-                    .set_core_air_gap(de.core_air_gap)
-                    .map_err(serde::de::Error::custom)?;
-                assembly
-                    .set_effective_air_gap(de.effective_air_gap)
-                    .map_err(serde::de::Error::custom)?;
-
-                if let Some(enable) = de.enable_caching {
-                    assembly.enable_caching(enable);
-                }
-
-                assembly.set_is_stator(de.is_stator);
-
-                Ok(assembly)
-            }
-            Err(err) => Err(serde::de::Error::custom(err)),
-        }
+    fn try_from(value: RotAssemblyBuilder) -> Result<Self, Self::Error> {
+        RotAssembly::with_config(
+            value.core,
+            value.winding,
+            value.surface_magnet_assembly,
+            value.sleeve,
+            value.config,
+        )
     }
 }
 

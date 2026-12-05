@@ -10,7 +10,7 @@ use stem_winding::prelude::*;
 use crate::assembly::{AssemblyComponents, LinAssembly, RotAssembly, Sleeve};
 
 #[cfg(feature = "cairo")]
-use super::AssemblyDrawables;
+use super::{AssemblyConfig, AssemblyDrawables};
 
 #[cfg(feature = "serde")]
 use serde::Serialize;
@@ -109,30 +109,7 @@ pub trait AssemblyExt: crate::private::Sealed + planar_geo::prelude::ToBoundingB
     /// Returns a reference to the assembly's air gap [`Sleeve`], if present.
     fn sleeve<'a>(&'a self) -> Option<Sleeve<'a>>;
 
-    /// Returns the distance between the stator and rotor cores.
-    ///
-    /// Note that this distance can differ from the
-    /// [`geometric_air_gap`](crate::machine::MachineExt::geometric_air_gap)
-    /// between the assemblies if surface magnets or sleeves are present. See
-    /// the [`LinMachine`](crate::machine::LinMachine) and
-    /// [`RotMachine`](crate::machine::RotMachine) documentation for
-    /// illustrations of the differences.
-    fn core_air_gap(&self) -> Length;
-
-    /// Returns the magnetically effective air gap between the stator and rotor
-    /// cores.
-    ///
-    /// This value accounts for the Carter factors (`kc`) of both cores and is
-    /// calculated as their product multiplied by the
-    /// [`AssemblyExt::core_air_gap`]:
-    ///
-    /// `effective_air_gap = kc_stator * kc_rotor * core_air_gap`
-    ///
-    /// The Carter factor of the counterpart's core is also required for this
-    /// calculation. Consequently, when evaluating a standalone assembly, this
-    /// value cannot be determined independently and can instead be set
-    /// directly, as discussed in the [trait documentation](AssemblyExt).
-    fn effective_air_gap(&self) -> Length;
+    fn config(&self) -> &AssemblyConfig;
 
     /// Returns the d-axis pole coverage of `self` as a relative fraction of the
     /// entire air gap surface (value between 0 and 1). 0 means that the entire
@@ -348,6 +325,51 @@ pub trait AssemblyExt: crate::private::Sealed + planar_geo::prelude::ToBoundingB
     /// [module-level documentation](crate::assembly) for details.
     fn slot_leakage_inductance(&self, phase: NonZeroU16) -> VarQuantity<Inductance>;
 
+    /// Converts the reference of `self` into a [`AssemblyRef`] enum.
+    ///
+    /// The [`AssemblyRef`] enum acts as a type-erased wrapper around the
+    /// assembly, allowing for dynamic dispatch and polymorphism. This can be
+    /// useful when using an assembly as an argument for a trait object method.
+    fn as_assembly_ref(&self) -> AssemblyRef<'_>;
+
+    /// Returns whether caching is enabled or not.
+    ///
+    /// This method is available if the `caching` feature is enabled. See the
+    /// [trait-level documentation](AssemblyExt) for details.
+    #[cfg(feature = "caching")]
+    fn caching_enabled(&self) -> bool;
+
+    // =========================================================================
+
+    /// Returns the distance between the stator and rotor cores.
+    ///
+    /// Note that this distance can differ from the
+    /// [`geometric_air_gap`](crate::machine::MachineExt::geometric_air_gap)
+    /// between the assemblies if surface magnets or sleeves are present. See
+    /// the [`LinMachine`](crate::machine::LinMachine) and
+    /// [`RotMachine`](crate::machine::RotMachine) documentation for
+    /// illustrations of the differences.
+    fn core_air_gap(&self) -> Length {
+        self.config().core_air_gap
+    }
+
+    /// Returns the magnetically effective air gap between the stator and rotor
+    /// cores.
+    ///
+    /// This value accounts for the Carter factors (`kc`) of both cores and is
+    /// calculated as their product multiplied by the
+    /// [`AssemblyExt::core_air_gap`]:
+    ///
+    /// `effective_air_gap = kc_stator * kc_rotor * core_air_gap`
+    ///
+    /// The Carter factor of the counterpart's core is also required for this
+    /// calculation. Consequently, when evaluating a standalone assembly, this
+    /// value cannot be determined independently and can instead be set
+    /// directly, as discussed in the [trait documentation](AssemblyExt).
+    fn effective_air_gap(&self) -> Length {
+        self.config().effective_air_gap
+    }
+
     /// Returns whether `self` represents the stator (non-moving part) of a
     /// [machine](crate::machine).
     ///
@@ -439,23 +461,9 @@ pub trait AssemblyExt: crate::private::Sealed + planar_geo::prelude::ToBoundingB
     /// assert_abs_diff_eq!(bb.ymin(), -0.02, epsilon = 1e-6);
     /// assert_abs_diff_eq!(bb.ymax(), -0.003, epsilon = 1e-6);
     /// ```
-    fn is_stator(&self) -> bool;
-
-    /// Converts the reference of `self` into a [`AssemblyRef`] enum.
-    ///
-    /// The [`AssemblyRef`] enum acts as a type-erased wrapper around the
-    /// assembly, allowing for dynamic dispatch and polymorphism. This can be
-    /// useful when using an assembly as an argument for a trait object method.
-    fn as_assembly_ref(&self) -> AssemblyRef<'_>;
-
-    /// Returns whether caching is enabled or not.
-    ///
-    /// This method is available if the `caching` feature is enabled. See the
-    /// [trait-level documentation](AssemblyExt) for details.
-    #[cfg(feature = "caching")]
-    fn caching_enabled(&self) -> bool;
-
-    // =========================================================================
+    fn is_stator(&self) -> bool {
+        self.config().is_stator
+    }
 
     /// Returns the number of poles of the assembly.
     ///
@@ -1149,13 +1157,6 @@ impl ToBoundingBox for Assembly {
 impl AssemblyExt for Assembly {
     type Core<'a> = CoreRef<'a>;
 
-    fn is_stator(&self) -> bool {
-        match self {
-            Self::Rot(rot_assembly) => rot_assembly.is_stator(),
-            Self::Lin(lin_assembly) => lin_assembly.is_stator(),
-        }
-    }
-
     fn core(&self) -> Self::Core<'_> {
         match self {
             Self::Rot(rot_assembly) => rot_assembly.core().as_core_ref(),
@@ -1198,17 +1199,10 @@ impl AssemblyExt for Assembly {
         }
     }
 
-    fn effective_air_gap(&self) -> Length {
+    fn config(&self) -> &AssemblyConfig {
         match self {
-            Self::Rot(rot_assembly) => rot_assembly.effective_air_gap(),
-            Self::Lin(lin_assembly) => lin_assembly.effective_air_gap(),
-        }
-    }
-
-    fn core_air_gap(&self) -> Length {
-        match self {
-            Self::Rot(rot_assembly) => rot_assembly.core_air_gap(),
-            Self::Lin(lin_assembly) => lin_assembly.core_air_gap(),
+            Self::Rot(rot_assembly) => rot_assembly.config(),
+            Self::Lin(lin_assembly) => lin_assembly.config(),
         }
     }
 
@@ -1375,7 +1369,6 @@ impl AssemblyExt for Assembly {
         }
     }
 
-    #[cfg(feature = "caching")]
     fn caching_enabled(&self) -> bool {
         match self {
             Self::Rot(rot_assembly) => rot_assembly.caching_enabled(),
@@ -1419,13 +1412,6 @@ impl<'a> AssemblyExt for AssemblyRef<'a> {
     where
         Self: 'b;
 
-    fn is_stator(&self) -> bool {
-        match self {
-            Self::Rot(rot_assembly) => (*rot_assembly).is_stator(),
-            Self::Lin(lin_assembly) => (*lin_assembly).is_stator(),
-        }
-    }
-
     fn core(&self) -> Self::Core<'_> {
         match self {
             Self::Rot(rot_assembly) => (*rot_assembly).core().as_core_ref(),
@@ -1468,17 +1454,10 @@ impl<'a> AssemblyExt for AssemblyRef<'a> {
         }
     }
 
-    fn effective_air_gap(&self) -> Length {
+    fn config(&self) -> &AssemblyConfig {
         match self {
-            Self::Rot(rot_assembly) => (*rot_assembly).effective_air_gap(),
-            Self::Lin(lin_assembly) => (*lin_assembly).effective_air_gap(),
-        }
-    }
-
-    fn core_air_gap(&self) -> Length {
-        match self {
-            Self::Rot(rot_assembly) => (*rot_assembly).core_air_gap(),
-            Self::Lin(lin_assembly) => (*lin_assembly).core_air_gap(),
+            Self::Rot(rot_assembly) => (*rot_assembly).config(),
+            Self::Lin(lin_assembly) => (*lin_assembly).config(),
         }
     }
 
@@ -1642,7 +1621,6 @@ impl<'a> AssemblyExt for AssemblyRef<'a> {
         self.clone()
     }
 
-    #[cfg(feature = "caching")]
     fn caching_enabled(&self) -> bool {
         match self {
             Self::Rot(rot_assembly) => (*rot_assembly).caching_enabled(),
@@ -1718,14 +1696,6 @@ impl<'a> AssemblyExt for AssemblyRefMut<'a> {
         = CoreRef<'b>
     where
         Self: 'b;
-
-    fn is_stator(&self) -> bool {
-        match self {
-            Self::Rot(rot_assembly) => (*rot_assembly).is_stator(),
-            Self::Lin(lin_assembly) => (*lin_assembly).is_stator(),
-        }
-    }
-
     fn core(&self) -> Self::Core<'_> {
         match self {
             Self::Rot(rot_assembly) => (*rot_assembly).core().as_core_ref(),
@@ -1768,17 +1738,10 @@ impl<'a> AssemblyExt for AssemblyRefMut<'a> {
         }
     }
 
-    fn effective_air_gap(&self) -> Length {
+    fn config(&self) -> &AssemblyConfig {
         match self {
-            Self::Rot(rot_assembly) => (*rot_assembly).effective_air_gap(),
-            Self::Lin(lin_assembly) => (*lin_assembly).effective_air_gap(),
-        }
-    }
-
-    fn core_air_gap(&self) -> Length {
-        match self {
-            Self::Rot(rot_assembly) => (*rot_assembly).core_air_gap(),
-            Self::Lin(lin_assembly) => (*lin_assembly).core_air_gap(),
+            Self::Rot(rot_assembly) => (*rot_assembly).config(),
+            Self::Lin(lin_assembly) => (*lin_assembly).config(),
         }
     }
 
@@ -1945,7 +1908,6 @@ impl<'a> AssemblyExt for AssemblyRefMut<'a> {
         }
     }
 
-    #[cfg(feature = "caching")]
     fn caching_enabled(&self) -> bool {
         match self {
             Self::Rot(rot_assembly) => (*rot_assembly).caching_enabled(),

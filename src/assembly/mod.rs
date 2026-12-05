@@ -98,8 +98,98 @@ pub use sleeve::*;
 
 use stem_winding::prelude::*;
 
+#[cfg(feature = "serde")]
+use serde::{Deserialize, Serialize};
+
 #[cfg(feature = "caching")]
 use mini_moka::sync::Cache;
+
+// Helper functions providing default values for deserialization
+fn default_epsilon() -> f64 {
+    planar_geo::DEFAULT_EPSILON
+}
+fn default_max_relative() -> f64 {
+    planar_geo::DEFAULT_MAX_RELATIVE
+}
+fn default_is_stator() -> bool {
+    true
+}
+fn infinite_length() -> Length {
+    return Length::new::<meter>(f64::INFINITY);
+}
+
+/**
+A configuration helper struct for assemblies (structs implementing
+[`AssemblyExt`]).
+
+This struct provides meta information for assemblies which is not specified by
+its components alone, such as its role (stator or rotor), air gap lengths and
+tolerances for collision checks during construction of assemblies.
+
+The [`Default`] values of each field are part of the field description.
+ */
+#[derive(Clone, Debug)]
+#[cfg_attr(feature = "serde", derive(Deserialize, Serialize))]
+pub struct AssemblyConfig {
+    /// The air gap between the magnetic cores returned by
+    /// [`AssemblyExt::core_air_gap`], see its documentation for details.
+    ///
+    /// Defaults to inf m.
+    #[cfg_attr(feature = "serde", serde(default = "infinite_length"))]
+    #[cfg_attr(feature = "serde", serde(deserialize_with = "deserialize_quantity"))]
+    pub core_air_gap: Length,
+    /// The effective air gap returned by [`AssemblyExt::effective_air_gap`],
+    /// see its documentation for details.
+    ///
+    /// Defaults to inf m.
+    #[cfg_attr(feature = "serde", serde(default = "infinite_length"))]
+    #[cfg_attr(feature = "serde", serde(deserialize_with = "deserialize_quantity"))]
+    pub effective_air_gap: Length,
+    /// The absolute tolerance used for collision check when assembling a
+    /// [`LinAssembly`] or [`RotAssembly`]. This value is passed as `epsilon`
+    /// into [`CoreExt::assembly_check`].
+    ///
+    /// Defaults to [`planar_geo::DEFAULT_EPSILON`].
+    #[cfg_attr(feature = "serde", serde(default = "default_epsilon"))]
+    pub epsilon: f64,
+    /// The relative tolerance used for collision check when assembling a
+    /// [`LinAssembly`] or [`RotAssembly`]. This value is passed as `epsilon`
+    /// into [`CoreExt::assembly_check`].
+    ///
+    /// Defaults to [`planar_geo::DEFAULT_MAX_RELATIVE`].
+    #[cfg_attr(feature = "serde", serde(default = "default_max_relative"))]
+    pub max_relative: f64,
+    /// The role of the assembly: Stator or rotor. This property is overwritten
+    /// when assemblies are combined into a machine, see
+    /// [`AssemblyExt::is_stator`].
+    ///
+    /// Defaults to true.
+    #[cfg_attr(feature = "serde", serde(default = "default_is_stator"))]
+    pub is_stator: bool,
+    /// Whether caching should be enabled for the assembly.
+    ///
+    /// This setting has no effect unless the `caching` feature is enabled. If
+    /// that is the case, setting this to true enables caching, false disables
+    /// it. If this field is `None`, the default caching behavior described in
+    /// the [module-level documentation](crate::assembly)) is used.
+    ///
+    /// Defaults to None.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub enable_caching: Option<bool>,
+}
+
+impl Default for AssemblyConfig {
+    fn default() -> Self {
+        Self {
+            effective_air_gap: infinite_length(),
+            core_air_gap: infinite_length(),
+            epsilon: default_epsilon(),
+            max_relative: default_max_relative(),
+            is_stator: default_is_stator(),
+            enable_caching: None,
+        }
+    }
+}
 
 #[derive(Debug, Clone)]
 pub enum AssemblyComponent {
@@ -380,14 +470,8 @@ impl<'a> Iterator for AssemblyDrawables<'a> {
     }
 }
 
-fn infinite_length() -> Length {
-    return Length::new::<meter>(f64::INFINITY);
-}
-
 #[derive(Clone)]
 struct AssemblyConstCache {
-    effective_air_gap: Length,
-    core_air_gap: Length,
     pole_coverage: f64,
     core_mass: VarQuantity<Mass>,
     winding_mass: VarQuantity<Mass>,
@@ -409,8 +493,6 @@ impl AssemblyConstCache {
         surface_magnet_assembly: Option<&MagnetAssembly>,
     ) -> AssemblyConstCache {
         AssemblyConstCache {
-            effective_air_gap: infinite_length(),
-            core_air_gap: infinite_length(),
             pole_coverage: core.pole_coverage(surface_magnet_assembly),
             core_mass: core.mass(),
             sleeve_mass: sleeve.map(|s| s.mass()).unwrap_or_default(),

@@ -9,7 +9,11 @@ use stem_winding::prelude::*;
 use planar_geo::prelude::{BoundingBox, ToBoundingBox};
 
 use super::{AssemblyConstCache, Sleeve, SleeveDef};
-use crate::{assembly::AssemblyExt, error::Error, private};
+use crate::{
+    assembly::{AssemblyConfig, AssemblyExt},
+    error::Error,
+    private,
+};
 
 #[cfg(feature = "caching")]
 use super::AssemblyMapCache;
@@ -87,138 +91,27 @@ magnetic cores of stator and rotor, whereas the
 [`geometric_air_gap`](crate::machine::MachineExt::geometric_air_gap) is the
 actual free space between stator and rotor.
 
-# Construction and usage
+# Construction
 
-During construction of a [`LinAssembly`], an
-[`assembly_check`](CoreExt::assembly_check) is performed to detect possible
-collisions between the given components. The [`LinAssembly::new`] constructor
-uses `planar_geo::DEFAULT_EPSILON` and `planar_geo::DEFAULT_MAX_RELATIVE` as
-tolerances, but they can be customized with [`LinAssembly::with_tolerance`].
-If a winding is inserted, the number of pole pairs and slots of winding and core
-must match.
+A [`LinAssembly`] can be constructed from a [`LinAssemblyBuilder`] struct using
+its [`TryFrom`] implementation. A conversion back to the builder is also
+possible, because [`LinAssemblyBuilder`] implements [`From<LinAssembly>`].
 
-The following snippet shows both a successful and a failed assembly due to a
-collision.
-
-```
-use std::{num::NonZeroU16, sync::Arc};
-
-use stem_machine::prelude::*;
-
-let core = LinCore::new(LinCoreBuilder {
-    axial_length: Length::new::<millimeter>(165.0),
-    axial_coil_overhang: Length::new::<millimeter>(0.0),
-    skew_angle: 0.0,
-    iron_fill_factor: 0.95,
-    material: Arc::new(Material::default()),
-    pole_pairs: NonZeroU16::new(5).expect("not zero"),
-    air_gap: Box::new(PlainAirGap::with_num_segments(0)),
-    flux_barrier: None,
-    height: Length::new::<millimeter>(10.0),
-    width: Length::new::<millimeter>(200.0),
-})
-.expect("valid core");
-
-let sleeve = SleeveDef::new(
-    Arc::new(Material::default()),
-    Length::new::<millimeter>(2.0),
-)
-.expect("valid sleeve");
-
-// Assembly attempt with a block magnet. This succeeds, because the block
-// magnet can be mounted on the planar air gap surface of the core.
-let block_magnet = BlockMagnet::new(
-    Length::new::<millimeter>(20.0),
-    Length::new::<millimeter>(8.0),
-    Length::new::<millimeter>(5.0),
-    Length::new::<millimeter>(0.0),
-    Arc::new(Material::default()),
-)
-.expect("valid magnet");
-let block_surface_magnet_assembly = MagnetAssembly::new(
-    block_magnet,
-    1.try_into().expect("not zero"),
-    2.try_into().expect("not zero"),
-);
-assert!(LinAssembly::new(
-    core.clone(),
-    None, // winding
-    Some(block_surface_magnet_assembly),
-    Some(sleeve.clone())
-).is_ok());
-
-// Assembly attempt with an arced magnet. This fails, because the curved inner
-// surface of the arced magnet cannot be mounted on the planar air gap surface.
-let arc_magnet = ArcParallelMagnet::new(
-    Length::new::<millimeter>(165.0),
-    Length::new::<millimeter>(50.0),
-    Length::new::<millimeter>(60.0),
-    Length::new::<millimeter>(10.0),
-    1.0.into(),
-    Arc::new(Material::default())
-).expect("valid magnet");
-let arc_surface_magnet_assembly = MagnetAssembly::new(
-    arc_magnet,
-    1.try_into().expect("not zero"),
-    2.try_into().expect("not zero"),
-);
-assert!(LinAssembly::new(
-    core,
-    None, // winding
-    Some(arc_surface_magnet_assembly),
-    Some(sleeve)
-).is_err());
-```
+Furthermore, the static convenience methods [`LinAssembly::new`] and
+[`LinAssembly::with_config`] are available, which avoid the explicit
+construction of a builder. Regardless of the chosen approach, a variety of
+checks is performed during assembly. See the documentation of
+[`LinAssembly::with_config`] for details.
 
 # Serialization and deserialization
 
-A [`LinAssembly`] is deserialized by first deserializing the individual
-components into a helper struct. Then, the actual assembly is built while
-performing the checks outlined in the previous section. The helper struct looks
-roughly like this (pseudo-code):
+This struct can be directly deserialized from the serialized form of a
+[`LinAssemblyBuilder`]. Likewise, serializing a [`LinAssembly`] returns the
+serialized form of a [`LinAssemblyBuilder`].
 
-```ignore
-#[derive(Deserialize)]
-struct LinAssemblySerde {
-    core: LinCore,
-    #[serde(default)]
-    winding: Option<Arc<dyn Winding>>,
-    #[serde(default)]
-    surface_magnet_assembly: Option<MagnetAssembly>,
-    #[serde(default)]
-    sleeve: Option<SleeveDef>,
-    #[serde(default = "planar_geo::DEFAULT_EPSILON")]
-    epsilon: f64,
-    #[serde(default = "planar_geo::DEFAULT_MAX_RELATIVE")]
-    max_relative: f64,
-    #[serde(default = "inf m")]
-    core_air_gap: Length,
-    #[serde(default = "inf m")]
-    effective_air_gap: Length,
-    #[serde(default = "true")]
-    is_stator: bool,
-    #[cfg(feature = "caching")]
-    #[serde(default)]
-    enable_caching: Option<bool>,
-}
-```
-The `epsilon` and `max_relative` values are used in the
-[`LinAssembly::with_tolerance`] constructor. Their default values correspond to
-those used within [`LinAssembly::new`] (`planar_geo::DEFAULT_EPSILON` and
-`planar_geo::DEFAULT_MAX_RELATIVE` respectively).
-
-If the air gap widths are provided, they are set after successful construction
-of the [`LinAssembly`] with [`LinAssembly::set_core_air_gap`] /
-[`LinAssembly::set_effective_air_gap`]. Note that invalid (negative) values will
-cause the deserialization to fail, even if the actual construction of the
-assembly succeeded.
-
-`is_stator` is also used after construction to set the role of the assembly with
-[`LinAssembly::set_is_stator`]. Lastly, `enable_caching` can be used to specify
-the caching behavior with [`LinAssembly::enable_caching`]. If not provided, the
-default caching behavior stated in the [module documentation](crate::assembly)
-is used for the new assembly.
-
+Many of the fields can be elided during deserialization; they are then filled in
+by reasonable defaults. See [`LinAssemblyBuilder`] and [`AssemblyConfig`] for
+details.
 
 ```
 # #[cfg(all(feature = "serde", feature = "caching"))]
@@ -247,9 +140,10 @@ core:
             num_segments: 1
             starts_in_slot_middle: true
             slots: 0
-core_air_gap: 1 mm
-is_stator: false
-enable_caching: true
+config:
+    core_air_gap: 1 mm
+    is_stator: false
+    enable_caching: true
 "};
 
 let assembly: LinAssembly = serde_yaml::from_str(&str).expect("valid input");
@@ -267,45 +161,153 @@ assert!(assembly.caching_enabled());
 ```
 */
 #[derive(Clone)]
-#[cfg_attr(feature = "serde", derive(Serialize))]
+#[cfg_attr(feature = "serde", derive(Deserialize, Serialize))]
+#[cfg_attr(feature = "serde", serde(into = "LinAssemblyBuilder"))]
+#[cfg_attr(feature = "serde", serde(try_from = "LinAssemblyBuilder"))]
 pub struct LinAssembly {
     core: LinCore,
     winding: Option<Arc<dyn Winding>>,
     surface_magnet_assembly: Option<MagnetAssembly>,
-    #[cfg_attr(feature = "serde", serde(default))]
     sleeve: Option<SleeveDef>,
-    is_stator: bool,
-    #[cfg_attr(feature = "serde", serde(skip))]
+    config: AssemblyConfig,
     const_cache: AssemblyConstCache,
-    #[cfg_attr(feature = "serde", serde(skip))]
     #[cfg(feature = "caching")]
     map_cache: Option<AssemblyMapCache>,
 }
 
 impl LinAssembly {
+    /**
+    Constructs a new [`LinAssembly`].
+
+    This is a convenience wrapper around [`LinAssembly::with_config`], where the
+    default value is used for the [`AssemblyConfig`] argument. See its docstring
+    for details.
+     */
     pub fn new(
         core: LinCore,
         winding: Option<Arc<dyn Winding>>,
         surface_magnet_assembly: Option<MagnetAssembly>,
         sleeve: Option<SleeveDef>,
     ) -> Result<Self, Error> {
-        return Self::with_tolerance(
+        Self::with_config(
             core,
             winding,
             surface_magnet_assembly,
             sleeve,
-            planar_geo::DEFAULT_EPSILON,
-            planar_geo::DEFAULT_MAX_RELATIVE,
-        );
+            Default::default(),
+        )
     }
 
-    pub fn with_tolerance(
+    /**
+    Constructs a new [`LinAssembly`] with the given [`AssemblyConfig`].
+
+    During creation, the following invariants must be upheld:
+    - The individual components (core, surface magnets etc.) must not collide.
+      This is checked with [`CoreExt::assembly_check`], using the
+      [`AssemblyConfig::epsilon`] and [`AssemblyConfig::max_relative`]
+      tolerances respectively.
+    - If a [`Winding`] is passed, the number of pole pairs and slots of winding
+      and core must match.
+    - [`AssemblyConfig::core_air_gap`] and [`AssemblyConfig::effective_air_gap`]
+      must not be negative.
+
+    The config also sets the role of the assembly
+    ([`AssemblyConfig::is_stator`])
+    and can be used to customize the caching behavior
+    ([`AssemblyConfig::enable_caching`]) if the `caching` feature is enabled.
+
+    The [`TryFrom<LinAssemblyBuilder>`] implementation of [`LinAssembly`] uses
+    [`LinAssembly::with_config`] under the hood, meaning that the checks
+    outlined above are performed as well. Likewise, [`LinAssembly::new`] is
+    checked in the same manner, using the default tolerance values.
+
+    # Examples
+
+    The following snippet shows both a successful and a failed assembly due to a
+    collision.
+
+    ```
+    use std::{num::NonZeroU16, sync::Arc};
+
+    use stem_machine::prelude::*;
+
+    let mut config = AssemblyConfig::default();
+    config.core_air_gap = Length::new::<millimeter>(1.0);
+
+    let core = LinCore::new(LinCoreBuilder {
+        axial_length: Length::new::<millimeter>(165.0),
+        axial_coil_overhang: Length::new::<millimeter>(0.0),
+        skew_angle: 0.0,
+        iron_fill_factor: 0.95,
+        material: Arc::new(Material::default()),
+        pole_pairs: NonZeroU16::new(5).expect("not zero"),
+        air_gap: Box::new(PlainAirGap::with_num_segments(0)),
+        flux_barrier: None,
+        height: Length::new::<millimeter>(10.0),
+        width: Length::new::<millimeter>(200.0),
+    })
+    .expect("valid core");
+
+    let sleeve = SleeveDef::new(
+        Arc::new(Material::default()),
+        Length::new::<millimeter>(2.0),
+    )
+    .expect("valid sleeve");
+
+    // Assembly attempt with a block magnet. This succeeds, because the block
+    // magnet can be mounted on the planar air gap surface of the core.
+    let block_magnet = BlockMagnet::new(
+        Length::new::<millimeter>(20.0),
+        Length::new::<millimeter>(8.0),
+        Length::new::<millimeter>(5.0),
+        Length::new::<millimeter>(0.0),
+        Arc::new(Material::default()),
+    )
+    .expect("valid magnet");
+    let block_surface_magnet_assembly = MagnetAssembly::new(
+        block_magnet,
+        1.try_into().expect("not zero"),
+        2.try_into().expect("not zero"),
+    );
+    let assembly = LinAssembly::with_config(
+        core.clone(),
+        None, // winding
+        Some(block_surface_magnet_assembly),
+        Some(sleeve.clone()),
+        config.clone()
+    ).expect("conditions fulfilled");
+    assert_eq!(assembly.core_air_gap(), Length::new::<millimeter>(1.0));
+
+    // Assembly attempt with an arced magnet. This fails, because the curved inner
+    // surface of the arced magnet cannot be mounted on the planar air gap surface.
+    let arc_magnet = ArcParallelMagnet::new(
+        Length::new::<millimeter>(165.0),
+        Length::new::<millimeter>(50.0),
+        Length::new::<millimeter>(60.0),
+        Length::new::<millimeter>(10.0),
+        1.0.into(),
+        Arc::new(Material::default())
+    ).expect("valid magnet");
+    let arc_surface_magnet_assembly = MagnetAssembly::new(
+        arc_magnet,
+        1.try_into().expect("not zero"),
+        2.try_into().expect("not zero"),
+    );
+    assert!(LinAssembly::with_config(
+        core,
+        None, // winding
+        Some(arc_surface_magnet_assembly),
+        Some(sleeve),
+        config
+    ).is_err());
+    ```
+    */
+    pub fn with_config(
         core: LinCore,
         winding: Option<Arc<dyn Winding>>,
         surface_magnet_assembly: Option<MagnetAssembly>,
         sleeve: Option<SleeveDef>,
-        epsilon: f64,
-        max_relative: f64,
+        config: AssemblyConfig,
     ) -> Result<Self, Error> {
         let coil_layout = if let Some(wdg) = winding.as_ref() {
             // Check if the core is windable
@@ -333,8 +335,8 @@ impl LinAssembly {
         core.assembly_check(
             &coil_layout,
             surface_magnet_assembly.as_ref(),
-            epsilon,
-            max_relative,
+            config.epsilon,
+            config.max_relative,
         )?;
 
         let const_cache = AssemblyConstCache::new(
@@ -352,7 +354,7 @@ impl LinAssembly {
             None => None,
         };
 
-        return Ok(Self {
+        let mut assembly = Self {
             core,
             winding,
             surface_magnet_assembly,
@@ -360,12 +362,21 @@ impl LinAssembly {
             const_cache,
             #[cfg(feature = "caching")]
             map_cache,
-            is_stator: true,
-        });
+            config,
+        };
+
+        assembly.set_core_air_gap(assembly.config.core_air_gap)?;
+        assembly.set_effective_air_gap(assembly.config.effective_air_gap)?;
+
+        if let Some(enable) = assembly.config.enable_caching {
+            assembly.enable_caching(enable);
+        }
+
+        Ok(assembly)
     }
 
     pub fn set_is_stator(&mut self, is_stator: bool) {
-        self.is_stator = is_stator;
+        self.config.is_stator = is_stator;
     }
 
     #[cfg(feature = "caching")]
@@ -382,7 +393,7 @@ impl LinAssembly {
     pub fn set_core_air_gap(&mut self, core_air_gap: Length) -> Result<(), Comparison<Length>> {
         let zero = Length::new::<meter>(0.0);
         compare_variables!(core_air_gap >= zero)?;
-        self.const_cache.core_air_gap = core_air_gap;
+        self.config.core_air_gap = core_air_gap;
 
         #[cfg(feature = "caching")]
         {
@@ -399,7 +410,7 @@ impl LinAssembly {
     ) -> Result<(), Comparison<Length>> {
         let zero = Length::new::<meter>(0.0);
         compare_variables!(effective_air_gap >= zero)?;
-        self.const_cache.effective_air_gap = effective_air_gap;
+        self.config.effective_air_gap = effective_air_gap;
 
         #[cfg(feature = "caching")]
         {
@@ -426,7 +437,7 @@ impl ToBoundingBox for LinAssembly {
             .sleeve()
             .map(|s| s.thickness().get::<meter>())
             .unwrap_or_default();
-        if self.is_stator {
+        if self.is_stator() {
             BoundingBox::new(0.0, width, -(magnet_height + sleeve_height), core_height)
         } else {
             let core_air_gap = self.core_air_gap().get::<meter>();
@@ -447,10 +458,6 @@ impl ToBoundingBox for LinAssembly {
 
 impl super::AssemblyExt for LinAssembly {
     type Core<'a> = &'a LinCore;
-
-    fn is_stator(&self) -> bool {
-        self.is_stator
-    }
 
     fn core(&self) -> Self::Core<'_> {
         &self.core
@@ -478,12 +485,8 @@ impl super::AssemblyExt for LinAssembly {
             .map(|s| Sleeve::new(s, self.core().as_core_ref(), self.surface_magnet_assembly()))
     }
 
-    fn effective_air_gap(&self) -> Length {
-        self.const_cache.effective_air_gap
-    }
-
-    fn core_air_gap(&self) -> Length {
-        self.const_cache.core_air_gap
+    fn config(&self) -> &AssemblyConfig {
+        &self.config
     }
 
     fn pole_coverage(&self) -> f64 {
@@ -860,12 +863,8 @@ impl<'a> super::AssemblyExt for &'a LinAssembly {
         (*self).sleeve()
     }
 
-    fn effective_air_gap(&self) -> Length {
-        (*self).effective_air_gap()
-    }
-
-    fn core_air_gap(&self) -> Length {
-        (*self).core_air_gap()
+    fn config(&self) -> &AssemblyConfig {
+        (*self).config()
     }
 
     fn pole_coverage(&self) -> f64 {
@@ -963,10 +962,6 @@ impl<'a> super::AssemblyExt for &'a LinAssembly {
         (*self).coil_properties_at(zone)
     }
 
-    fn is_stator(&self) -> bool {
-        (*self).is_stator()
-    }
-
     fn as_assembly_ref(&self) -> super::AssemblyRef<'_> {
         super::AssemblyRef::Lin(*self)
     }
@@ -977,80 +972,124 @@ impl<'a> super::AssemblyExt for &'a LinAssembly {
     }
 }
 
-#[cfg(feature = "serde")]
-impl<'de> Deserialize<'de> for LinAssembly {
-    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        use super::infinite_length;
+/**
+A builder struct for a [`LinAssembly`].
 
-        fn default_epsilon() -> f64 {
-            planar_geo::DEFAULT_EPSILON
+This struct can be (fallibly) converted into an [`LinAssembly`] via its
+[`TryFrom`] / [`TryInto`] implementation. The conversion uses
+[`LinAssembly::with_config`] and can fail for the reasons outlined in the
+documentation of that method. A [`LinAssembly`] can also infallibly converted
+back into a builder with [`From`] / [`Into`].
+
+This struct is also used as an intermediate step during serialization /
+deserialization of a [`LinAssembly`]: The data is first deserialized into a
+[`LinAssemblyBuilder`], which is then converted into a [`LinAssembly`].
+Likewise, serializing a [`LinAssembly`] means converting it into a
+[`LinAssemblyBuilder`] and then serializing the builder. The name of the
+serialized struct is still "LinAssembly"!
+
+# Examples
+
+```
+use std::{num::NonZeroU16, sync::Arc};
+
+use stem_machine::prelude::*;
+
+let mut config = AssemblyConfig::default();
+config.core_air_gap = Length::new::<millimeter>(1.0);
+
+let core = LinCore::new(LinCoreBuilder {
+    axial_length: Length::new::<millimeter>(165.0),
+    axial_coil_overhang: Length::new::<millimeter>(0.0),
+    skew_angle: 0.0,
+    iron_fill_factor: 0.95,
+    material: Arc::new(Material::default()),
+    pole_pairs: NonZeroU16::new(5).expect("not zero"),
+    air_gap: Box::new(PlainAirGap::with_num_segments(0)),
+    flux_barrier: None,
+    height: Length::new::<millimeter>(10.0),
+    width: Length::new::<millimeter>(200.0),
+})
+.expect("valid core");
+
+let sleeve = SleeveDef::new(
+    Arc::new(Material::default()),
+    Length::new::<millimeter>(2.0),
+)
+.expect("valid sleeve");
+
+let magnet = BlockMagnet::new(
+    Length::new::<millimeter>(20.0),
+    Length::new::<millimeter>(8.0),
+    Length::new::<millimeter>(5.0),
+    Length::new::<millimeter>(0.0),
+    Arc::new(Material::default()),
+)
+.expect("valid magnet");
+let surface_magnet_assembly = MagnetAssembly::new(
+    magnet,
+    1.try_into().expect("not zero"),
+    2.try_into().expect("not zero"),
+);
+
+let builder = LinAssemblyBuilder {
+    core,
+    winding: None,
+    surface_magnet_assembly: Some(surface_magnet_assembly),
+    sleeve: Some(sleeve),
+    config
+};
+
+let assembly = LinAssembly::try_from(builder).expect("conditions fulfilled");
+assert_eq!(assembly.core_air_gap(), Length::new::<millimeter>(1.0));
+```
+ */
+#[derive(Clone)]
+#[cfg_attr(feature = "serde", derive(Deserialize, Serialize))]
+#[cfg_attr(feature = "serde", serde(rename = "LinAssembly"))]
+pub struct LinAssemblyBuilder {
+    /// The core of the assembly.
+    pub core: LinCore,
+    /// The winding of the assembly, if it has one. Defaults to `None` if not
+    /// provided during deserialization.
+    #[serde(default)]
+    pub winding: Option<Arc<dyn Winding>>,
+    /// The surface magnet assembly of the assembly, if it has one. Defaults to
+    /// `None` if not provided during deserialization.
+    #[serde(default)]
+    pub surface_magnet_assembly: Option<MagnetAssembly>,
+    /// The sleeve of the assembly, if it has one. Defaults to `None` if not
+    /// provided during deserialization.
+    #[serde(default)]
+    pub sleeve: Option<SleeveDef>,
+    /// The configuration of the assembly. Defaults to `AssemblyConfig::default`
+    /// if not provided during deserialization.
+    #[serde(default)]
+    pub config: AssemblyConfig,
+}
+
+impl From<LinAssembly> for LinAssemblyBuilder {
+    fn from(value: LinAssembly) -> Self {
+        Self {
+            core: value.core,
+            winding: value.winding,
+            surface_magnet_assembly: value.surface_magnet_assembly,
+            sleeve: value.sleeve,
+            config: value.config,
         }
+    }
+}
 
-        fn default_max_relative() -> f64 {
-            planar_geo::DEFAULT_MAX_RELATIVE
-        }
+impl TryFrom<LinAssemblyBuilder> for LinAssembly {
+    type Error = Error;
 
-        fn default_true() -> bool {
-            true
-        }
-
-        #[derive(Deserialize)]
-        #[serde(rename = "LinAssembly")]
-        struct LinAssemblySerde {
-            core: LinCore,
-            #[serde(default)]
-            winding: Option<Arc<dyn Winding>>,
-            #[serde(default)]
-            surface_magnet_assembly: Option<MagnetAssembly>,
-            #[serde(default)]
-            sleeve: Option<SleeveDef>,
-            #[serde(default = "default_epsilon")]
-            epsilon: f64,
-            #[serde(default = "default_max_relative")]
-            max_relative: f64,
-            #[serde(default = "infinite_length")]
-            #[serde(deserialize_with = "deserialize_quantity")]
-            core_air_gap: Length,
-            #[serde(default = "infinite_length")]
-            #[serde(deserialize_with = "deserialize_quantity")]
-            effective_air_gap: Length,
-            #[serde(default = "default_true")]
-            is_stator: bool,
-            #[cfg(feature = "caching")]
-            #[serde(default)]
-            enable_caching: Option<bool>,
-        }
-
-        let de = LinAssemblySerde::deserialize(deserializer)?;
-
-        match LinAssembly::with_tolerance(
-            de.core,
-            de.winding,
-            de.surface_magnet_assembly,
-            de.sleeve,
-            de.epsilon,
-            de.max_relative,
-        ) {
-            Ok(mut assembly) => {
-                assembly
-                    .set_core_air_gap(de.core_air_gap)
-                    .map_err(serde::de::Error::custom)?;
-                assembly
-                    .set_effective_air_gap(de.effective_air_gap)
-                    .map_err(serde::de::Error::custom)?;
-
-                if let Some(enable) = de.enable_caching {
-                    assembly.enable_caching(enable);
-                }
-
-                assembly.set_is_stator(de.is_stator);
-
-                Ok(assembly)
-            }
-            Err(err) => Err(serde::de::Error::custom(err)),
-        }
+    fn try_from(value: LinAssemblyBuilder) -> Result<Self, Self::Error> {
+        LinAssembly::with_config(
+            value.core,
+            value.winding,
+            value.surface_magnet_assembly,
+            value.sleeve,
+            value.config,
+        )
     }
 }
