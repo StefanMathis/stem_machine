@@ -65,18 +65,15 @@ precomputed value and is therefore very cheap.
 If the `caching` feature is enabled, a dynamic, thread-safe bounded LRU
 cache is used for expensive calculations that depend on runtime inputs,
 such as [`AssemblyExt::main_inductance`], which requires specifying the
-phase and spatial order. This cache is enabled automatically during
-construction if the assembly contains a winding.
+phase and spatial order. The cache is mainly used for winding properties, but
+there are a few non-winding methods like [`AssemblyExt::slot_opening_factor`]
+which also benefit from the cache.
 
-Assemblies without a winding can also use the cache, although it then only
-benefits a few non-winding properties, such as
-[`AssemblyExt::slot_opening_factor`] (which wraps
-[`CoreExt::slot_opening_factor`]). Since caching is less valuable in these
-cases, it is disabled by default and must be enabled manually.
-
-Caching can be enabled or disabled at runtime on owning or mutable
-assembly types via [`RotAssembly::enable_caching`], [`LinAssembly::enable_caching`],
-[`Assembly::enable_caching`] and [`AssemblyRefMut::enable_caching`]. Disabling caching
+Caching can be enabled or disabled at construction time via
+[`AssemblyConfig::enable_caching`] or at runtime for owning or mutable
+assembly types via [`RotAssembly::enable_caching`],
+[`LinAssembly::enable_caching`], [`Assembly::enable_caching`] and
+[`AssemblyRefMut::enable_caching`]. Disabling caching
 discards the current cache. A new cache is created when caching is enabled
 again.
 */
@@ -136,6 +133,7 @@ pub struct AssemblyConfig {
     ///
     /// Defaults to inf m.
     #[cfg_attr(feature = "serde", serde(default = "infinite_length"))]
+    #[cfg_attr(feature = "serde", serde(serialize_with = "serialize_quantity"))]
     #[cfg_attr(feature = "serde", serde(deserialize_with = "deserialize_quantity"))]
     pub core_air_gap: Length,
     /// The effective air gap returned by [`AssemblyExt::effective_air_gap`],
@@ -143,6 +141,7 @@ pub struct AssemblyConfig {
     ///
     /// Defaults to inf m.
     #[cfg_attr(feature = "serde", serde(default = "infinite_length"))]
+    #[cfg_attr(feature = "serde", serde(serialize_with = "serialize_quantity"))]
     #[cfg_attr(feature = "serde", serde(deserialize_with = "deserialize_quantity"))]
     pub effective_air_gap: Length,
     /// The absolute tolerance used for collision check when assembling a
@@ -170,8 +169,9 @@ pub struct AssemblyConfig {
     ///
     /// This setting has no effect unless the `caching` feature is enabled. If
     /// that is the case, setting this to true enables caching, false disables
-    /// it. If this field is `None`, the default caching behavior described in
-    /// the [module-level documentation](crate::assembly)) is used.
+    /// it. If this field is `None`, the cache is enabled if the assembly has a
+    /// winding and disabled otherwise. See the
+    /// [module-level documentation](crate::assembly) for more information.
     ///
     /// Defaults to None.
     #[cfg_attr(feature = "serde", serde(default))]
@@ -191,12 +191,56 @@ impl Default for AssemblyConfig {
     }
 }
 
+/// [`Shape`] or [`Contour`] of an assembly component (core, magnet, winding
+/// zone or sleeve).
+///
+/// This enum is yielded by the [`AssemblyComponents`] iterator, which is
+/// produced by [`AssemblyExt::components`]. Its variants wrap either a
+/// [`Shape`] or a [`Contour`] belonging to a component of an assembly,
+/// sometimes together with some metadata (for example, the [`Zone`] index of a
+/// [`Contour`] representing a winding zone). It can be converted into a
+/// [`Geometry`] via [`From`] / [`Into`].
 #[derive(Debug, Clone)]
 pub enum AssemblyComponent {
+    /// The shape of the [`core`](AssemblyExt::core). This variant is yielded
+    /// exactly once by [`AssemblyComponents`].
     Core(Shape),
+    /// The shape of the [`sleeve`](AssemblyExt::sleeve). If a sleeve is
+    /// present, this variant is yielded exactly, otherwise not at all.
+    /// [`AssemblyComponents`].
     Sleeve(Shape),
+    /// The shape of a magnet belonging to the
+    /// [`surface_magnet_assembly`](AssemblyExt::surface_magnet_assembly).
+    ///
+    /// This variant is yielded once for each surface magnet in the
+    /// cross-section view. For example, if an assembly has 4 poles and a
+    /// surface magnet assembly with two tangential magnets per pole
+    /// ([`MagnetAssembly::num_tangential`] is two), this variant is yielded
+    /// eight times.
+    ///
+    /// Internally, [`AssemblyComponents`] uses the [`Magnets`] iterator to
+    /// produce the [`PositionedMagnetShape`]s. See the documentation of
+    /// [`Magnets`] and [`PositionedMagnetShape`] for details.
     SurfaceMagnet(PositionedMagnetShape),
+    /// The shape of a magnet belonging to one of the
+    /// [`interior_magnet_assemblies`](AssemblyExt::interior_magnet_assemblies).
+    ///
+    /// This variant is yielded once for each interior magnet in the
+    /// cross-section view. For example, if an assembly has 4 poles and two
+    /// interior magnet assemblies with one tangential magnet per pole
+    /// ([`MagnetAssembly::num_tangential`] is one for both assemblies), this
+    /// variant is yielded eight times.
+    ///
+    /// Internally, [`AssemblyComponents`] uses the [`Magnets`] iterator to
+    /// produce the [`PositionedMagnetShape`]s. See the documentation of
+    /// [`Magnets`] and [`PositionedMagnetShape`] for details.
     InteriorMagnet(PositionedMagnetShape),
+    /// The contour of the [`Zone`] of a [`Winding`]. This variant is yielded
+    /// once for each layer-slot combination.
+    ///
+    /// Internally, [`AssemblyComponents`] uses the
+    /// [`AssemblyExt::winding_zones`] iterator produce the
+    /// [`PositionedZoneContour`]s. See its documentation for details.
     WindingZone(PositionedZoneContour),
 }
 
@@ -258,6 +302,28 @@ impl Transformation for AssemblyComponent {
     }
 }
 
+impl From<AssemblyComponent> for Geometry {
+    fn from(value: AssemblyComponent) -> Self {
+        match value {
+            AssemblyComponent::Core(shape) => Geometry::Shape(shape),
+            AssemblyComponent::Sleeve(shape) => Geometry::Shape(shape),
+            AssemblyComponent::SurfaceMagnet(positioned_magnet_shape) => {
+                Geometry::Shape(positioned_magnet_shape.shape)
+            }
+            AssemblyComponent::InteriorMagnet(positioned_magnet_shape) => {
+                Geometry::Shape(positioned_magnet_shape.shape)
+            }
+            AssemblyComponent::WindingZone(positioned_zone_contour) => {
+                Geometry::Contour(positioned_zone_contour.contour)
+            }
+        }
+    }
+}
+
+/// An iterator over all [`AssemblyComponent`]s of an assembly.
+///
+/// This iterator is created by [`AssemblyExt::components`]. See the method
+/// documentation for details and examples.
 pub struct AssemblyComponents {
     core: Option<Shape>,
     sleeve: Option<Shape>,
@@ -294,25 +360,80 @@ impl Iterator for AssemblyComponents {
     }
 }
 
+/// [`Drawable`] of an assembly component (core, magnet, winding zone or
+/// sleeve).
+///
+/// This enum is yielded by the [`AssemblyDrawables`] iterator, which is
+/// produced by [`AssemblyExt::drawables`]. All of its variants wrap a
+/// [`Drawable`] with some providing additional metadata (e.g. the pole index
+/// for a magnet drawable). It can be converted into a [`Drawable`] via [`From`]
+/// / [`Into`].
 #[cfg(feature = "cairo")]
 #[derive(Clone, Debug)]
 pub enum AssemblyDrawable {
+    /// The drawable shape of the [`core`](AssemblyExt::core). This variant is
+    /// yielded exactly once by [`AssemblyDrawables`].
     Core(Drawable),
+    /// The drawable shape of the [`sleeve`](AssemblyExt::sleeve). If a sleeve
+    /// is present, this variant is yielded exactly, otherwise not at all.
+    /// [`AssemblyComponents`].
     Sleeve(Drawable),
+    /// The drawable shape of a magnet belonging to the
+    /// [`surface_magnet_assembly`](AssemblyExt::surface_magnet_assembly).
+    ///
+    /// This variant is yielded once for each surface magnet in the
+    /// cross-section view. For example, if an assembly has 4 poles and a
+    /// surface magnet assembly with two tangential magnets per pole
+    /// ([`MagnetAssembly::num_tangential`] is two), this variant is yielded
+    /// eight times.
+    ///
+    /// Internally, [`AssemblyComponents`] uses the [`Magnets`] iterator to
+    /// produce a [`PositionedMagnetShape`], whose fields are then moved into
+    /// this variant. See the documentation of [`Magnets`] and
+    /// [`PositionedMagnetShape`] for details.
     SurfaceMagnet {
+        /// Drawable magnet shape.
         drawable: Drawable,
+        /// Whether the shape represents a north or a south pole magnet.
         is_north: bool,
+        /// The magnetic pole this magnet shape belongs to.
         pole: usize,
+        /// Type of the magnet, see [`PositionedMagnetShape::magnet_type`].
         magnet_type: usize,
     },
+    /// The drawable shape of a magnet belonging to one of the
+    /// [`interior_magnet_assemblies`](AssemblyExt::interior_magnet_assemblies).
+    ///
+    /// This variant is yielded once for each interior magnet in the
+    /// cross-section view. For example, if an assembly has 4 poles and two
+    /// interior magnet assemblies with one tangential magnet per pole
+    /// ([`MagnetAssembly::num_tangential`] is one for both assemblies), this
+    /// variant is yielded eight times.
+    ///
+    /// Internally, [`AssemblyComponents`] uses the [`Magnets`] iterator to
+    /// produce a [`PositionedMagnetShape`], whose fields are then moved into
+    /// this variant. See the documentation of [`Magnets`] and
+    /// [`PositionedMagnetShape`] for details.
     InteriorMagnet {
+        /// Drawable magnet shape.
         drawable: Drawable,
+        /// Whether the shape represents a north or a south pole magnet.
         is_north: bool,
+        /// The magnetic pole this magnet shape belongs to.
         pole: usize,
+        /// Type of the magnet, see [`PositionedMagnetShape::magnet_type`].
         magnet_type: usize,
     },
+    /// The drawable contour of the [`Zone`] of a [`Winding`]. This variant is
+    /// yielded once for each layer-slot combination.
+    ///
+    /// Internally, [`AssemblyComponents`] uses the
+    /// [`AssemblyExt::winding_zones`] iterator produce the
+    /// [`PositionedZoneContour`]s. See its documentation for details.
     WindingZone {
+        /// Drawable zone contour.
         drawable: Drawable,
+        /// Description of the drawable. See [`DrawableKind`] for details.
         kind: DrawableKind,
     },
 }
@@ -402,6 +523,9 @@ impl Transformation for AssemblyDrawable {
 
 #[cfg(feature = "cairo")]
 impl AssemblyDrawable {
+    /// Draws the wrapped [`Drawable`] onto the `context`.
+    ///
+    /// See [`Drawable::draw`] for details.
     pub fn draw(
         &self,
         context: &planar_geo::draw::cairo::Context,
@@ -416,6 +540,36 @@ impl AssemblyDrawable {
     }
 }
 
+#[cfg(feature = "cairo")]
+impl From<AssemblyDrawable> for Drawable {
+    fn from(value: AssemblyDrawable) -> Self {
+        match value {
+            AssemblyDrawable::Core(drawable) => drawable,
+            AssemblyDrawable::Sleeve(drawable) => drawable,
+            AssemblyDrawable::SurfaceMagnet { drawable, .. } => drawable,
+            AssemblyDrawable::InteriorMagnet { drawable, .. } => drawable,
+            AssemblyDrawable::WindingZone { drawable, .. } => drawable,
+        }
+    }
+}
+
+#[cfg(feature = "cairo")]
+impl From<AssemblyDrawable> for Geometry {
+    fn from(value: AssemblyDrawable) -> Self {
+        match value {
+            AssemblyDrawable::Core(drawable) => drawable.geometry,
+            AssemblyDrawable::Sleeve(drawable) => drawable.geometry,
+            AssemblyDrawable::SurfaceMagnet { drawable, .. } => drawable.geometry,
+            AssemblyDrawable::InteriorMagnet { drawable, .. } => drawable.geometry,
+            AssemblyDrawable::WindingZone { drawable, .. } => drawable.geometry,
+        }
+    }
+}
+
+/// An iterator over all [`AssemblyDrawable`]s of an assembly.
+///
+/// This iterator is created by [`AssemblyExt::drawables`]. See the method
+/// documentation for details and examples.
 #[cfg(feature = "cairo")]
 pub struct AssemblyDrawables<'a> {
     core: Option<Drawable>,

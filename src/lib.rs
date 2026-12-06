@@ -1,3 +1,5 @@
+// #![deny(missing_docs)]
+
 pub mod assembly;
 pub mod error;
 pub mod machine;

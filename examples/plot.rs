@@ -213,7 +213,7 @@ fn plot_lin_machine() -> Result<(), Box<dyn std::error::Error>> {
         width: Length::new::<millimeter>(200.0),
     })?;
 
-    let sleeve = SleeveDef::new(
+    let sleeve = SleeveParams::new(
         Arc::new(Material::default()),
         Length::new::<millimeter>(2.0),
     )?;
@@ -247,7 +247,7 @@ fn plot_lin_machine() -> Result<(), Box<dyn std::error::Error>> {
         2.try_into().expect("not zero"),
     );
 
-    let sleeve = SleeveDef::new(
+    let sleeve = SleeveParams::new(
         Arc::new(Material::default()),
         Length::new::<millimeter>(2.0),
     )?;

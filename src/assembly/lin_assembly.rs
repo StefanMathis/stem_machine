@@ -8,7 +8,7 @@ use stem_winding::prelude::*;
 
 use planar_geo::prelude::{BoundingBox, ToBoundingBox};
 
-use super::{AssemblyConstCache, Sleeve, SleeveDef};
+use super::{AssemblyConstCache, Sleeve, SleeveParams};
 use crate::{
     assembly::{AssemblyConfig, AssemblyExt},
     error::Error,
@@ -72,12 +72,7 @@ gap surface and the left edge of the stator core. The stator core extents in
 positive y-direction, the air gap surface is oriented along the x-axis. As
 explained in the [`AssemblyExt`] documentation, the
 [`components`](AssemblyExt::components) of the rotor assembly are given in the
-stator coordinate system. The role of a component is defined by the
-[`is_stator`](AssemblyExt::is_stator) property. For a standalone
-[`LinAssembly`], this role can be set freely with
-[`LinAssembly::set_is_stator`]. When used as part of a
-`LinMachine`](crate::machine::LinMachine), the role of an assembly is set
-automatically.
+stator coordinate system. See [`AssemblyExt::is_stator`] for details.
 
 The image also shows the reference axis of the [`LinCore`] as well as the
 [`CoreExt::first_slot_offset`], [`CoreExt::first_slot_to_d_axis`] and
@@ -168,7 +163,7 @@ pub struct LinAssembly {
     core: LinCore,
     winding: Option<Arc<dyn Winding>>,
     surface_magnet_assembly: Option<MagnetAssembly>,
-    sleeve: Option<SleeveDef>,
+    sleeve: Option<SleeveParams>,
     config: AssemblyConfig,
     const_cache: AssemblyConstCache,
     #[cfg(feature = "caching")]
@@ -187,7 +182,7 @@ impl LinAssembly {
         core: LinCore,
         winding: Option<Arc<dyn Winding>>,
         surface_magnet_assembly: Option<MagnetAssembly>,
-        sleeve: Option<SleeveDef>,
+        sleeve: Option<SleeveParams>,
     ) -> Result<Self, Error> {
         Self::with_config(
             core,
@@ -245,14 +240,12 @@ impl LinAssembly {
         flux_barrier: None,
         height: Length::new::<millimeter>(10.0),
         width: Length::new::<millimeter>(200.0),
-    })
-    .expect("valid core");
+    }).expect("valid core");
 
-    let sleeve = SleeveDef::new(
+    let sleeve = SleeveParams::new(
         Arc::new(Material::default()),
         Length::new::<millimeter>(2.0),
-    )
-    .expect("valid sleeve");
+    ).expect("valid sleeve");
 
     // Assembly attempt with a block magnet. This succeeds, because the block
     // magnet can be mounted on the planar air gap surface of the core.
@@ -262,8 +255,7 @@ impl LinAssembly {
         Length::new::<millimeter>(5.0),
         Length::new::<millimeter>(0.0),
         Arc::new(Material::default()),
-    )
-    .expect("valid magnet");
+    ).expect("valid magnet");
     let block_surface_magnet_assembly = MagnetAssembly::new(
         block_magnet,
         1.try_into().expect("not zero"),
@@ -306,7 +298,7 @@ impl LinAssembly {
         core: LinCore,
         winding: Option<Arc<dyn Winding>>,
         surface_magnet_assembly: Option<MagnetAssembly>,
-        sleeve: Option<SleeveDef>,
+        sleeve: Option<SleeveParams>,
         config: AssemblyConfig,
     ) -> Result<Self, Error> {
         let coil_layout = if let Some(wdg) = winding.as_ref() {
@@ -375,10 +367,20 @@ impl LinAssembly {
         Ok(assembly)
     }
 
+    /// Sets the role of the component (stator or rotor).
+    ///
+    /// See [`AssemblyExt::is_stator`] for details and examples.
     pub fn set_is_stator(&mut self, is_stator: bool) {
         self.config.is_stator = is_stator;
     }
 
+    /// Enables / disables caching.
+    ///
+    /// This function enables / disables caching for some [`AssemblyExt`]
+    /// methods like [`AssemblyExt::resistance`]. See the
+    /// [module-level documentation](crate::assembly) for details.
+    ///
+    /// Only available if the `caching` feature is enabled.
     #[cfg(feature = "caching")]
     pub fn enable_caching(&mut self, enable: bool) {
         if enable {
@@ -390,6 +392,13 @@ impl LinAssembly {
         }
     }
 
+    /// Sets a new core air gap.
+    ///
+    /// This function sets a new value for the [`AssemblyConfig::core_air_gap`]
+    /// field (which is returned by [`AssemblyExt::core_air_gap`]). Fails if the
+    /// new value is negative.
+    ///
+    /// See [`AssemblyExt::core_air_gap`] for details.
     pub fn set_core_air_gap(&mut self, core_air_gap: Length) -> Result<(), Comparison<Length>> {
         let zero = Length::new::<meter>(0.0);
         compare_variables!(core_air_gap >= zero)?;
@@ -404,6 +413,14 @@ impl LinAssembly {
         Ok(())
     }
 
+    /// Sets a new effective air gap.
+    ///
+    /// This function sets a new value for the
+    /// [`AssemblyConfig::effective_air_gap`] field (which is returned by
+    /// [`AssemblyExt::effective_air_gap`]). Fails if the new value is
+    /// negative.
+    ///
+    /// See [`AssemblyExt::effective_air_gap`] for details.
     pub fn set_effective_air_gap(
         &mut self,
         effective_air_gap: Length,
@@ -1009,14 +1026,12 @@ let core = LinCore::new(LinCoreBuilder {
     flux_barrier: None,
     height: Length::new::<millimeter>(10.0),
     width: Length::new::<millimeter>(200.0),
-})
-.expect("valid core");
+}).expect("valid core");
 
-let sleeve = SleeveDef::new(
+let sleeve = SleeveParams::new(
     Arc::new(Material::default()),
     Length::new::<millimeter>(2.0),
-)
-.expect("valid sleeve");
+).expect("valid sleeve");
 
 let magnet = BlockMagnet::new(
     Length::new::<millimeter>(20.0),
@@ -1024,8 +1039,7 @@ let magnet = BlockMagnet::new(
     Length::new::<millimeter>(5.0),
     Length::new::<millimeter>(0.0),
     Arc::new(Material::default()),
-)
-.expect("valid magnet");
+).expect("valid magnet");
 let surface_magnet_assembly = MagnetAssembly::new(
     magnet,
     1.try_into().expect("not zero"),
@@ -1061,7 +1075,7 @@ pub struct LinAssemblyBuilder {
     /// The sleeve of the assembly, if it has one. Defaults to `None` if not
     /// provided during deserialization.
     #[serde(default)]
-    pub sleeve: Option<SleeveDef>,
+    pub sleeve: Option<SleeveParams>,
     /// The configuration of the assembly. Defaults to `AssemblyConfig::default`
     /// if not provided during deserialization.
     #[serde(default)]

@@ -233,7 +233,7 @@ fn create_msd_1510_dl() -> RotMachine {
         None,
         Some(surface_magnet_assembly),
         Some(
-            SleeveDef::new(Arc::new(Default::default()), Length::new::<millimeter>(0.5))
+            SleeveParams::new(Arc::new(Default::default()), Length::new::<millimeter>(0.5))
                 .expect("not negative"),
         ),
     )
@@ -559,7 +559,7 @@ fn test_sleeve() {
     let rotor_sleeve = motor.rotor().sleeve().unwrap();
 
     assert_abs_diff_eq!(
-        rotor_sleeve.air_gap_width().get::<millimeter>(),
+        rotor_sleeve.air_gap_length().get::<millimeter>(),
         232.477,
         epsilon = 1e-3
     );

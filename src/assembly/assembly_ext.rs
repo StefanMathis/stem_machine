@@ -109,6 +109,9 @@ pub trait AssemblyExt: crate::private::Sealed + planar_geo::prelude::ToBoundingB
     /// Returns a reference to the assembly's air gap [`Sleeve`], if present.
     fn sleeve<'a>(&'a self) -> Option<Sleeve<'a>>;
 
+    /// Returns the [`AssemblyConfig`] used when creating this assembly.
+    ///
+    /// See [`AssemblyConfig`] for details.
     fn config(&self) -> &AssemblyConfig;
 
     /// Returns the d-axis pole coverage of `self` as a relative fraction of the
@@ -425,7 +428,7 @@ pub trait AssemblyExt: crate::private::Sealed + planar_geo::prelude::ToBoundingB
     ///     2.try_into().expect("not zero"),
     /// );
     ///
-    /// let sleeve = SleeveDef::new(Arc::new(Material::default()), Length::new::<millimeter>(2.0)).expect("valid sleeve");
+    /// let sleeve = SleeveParams::new(Arc::new(Material::default()), Length::new::<millimeter>(2.0)).expect("valid sleeve");
     ///
     /// let mut assembly = LinAssembly::new(core, None, Some(surface_magnet_assembly), Some(sleeve)).expect("valid assembly");
     ///
@@ -656,7 +659,7 @@ pub trait AssemblyExt: crate::private::Sealed + planar_geo::prelude::ToBoundingB
     ///     2.try_into().expect("not zero"),
     /// );
     ///
-    /// let sleeve = SleeveDef::new(Arc::new(Material::default()), Length::new::<millimeter>(2.0)).expect("valid sleeve");
+    /// let sleeve = SleeveParams::new(Arc::new(Material::default()), Length::new::<millimeter>(2.0)).expect("valid sleeve");
     ///
     /// let assembly = LinAssembly::new(core, None, Some(surface_magnet_assembly), Some(sleeve)).expect("valid assembly");
     ///
@@ -785,7 +788,7 @@ pub trait AssemblyExt: crate::private::Sealed + planar_geo::prelude::ToBoundingB
     /// }).expect("valid core");
     ///
     /// // Stator sleeve
-    /// let sleeve = SleeveDef::new(
+    /// let sleeve = SleeveParams::new(
     ///     Arc::new(Material::default()),
     ///     Length::new::<millimeter>(2.0),
     /// ).expect("valid sleeve");
@@ -824,7 +827,7 @@ pub trait AssemblyExt: crate::private::Sealed + planar_geo::prelude::ToBoundingB
     /// );
     ///
     /// // Rotor sleeve
-    /// let sleeve = SleeveDef::new(
+    /// let sleeve = SleeveParams::new(
     ///     Arc::new(Material::default()),
     ///     Length::new::<millimeter>(2.0),
     /// ).expect("valid sleeve");
@@ -1090,14 +1093,34 @@ pub trait AssemblyExt: crate::private::Sealed + planar_geo::prelude::ToBoundingB
     }
 }
 
+/// An owning enum wrapping a [`LinAssembly`] or [`RotAssembly`].
+///
+/// This enum is meant for use cases where an assembly is needed but the type
+/// (linear or rotary) is unknown until runtime. This enum provides a
+/// type-erased wrapper which “behaves like” an assembly by implementing
+/// [`AssemblyExt`]. Every method implementation looks like this:
+///
+/// ```ignore
+/// fn pole_pairs(&self) -> NonZeroU16 {
+///     match self {
+///         Self::Rot(rot_assembly) => rot_assembly.pole_pairs(),
+///         Self::Lin(lin_assembly) => lin_assembly.pole_pairs(),
+///     }
+/// }
+/// ```
 #[derive(Clone)]
 #[cfg_attr(feature = "serde", derive(Serialize, DeserializeUntaggedVerboseError))]
 pub enum Assembly {
-    Rot(RotAssembly),
+    /// A wrapped [`LinAssembly`].
     Lin(LinAssembly),
+    /// A wrapped [`RotAssembly`].
+    Rot(RotAssembly),
 }
 
 impl Assembly {
+    /// Sets the role of the component (stator or rotor).
+    ///
+    /// See [`AssemblyExt::is_stator`] for details and examples.
     pub fn set_is_stator(&mut self, is_stator: bool) {
         match self {
             Self::Rot(rot_assembly) => rot_assembly.set_is_stator(is_stator),
@@ -1105,6 +1128,13 @@ impl Assembly {
         }
     }
 
+    /// Enables / disables caching.
+    ///
+    /// This function enables / disables caching for some [`AssemblyExt`]
+    /// methods like [`AssemblyExt::resistance`]. See the
+    /// [module-level documentation](crate::assembly) for details.
+    ///
+    /// Only available if the `caching` feature is enabled.
     #[cfg(feature = "caching")]
     pub fn enable_caching(&mut self, enable: bool) {
         match self {
@@ -1113,6 +1143,13 @@ impl Assembly {
         }
     }
 
+    /// Sets a new core air gap.
+    ///
+    /// This function sets a new value for the [`AssemblyConfig::core_air_gap`]
+    /// field (which is returned by [`AssemblyExt::core_air_gap`]). Fails if the
+    /// new value is negative.
+    ///
+    /// See [`AssemblyExt::core_air_gap`] for details.
     pub fn set_core_air_gap(&mut self, core_air_gap: Length) -> Result<(), Comparison<Length>> {
         match self {
             Self::Rot(rot_assembly) => rot_assembly.set_core_air_gap(core_air_gap),
@@ -1120,6 +1157,14 @@ impl Assembly {
         }
     }
 
+    /// Sets a new effective air gap.
+    ///
+    /// This function sets a new value for the
+    /// [`AssemblyConfig::effective_air_gap`] field (which is returned by
+    /// [`AssemblyExt::effective_air_gap`]). Fails if the new value is
+    /// negative.
+    ///
+    /// See [`AssemblyExt::effective_air_gap`] for details.
     pub fn set_effective_air_gap(
         &mut self,
         effective_air_gap: Length,
@@ -1377,10 +1422,27 @@ impl AssemblyExt for Assembly {
     }
 }
 
+/// A borrowing enum wrapping a [`LinAssembly`] or [`RotAssembly`] reference.
+///
+/// This enum is meant for use cases where an assembly is needed but the type
+/// (linear or rotary) is unknown until runtime. This enum provides a
+/// type-erased wrapper which “behaves like” an assembly by implementing
+/// [`AssemblyExt`]. Every method implementation looks like this:
+///
+/// ```ignore
+/// fn pole_pairs(&self) -> NonZeroU16 {
+///     match self {
+///         Self::Rot(rot_assembly) => (*rot_assembly).pole_pairs(),
+///         Self::Lin(lin_assembly) => (*lin_assembly).pole_pairs(),
+///     }
+/// }
+/// ```
 #[derive(Clone)]
 pub enum AssemblyRef<'a> {
-    Rot(&'a RotAssembly),
+    /// A reference to a [`LinAssembly`].
     Lin(&'a LinAssembly),
+    /// A reference to a [`RotAssembly`].
+    Rot(&'a RotAssembly),
 }
 
 impl<'a> From<&'a RotAssembly> for AssemblyRef<'a> {
@@ -1629,9 +1691,27 @@ impl<'a> AssemblyExt for AssemblyRef<'a> {
     }
 }
 
+/// A borrowing enum wrapping a mutable [`LinAssembly`] or [`RotAssembly`]
+/// reference.
+///
+/// This enum is meant for use cases where an assembly is needed but the type
+/// (linear or rotary) is unknown until runtime. This enum provides a
+/// type-erased wrapper which “behaves like” an assembly by implementing
+/// [`AssemblyExt`]. Every method implementation looks like this:
+///
+/// ```ignore
+/// fn pole_pairs(&self) -> NonZeroU16 {
+///     match self {
+///         Self::Rot(rot_assembly) => (*rot_assembly).pole_pairs(),
+///         Self::Lin(lin_assembly) => (*lin_assembly).pole_pairs(),
+///     }
+/// }
+/// ```
 pub enum AssemblyRefMut<'a> {
-    Rot(&'a mut RotAssembly),
+    /// A mutable reference to a [`LinAssembly`].
     Lin(&'a mut LinAssembly),
+    /// A mutable reference to a [`RotAssembly`].
+    Rot(&'a mut RotAssembly),
 }
 
 impl<'a> From<&'a mut RotAssembly> for AssemblyRefMut<'a> {
@@ -1647,6 +1727,9 @@ impl<'a> From<&'a mut LinAssembly> for AssemblyRefMut<'a> {
 }
 
 impl<'a> AssemblyRefMut<'a> {
+    /// Sets the role of the component (stator or rotor).
+    ///
+    /// See [`AssemblyExt::is_stator`] for details and examples.
     pub fn set_is_stator(&mut self, is_stator: bool) {
         match self {
             Self::Rot(rot_assembly) => (*rot_assembly).set_is_stator(is_stator),
@@ -1654,6 +1737,13 @@ impl<'a> AssemblyRefMut<'a> {
         }
     }
 
+    /// Sets a new core air gap.
+    ///
+    /// This function sets a new value for the [`AssemblyConfig::core_air_gap`]
+    /// field (which is returned by [`AssemblyExt::core_air_gap`]). Fails if the
+    /// new value is negative.
+    ///
+    /// See [`AssemblyExt::core_air_gap`] for details.
     pub fn set_core_air_gap(&mut self, core_air_gap: Length) -> Result<(), Comparison<Length>> {
         match self {
             Self::Rot(rot_assembly) => (*rot_assembly).set_core_air_gap(core_air_gap),
@@ -1661,6 +1751,14 @@ impl<'a> AssemblyRefMut<'a> {
         }
     }
 
+    /// Sets a new effective air gap.
+    ///
+    /// This function sets a new value for the
+    /// [`AssemblyConfig::effective_air_gap`] field (which is returned by
+    /// [`AssemblyExt::effective_air_gap`]). Fails if the new value is
+    /// negative.
+    ///
+    /// See [`AssemblyExt::effective_air_gap`] for details.
     pub fn set_effective_air_gap(
         &mut self,
         effective_air_gap: Length,
@@ -1671,6 +1769,13 @@ impl<'a> AssemblyRefMut<'a> {
         }
     }
 
+    /// Enables / disables caching.
+    ///
+    /// This function enables / disables caching for some [`AssemblyExt`]
+    /// methods like [`AssemblyExt::resistance`]. See the
+    /// [module-level documentation](crate::assembly) for details.
+    ///
+    /// Only available if the `caching` feature is enabled.
     #[cfg(feature = "caching")]
     pub fn enable_caching(&mut self, enable: bool) {
         match self {
@@ -1916,6 +2021,8 @@ impl<'a> AssemblyExt for AssemblyRefMut<'a> {
     }
 }
 
+/// Implements [`AssemblyExt::slot_fill_factor_conductor_at`] and
+/// [`AssemblyExt::slot_fill_factor_overall_at`].
 fn slot_fill_factor_at<T: AssemblyExt + ?Sized>(
     assembly: &T,
     slot: u16,

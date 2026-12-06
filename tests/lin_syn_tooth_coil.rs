@@ -68,7 +68,7 @@ fn create_stator() -> LinAssembly {
     })
     .expect("valid core");
 
-    let sleeve = SleeveDef::new(
+    let sleeve = SleeveParams::new(
         Arc::new(Material::default()),
         Length::new::<millimeter>(2.0),
     )
@@ -110,7 +110,7 @@ fn create_rotor() -> LinAssembly {
         2.try_into().expect("not zero"),
     );
 
-    let sleeve = SleeveDef::new(
+    let sleeve = SleeveParams::new(
         Arc::new(Material::default()),
         Length::new::<millimeter>(2.0),
     )
