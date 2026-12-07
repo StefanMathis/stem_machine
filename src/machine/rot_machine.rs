@@ -1,3 +1,6 @@
+//! This module provides [`RotMachine`] - a rotary electric machine (motor or
+//! generator). See [crate::machine] for details.
+
 use compare_variables::compare_variables;
 use stem_winding::prelude::*;
 
@@ -142,8 +145,12 @@ impl RotMachine {
         stator_frequency: Frequency,
         rotor_frequency: Frequency,
     ) -> AngularVelocity {
+        // Ignore frequencies where the corresponding component has no winding.
+        let ks = self.stator().winding().is_some() as i32 as f64;
+        let kr = self.rotor().winding().is_some() as i32 as f64;
+
         let mechanical_frequency =
-            (stator_frequency - rotor_frequency) / f64::from(self.pole_pairs().get());
+            (stator_frequency * ks - rotor_frequency * kr) / f64::from(self.pole_pairs().get());
         return (std::f64::consts::TAU * mechanical_frequency).into();
     }
 
@@ -199,7 +206,7 @@ impl MachineExt for RotMachine {
         &self,
         stator_frequency: Frequency,
         rotor_frequency: Frequency,
-    ) -> super::LinearOrAngularVelocity {
+    ) -> super::LinOrRotVelocity {
         return self
             .angular_velocity(stator_frequency, rotor_frequency)
             .into();

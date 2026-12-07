@@ -3,6 +3,8 @@ Types and traits for stator and rotor assemblies, each consisting of a
 magnetic [`Core`] and optional components such as [`Winding`]s,
 [`MagnetAssembly`]s or [`Sleeve`]s.
 
+# Overview
+
 [stem_machine](crate) defines two types of electrical machines: rotary
 machines ([`RotMachine`](crate::machine::RotMachine)) and linear machines
 ([`LinMachine`](crate::machine::LinMachine)). Correspondingly, this module
@@ -12,8 +14,8 @@ or rotor of the respective machine type.
 In addition to these two base types, there are several enum types, such as
 [`Assembly`], [`AssemblyRef`] and [`AssemblyRefMut`], which provide owning
 and borrowing variants for working with either assembly type. The
-[`AssemblyExt`] trait defines a common interface implemented by all these
-assembly types.
+[`AssemblyExt`] extension trait defines a common interface implemented by all
+these assembly types.
 
 Every assembly is built around either a [`RotCore`] or a [`LinCore`],
 depending on the machine type. Additional components can be mounted on or
@@ -34,18 +36,22 @@ doc = ::embed_doc_image::embed_image!("rot_rotor.svg", "docs/img/rot_rotor.svg")
     feature = "doc-images",
     doc = "![Linear rotor with surface magnets][lin_rotor.svg]"
 )]
+#![cfg_attr(feature = "doc-images", doc = "")]
 #![cfg_attr(
     feature = "doc-images",
     doc = "_A linear assembly with surface magnets_"
 )]
+#![cfg_attr(feature = "doc-images", doc = "")]
 #![cfg_attr(
     feature = "doc-images",
     doc = "![Rotary rotor with interior magnets and a winding][rot_rotor.svg]"
 )]
+#![cfg_attr(feature = "doc-images", doc = "")]
 #![cfg_attr(
     feature = "doc-images",
     doc = "_A rotary assembly with interior magnets and a cage winding_"
 )]
+#![cfg_attr(feature = "doc-images", doc = "")]
 #![cfg_attr(
     not(feature = "doc-images"),
     doc = "**Doc images not enabled**. Compile docs with `cargo doc --features 'doc-images'` and Rust version >= 1.54."
@@ -71,8 +77,8 @@ which also benefit from the cache.
 
 Caching can be enabled or disabled at construction time via
 [`AssemblyConfig::enable_caching`] or at runtime for owning or mutable
-assembly types via [`RotAssembly::enable_caching`],
-[`LinAssembly::enable_caching`], [`Assembly::enable_caching`] and
+assembly types via [`LinAssembly::enable_caching`],
+[`RotAssembly::enable_caching`], [`Assembly::enable_caching`] and
 [`AssemblyRefMut::enable_caching`]. Disabling caching
 discards the current cache. A new cache is created when caching is enabled
 again.
@@ -695,11 +701,12 @@ struct AssemblyMapCache {
     slot_opening_factor: Cache<SpatialOrder, f64>,
     current_to_electric_loading_conversion_factor: Cache<u16, ReciprocalLength>,
     flux_linkage_per_air_gap_flux_density: Cache<PhaseSpatialOrderKey, Area>,
+    end_winding_half_turn_length: Cache<Zone, Length>,
 }
 
 #[cfg(feature = "caching")]
 impl AssemblyMapCache {
-    fn new(phases: u64) -> Self {
+    fn new(phases: u64, slots: u64, layers: u64) -> Self {
         // 20 is an empirical value to not create gigantic caches while at the
         // same time allow for the caching of a sufficient number of spatial
         // orders for each phase.
@@ -717,6 +724,7 @@ impl AssemblyMapCache {
             slot_opening_factor: Cache::new(cached_spatial_orders),
             current_to_electric_loading_conversion_factor: Cache::new(phases),
             flux_linkage_per_air_gap_flux_density: Cache::new(phases),
+            end_winding_half_turn_length: Cache::new(slots * layers),
         }
     }
 
@@ -731,5 +739,6 @@ impl AssemblyMapCache {
         self.current_to_electric_loading_conversion_factor
             .invalidate_all();
         self.flux_linkage_per_air_gap_flux_density.invalidate_all();
+        self.end_winding_half_turn_length.invalidate_all();
     }
 }

@@ -7,10 +7,10 @@ use compare_variables::Comparison;
 use stem_core::planar_geo::prelude::*;
 use stem_winding::prelude::*;
 
-use crate::assembly::{AssemblyComponents, LinAssembly, RotAssembly, Sleeve};
+use crate::assembly::{AssemblyComponents, AssemblyConfig, LinAssembly, RotAssembly, Sleeve};
 
 #[cfg(feature = "cairo")]
-use super::{AssemblyConfig, AssemblyDrawables};
+use super::AssemblyDrawables;
 
 #[cfg(feature = "serde")]
 use serde::Serialize;
@@ -254,6 +254,20 @@ pub trait AssemblyExt: crate::private::Sealed + planar_geo::prelude::ToBoundingB
     /// it in the cache. See the [module-level documentation](crate::assembly)
     /// for details.
     fn winding_factor(&self, phase: NonZeroU16, spatial_order: SpatialOrder) -> f64;
+
+    /// Returns the length of one half turn of the end winding associated with
+    /// the specified [`Zone`].
+    ///
+    /// This delegates to [`Winding::end_winding_half_turn_length`] using the
+    /// assembly's [`winding`](AssemblyExt::winding) and
+    /// [`core`](AssemblyExt::core). If the given zone is not part of the
+    /// winding or if the assembly has no winding, this method returns 0 m.
+    ///
+    /// If caching is enabled, this method first checks whether a cached value
+    /// exists for the given `zone`. If so, it returns that value; otherwise,
+    /// it calculates the value and stores it in the cache. See the
+    /// [module-level documentation](crate::assembly) for details.
+    fn end_winding_half_turn_length(&self, zone: Zone) -> Length;
 
     /// Returns the winding resistance for the given phase.
     ///
@@ -1036,20 +1050,6 @@ pub trait AssemblyExt: crate::private::Sealed + planar_geo::prelude::ToBoundingB
         slot_fill_factor_at(self, slot, Wire::slot_fill_factor_overall).unwrap_or_default()
     }
 
-    /// Returns the length of one half turn of the end winding associated with
-    /// the specified [`Zone`].
-    ///
-    /// This delegates to [`Winding::end_winding_half_turn_length`] using the
-    /// assembly's [`winding`](AssemblyExt::winding) and
-    /// [`core`](AssemblyExt::core). If the given zone is not part of the
-    /// winding or if the assembly has no winding, this method returns 0 m.
-    fn end_winding_half_turn_length(&self, zone: Zone) -> Length {
-        return self
-            .winding()
-            .map(|w| w.end_winding_half_turn_length(self.core().as_core_ref(), zone))
-            .unwrap_or_default();
-    }
-
     /// Returns the carter factor of the assembly.
     ///
     /// This delegates to [`CoreExt::carter_factor`] using
@@ -1368,6 +1368,13 @@ impl AssemblyExt for Assembly {
         }
     }
 
+    fn end_winding_half_turn_length(&self, zone: Zone) -> Length {
+        match self {
+            Self::Rot(rot_assembly) => rot_assembly.end_winding_half_turn_length(zone),
+            Self::Lin(lin_assembly) => lin_assembly.end_winding_half_turn_length(zone),
+        }
+    }
+
     fn resistance(&self, phase: NonZeroU16) -> VarQuantity<ElectricalResistance> {
         match self {
             Self::Rot(rot_assembly) => rot_assembly.resistance(phase),
@@ -1414,6 +1421,7 @@ impl AssemblyExt for Assembly {
         }
     }
 
+    #[cfg(feature = "caching")]
     fn caching_enabled(&self) -> bool {
         match self {
             Self::Rot(rot_assembly) => rot_assembly.caching_enabled(),
@@ -1640,6 +1648,13 @@ impl<'a> AssemblyExt for AssemblyRef<'a> {
         }
     }
 
+    fn end_winding_half_turn_length(&self, zone: Zone) -> Length {
+        match self {
+            Self::Rot(rot_assembly) => (*rot_assembly).end_winding_half_turn_length(zone),
+            Self::Lin(lin_assembly) => (*lin_assembly).end_winding_half_turn_length(zone),
+        }
+    }
+
     fn resistance(&self, phase: NonZeroU16) -> VarQuantity<ElectricalResistance> {
         match self {
             Self::Rot(rot_assembly) => (*rot_assembly).resistance(phase),
@@ -1683,6 +1698,7 @@ impl<'a> AssemblyExt for AssemblyRef<'a> {
         self.clone()
     }
 
+    #[cfg(feature = "caching")]
     fn caching_enabled(&self) -> bool {
         match self {
             Self::Rot(rot_assembly) => (*rot_assembly).caching_enabled(),
@@ -1967,6 +1983,13 @@ impl<'a> AssemblyExt for AssemblyRefMut<'a> {
         }
     }
 
+    fn end_winding_half_turn_length(&self, zone: Zone) -> Length {
+        match self {
+            Self::Rot(rot_assembly) => (*rot_assembly).end_winding_half_turn_length(zone),
+            Self::Lin(lin_assembly) => (*lin_assembly).end_winding_half_turn_length(zone),
+        }
+    }
+
     fn resistance(&self, phase: NonZeroU16) -> VarQuantity<ElectricalResistance> {
         match self {
             Self::Rot(rot_assembly) => (*rot_assembly).resistance(phase),
@@ -2013,6 +2036,7 @@ impl<'a> AssemblyExt for AssemblyRefMut<'a> {
         }
     }
 
+    #[cfg(feature = "caching")]
     fn caching_enabled(&self) -> bool {
         match self {
             Self::Rot(rot_assembly) => (*rot_assembly).caching_enabled(),

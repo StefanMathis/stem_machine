@@ -1,3 +1,6 @@
+//! This module provides [`LinMachine`] - a linear electric machine (motor or
+//! generator). See [crate::machine] for details.
+
 use compare_variables::{Comparison, compare_variables};
 use stem_winding::prelude::*;
 
@@ -124,8 +127,12 @@ impl LinMachine {
         stator_frequency: Frequency,
         rotor_frequency: Frequency,
     ) -> Velocity {
+        // Ignore frequencies where the corresponding component has no winding.
+        let ks = self.stator().winding().is_some() as i32 as f64;
+        let kr = self.rotor().winding().is_some() as i32 as f64;
+
         let mechanical_frequency =
-            (stator_frequency - rotor_frequency) / f64::from(self.pole_pairs().get());
+            (stator_frequency * ks - rotor_frequency * kr) / f64::from(self.pole_pairs().get());
         return self.stator().core().width() * mechanical_frequency;
     }
 
@@ -236,7 +243,7 @@ impl MachineExt for LinMachine {
         &self,
         stator_frequency: Frequency,
         rotor_frequency: Frequency,
-    ) -> super::LinearOrAngularVelocity {
+    ) -> super::LinOrRotVelocity {
         return self
             .linear_velocity(stator_frequency, rotor_frequency)
             .into();

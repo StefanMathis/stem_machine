@@ -342,7 +342,11 @@ impl LinAssembly {
 
         #[cfg(feature = "caching")]
         let map_cache = match winding.as_ref() {
-            Some(wdg) => Some(AssemblyMapCache::new(wdg.phases().get().into())),
+            Some(wdg) => Some(AssemblyMapCache::new(
+                wdg.phases().get().into(),
+                wdg.slots().get().into(),
+                wdg.layers().get().into(),
+            )),
             None => None,
         };
 
@@ -360,6 +364,7 @@ impl LinAssembly {
         assembly.set_core_air_gap(assembly.config.core_air_gap)?;
         assembly.set_effective_air_gap(assembly.config.effective_air_gap)?;
 
+        #[cfg(feature = "caching")]
         if let Some(enable) = assembly.config.enable_caching {
             assembly.enable_caching(enable);
         }
@@ -386,6 +391,10 @@ impl LinAssembly {
         if enable {
             self.map_cache = Some(AssemblyMapCache::new(
                 super::AssemblyExt::phases(self).into(),
+                super::AssemblyExt::slots(self).into(),
+                self.winding()
+                    .map(|wdg| wdg.layers().get().into())
+                    .unwrap_or_default(),
             ));
         } else {
             self.map_cache = None;
@@ -680,6 +689,31 @@ impl super::AssemblyExt for LinAssembly {
             .unwrap_or_default()
     }
 
+    fn end_winding_half_turn_length(&self, zone: Zone) -> Length {
+        self.winding()
+            .map(|wdg| {
+                let calculate =
+                    || wdg.end_winding_half_turn_length(self.core().as_core_ref(), zone);
+
+                #[cfg(feature = "caching")]
+                {
+                    let key = zone;
+                    crate::cached(
+                        key,
+                        self.map_cache.as_ref(),
+                        |cache, key| cache.end_winding_half_turn_length.get(key),
+                        |cache, key, value| cache.end_winding_half_turn_length.insert(key, value),
+                        calculate,
+                    )
+                }
+                #[cfg(not(feature = "caching"))]
+                {
+                    calculate()
+                }
+            })
+            .unwrap_or_default()
+    }
+
     fn resistance(&self, phase: NonZeroU16) -> VarQuantity<ElectricalResistance> {
         self.winding()
             .map(|wdg| {
@@ -948,6 +982,10 @@ impl<'a> super::AssemblyExt for &'a LinAssembly {
         (*self).winding_factor(phase, spatial_order)
     }
 
+    fn end_winding_half_turn_length(&self, zone: Zone) -> Length {
+        (*self).end_winding_half_turn_length(zone)
+    }
+
     fn resistance(&self, phase: NonZeroU16) -> VarQuantity<ElectricalResistance> {
         (*self).resistance(phase)
     }
@@ -1066,19 +1104,19 @@ pub struct LinAssemblyBuilder {
     pub core: LinCore,
     /// The winding of the assembly, if it has one. Defaults to `None` if not
     /// provided during deserialization.
-    #[serde(default)]
+    #[cfg_attr(feature = "serde", serde(default))]
     pub winding: Option<Arc<dyn Winding>>,
     /// The surface magnet assembly of the assembly, if it has one. Defaults to
     /// `None` if not provided during deserialization.
-    #[serde(default)]
+    #[cfg_attr(feature = "serde", serde(default))]
     pub surface_magnet_assembly: Option<MagnetAssembly>,
     /// The sleeve of the assembly, if it has one. Defaults to `None` if not
     /// provided during deserialization.
-    #[serde(default)]
+    #[cfg_attr(feature = "serde", serde(default))]
     pub sleeve: Option<SleeveParams>,
     /// The configuration of the assembly. Defaults to `AssemblyConfig::default`
     /// if not provided during deserialization.
-    #[serde(default)]
+    #[cfg_attr(feature = "serde", serde(default))]
     pub config: AssemblyConfig,
 }
 

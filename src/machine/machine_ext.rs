@@ -1,4 +1,8 @@
+//! This module provides [`MachineExt`] which defines the common interface of
+//! all electric machines. See [crate::machine] for details.
+
 use num::Zero;
+use planar_geo::prelude::ToBoundingBox;
 #[cfg(feature = "serde")]
 use serde_mosaic::DatabaseEntry;
 use std::num::NonZeroU16;
@@ -17,41 +21,50 @@ use serde::{Deserialize, Serialize};
 #[cfg(feature = "serde")]
 use deserialize_untagged_verbose_error::DeserializeUntaggedVerboseError;
 
+/**
+A linear or angular velocity.
+
+This is a simple wrapper around either [`Velocity`] or [`AngularVelocity`] which
+is returned by the [`MachineExt::lin_or_rot_velocity`] method. It covers the
+velocity types for [`LinMachine`] and [`RotMachine`].
+ */
 #[derive(Clone, Copy, Debug, PartialEq)]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-pub enum LinearOrAngularVelocity {
+pub enum LinOrRotVelocity {
+    /// A linear velocity, unit length / time.
     Lin(Velocity),
-    Angular(AngularVelocity),
+    /// An angular velocity, unit radian / time
+    Rot(AngularVelocity),
 }
 
-impl LinearOrAngularVelocity {
-    pub fn rot(&self) -> Option<AngularVelocity> {
-        match self {
-            LinearOrAngularVelocity::Lin(_) => return None,
-            LinearOrAngularVelocity::Angular(speed) => return Some(*speed),
-        }
-    }
-
+impl LinOrRotVelocity {
+    /// Returns the wrapped [`Velocity`], if `self` is the
+    /// [`LinOrRotVelocity::Lin`] variant.
     pub fn lin(&self) -> Option<Velocity> {
         match self {
-            LinearOrAngularVelocity::Lin(speed) => return Some(*speed),
-            LinearOrAngularVelocity::Angular(_) => return None,
+            LinOrRotVelocity::Lin(speed) => return Some(*speed),
+            LinOrRotVelocity::Rot(_) => return None,
         }
     }
 
-    pub fn lin_or_rot(&self) -> LinOrRot {
+    /// Returns the wrapped [`AngularVelocity`], if `self` is the
+    /// [`LinOrRotVelocity::Rot`] variant.
+    pub fn rot(&self) -> Option<AngularVelocity> {
         match self {
-            LinearOrAngularVelocity::Angular(_) => LinOrRot::Rot,
-            LinearOrAngularVelocity::Lin(_) => LinOrRot::Lin,
+            LinOrRotVelocity::Lin(_) => return None,
+            LinOrRotVelocity::Rot(speed) => return Some(*speed),
         }
     }
 
+    /// Returns whether the wrapped quantity is zero.
+    ///
+    /// This method calls [`Zero::is_zero`] on the wrapped quantity.
     pub fn is_zero(&self) -> bool {
         match self {
-            LinearOrAngularVelocity::Lin(speed) => {
+            LinOrRotVelocity::Lin(speed) => {
                 return speed.get::<uom::si::velocity::meter_per_second>().is_zero();
             }
-            LinearOrAngularVelocity::Angular(speed) => {
+            LinOrRotVelocity::Rot(speed) => {
                 return speed
                     .get::<uom::si::angular_velocity::revolution_per_minute>()
                     .is_zero();
@@ -60,41 +73,96 @@ impl LinearOrAngularVelocity {
     }
 }
 
-impl From<Velocity> for LinearOrAngularVelocity {
+impl From<Velocity> for LinOrRotVelocity {
     fn from(value: Velocity) -> Self {
-        return LinearOrAngularVelocity::Lin(value);
+        return LinOrRotVelocity::Lin(value);
     }
 }
 
-impl From<AngularVelocity> for LinearOrAngularVelocity {
+impl From<AngularVelocity> for LinOrRotVelocity {
     fn from(value: AngularVelocity) -> Self {
-        return LinearOrAngularVelocity::Angular(value);
+        return LinOrRotVelocity::Rot(value);
     }
 }
 
-pub trait MachineExt: crate::private::Sealed + planar_geo::prelude::ToBoundingBox {
+impl From<LinOrRotVelocity> for LinOrRot {
+    fn from(value: LinOrRotVelocity) -> Self {
+        match value {
+            LinOrRotVelocity::Lin(_) => LinOrRot::Lin,
+            LinOrRotVelocity::Rot(_) => LinOrRot::Rot,
+        }
+    }
+}
+
+/**
+A sealed trait providing a common interface for the [`RotMachine`] and
+[`LinMachine`] types as well as the [`Machine`], [`AssemblyRef`] and
+[`MachineRefMut`] enums. It enables polymorphic access to shared machine
+functionality while restricting implementations to the intended machine
+types.
+
+# Bounding box
+
+Every implementor of this trait also implements [`ToBoundingBox`]. The
+[`bounding_box`](ToBoundingBox::bounding_box) of a machine is the union of the
+bounding boxes of stator and rotor (every assembly type also implements
+[`ToBoundingBox`]).
+
+See the [module-level documentation](crate::machine) for an overview.
+ */
+pub trait MachineExt: crate::private::Sealed + ToBoundingBox {
+    /// A reference to the assembly types associated with this machine
+    /// This is a [`RotAssembly`](crate::assembly::RotAssembly) for
+    /// [`RotMachine`] and a [`LinAssembly`](crate::assembly::LinAssembly) for
+    /// [`LinMachine`]. The assembly enums use [`CoreRef`], a borrowing enum
+    /// over both core types.
     type Assembly<'a>: AssemblyExt
     where
         Self: 'a;
 
+    /// Returns the name of the machine.
+    ///  
+    /// Owning machine types ([`LinMachine`], [`RotMachine`] and [`Machine`])
+    /// implement the [`DatabaseEntry`] trait if the `serde` feature is enabled.
+    /// This name is used for the filename when serializing them to a database.
+    ///
+    /// The name can be changed at runtime, see [`LinMachine::set_name`],
+    /// [`RotMachine::set_name`] and [`Machine::set_name`].
     fn name(&self) -> &str;
 
+    /// Returns a reference to the stator assembly.
+    ///
+    /// The concrete core type depends on the assembly type. See
+    /// [`MachineExt::Assembly`].
     fn stator(&self) -> Self::Assembly<'_>;
 
+    /// Returns a reference to the rotor assembly.
+    ///
+    /// The concrete core type depends on the assembly type. See
+    /// [`MachineExt::Assembly`].
     fn rotor(&self) -> Self::Assembly<'_>;
 
-    /**
-    Calculate the linear or or angular velocity of the motor (depending on
-    whether it is a linear or a rotary motor) from the electrical stator and
-    rotor frequencies.  */
+    /// Returns the linear or or angular velocity of the machine (depending on
+    /// its type from the fundamental stator and rotor current frequencies.
+    ///
+    /// This method delegates to either
+    /// [`LinMachine::linear_velocity`] or [`RotMachine::angular_velocity`]. If
+    /// there is no winding in stator or rotor, the corresponding frequency is
+    /// ignored.
     fn lin_or_rot_velocity(
         &self,
         stator_frequency: Frequency,
         rotor_frequency: Frequency,
-    ) -> LinearOrAngularVelocity;
+    ) -> LinOrRotVelocity;
 
-    /// Calculate the geometrical air gap (the actual "free" space between the
-    /// two components)
+    /// Returns the geometrical air gap, which is the minimum distance between
+    /// the stator and the rotor component.
+    ///
+    /// This value is primarily relevant for manufacturing considerations and
+    /// ensuring sufficient clearance to avoid collisions between stator and
+    /// rotor. See the [module-level documentation](crate::machine) for details
+    /// and for a comparison to [`MachineExt::core_air_gap`] and
+    /// [`MachineExt::effective_air_gap`].
     fn geometric_air_gap(&self) -> Length;
 
     fn skew_factor(&self, spatial_order: SpatialOrder) -> f64;
@@ -103,18 +171,31 @@ pub trait MachineExt: crate::private::Sealed + planar_geo::prelude::ToBoundingBo
 
     // ===================================================================
 
+    /// Returns whether the machine is rotary or linear.
     fn lin_or_rot(&self) -> LinOrRot {
         self.stator().lin_or_rot()
     }
 
-    /// Calculate the distance between the stator and the rotor core. If both
-    /// cores are smooth, this is equal to the effective air gap.
+    /// Returns the geometrical air gap between the stator and rotor core.
+    ///
+    /// This value is primarily used for determining the
+    /// [`effective_air_gap`](MachineExt::effective_air_gap). See the
+    /// [module-level documentation](crate::machine) for details
+    /// and for a comparison to [`MachineExt::geometric_air_gap`] and
+    /// [`MachineExt::effective_air_gap`].
     fn core_air_gap(&self) -> Length {
         self.stator().core_air_gap()
     }
 
-    /// Calculate the magnetically effective air gap (with consideration of the
-    /// Carter factor).
+    /// Returns the magnetically effective air gap between the stator and rotor
+    /// core.
+    ///
+    /// This value is used to determine the magnetic resistance / reluctance for
+    /// a magnetic flux crossing the air gap. ee the
+    /// [module-level documentation](crate::machine) for details
+    /// and for a comparison to [`MachineExt::geometric_air_gap`] and
+    /// [`MachineExt::effective_air_gap`]. For the actual calculation of this
+    /// value, see [`AssemblyExt::effective_air_gap`].
     fn effective_air_gap(&self) -> Length {
         self.stator().effective_air_gap()
     }
@@ -202,7 +283,7 @@ impl From<LinMachine> for Machine {
 
 impl crate::private::Sealed for Machine {}
 
-impl planar_geo::prelude::ToBoundingBox for Machine {
+impl ToBoundingBox for Machine {
     fn bounding_box(&self) -> planar_geo::prelude::BoundingBox {
         match self {
             Self::Rot(rot_machine) => rot_machine.bounding_box(),
@@ -239,7 +320,7 @@ impl MachineExt for Machine {
         &self,
         stator_frequency: Frequency,
         rotor_frequency: Frequency,
-    ) -> LinearOrAngularVelocity {
+    ) -> LinOrRotVelocity {
         match self {
             Self::Rot(rot_machine) => {
                 rot_machine.lin_or_rot_velocity(stator_frequency, rotor_frequency)
@@ -303,7 +384,7 @@ impl<'a> From<&'a LinMachine> for MachineRef<'a> {
 
 impl<'a> crate::private::Sealed for MachineRef<'a> {}
 
-impl<'a> planar_geo::prelude::ToBoundingBox for MachineRef<'a> {
+impl<'a> ToBoundingBox for MachineRef<'a> {
     fn bounding_box(&self) -> planar_geo::prelude::BoundingBox {
         match self {
             Self::Rot(rot_machine) => rot_machine.bounding_box(),
@@ -343,7 +424,7 @@ impl<'a> MachineExt for MachineRef<'a> {
         &self,
         stator_frequency: Frequency,
         rotor_frequency: Frequency,
-    ) -> LinearOrAngularVelocity {
+    ) -> LinOrRotVelocity {
         match self {
             Self::Rot(rot_machine) => {
                 (*rot_machine).lin_or_rot_velocity(stator_frequency, rotor_frequency)
@@ -409,7 +490,7 @@ impl<'a> From<&'a mut LinMachine> for MachineRefMut<'a> {
 
 impl<'a> crate::private::Sealed for MachineRefMut<'a> {}
 
-impl<'a> planar_geo::prelude::ToBoundingBox for MachineRefMut<'a> {
+impl<'a> ToBoundingBox for MachineRefMut<'a> {
     fn bounding_box(&self) -> planar_geo::prelude::BoundingBox {
         match self {
             Self::Rot(rot_machine) => rot_machine.bounding_box(),
@@ -449,7 +530,7 @@ impl<'a> MachineExt for MachineRefMut<'a> {
         &self,
         stator_frequency: Frequency,
         rotor_frequency: Frequency,
-    ) -> LinearOrAngularVelocity {
+    ) -> LinOrRotVelocity {
         match self {
             Self::Rot(rot_machine) => {
                 (*rot_machine).lin_or_rot_velocity(stator_frequency, rotor_frequency)
