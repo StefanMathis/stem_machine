@@ -115,6 +115,15 @@ runtime via [`LinMachine::enable_caching`],
 for the stator and rotor assemblies, see the
 [assembly module documentation](crate::assembly). Disabling caching discards
 the current cache. A new cache is created when caching is enabled again.
+
+# Serialization and deserialization
+
+The owning machine types [`Machine`], [`LinMachine`] and [`RotMachine`]
+implement [`serde::Serialize`] and [`serde::Deserialize`] if the `serde` feature
+is enabled. Additionally, they also implement
+[`DatabaseEntry`](serde_mosaic::DatabaseEntry) and can therefore be stored in or
+retrieved from a database. See the crate documentation of [serde_mosaic] for
+details.
 */
 
 #[cfg(feature = "caching")]

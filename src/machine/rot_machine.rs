@@ -214,17 +214,9 @@ impl MachineExt for RotMachine {
 
     fn skew_factor(&self, spatial_order: SpatialOrder) -> f64 {
         let calculate = || {
-            let num_segments_stator = match self.stator().core().as_core_ref() {
-                CoreRef::Lin(c) => c.num_segments(),
-                CoreRef::Rot(c) => c.num_segments(),
-            };
-            let num_segments_rotor = match self.rotor().core().as_core_ref() {
-                CoreRef::Lin(c) => c.num_segments(),
-                CoreRef::Rot(c) => c.num_segments(),
-            };
             skew_factor(
                 self.skew_angle(),
-                num_segments_stator + num_segments_rotor,
+                self.stator().core().num_segments() + self.rotor().core().num_segments(),
                 self.pole_pairs(),
                 spatial_order,
             )

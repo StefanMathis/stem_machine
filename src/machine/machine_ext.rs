@@ -165,8 +165,28 @@ pub trait MachineExt: crate::private::Sealed + ToBoundingBox {
     /// [`MachineExt::effective_air_gap`].
     fn geometric_air_gap(&self) -> Length;
 
+    /// Returns the total skew factor resulting from both stator and rotor
+    /// skewing for the given `spatial_order`.
+    ///
+    /// This method is implemented with the [`skew_factor`] function from the
+    /// [stem_core] crate using the following arguments:
+    /// - `skew_angle`: [`MachineExt::skew_angle`]
+    /// - `num_segments`: Sum of stator core and rotor core
+    ///   [`num_segments`](CoreExt::num_segments).
+    /// - `pole_pairs`: [`MachineExt::pole_pairs`]
+    /// - `spatial_order`: Second argument to this method.
+    ///
+    /// If caching is enabled, this method first checks whether a cached value
+    /// exists for the given `spatial_order`. If so, it returns that value;
+    /// otherwise, it calculates the value and stores it in the cache. See
+    /// the [module-level documentation](crate::machine) for details.
     fn skew_factor(&self, spatial_order: SpatialOrder) -> f64;
 
+    /// Converts the reference of `self` into a [`MachineRef`] enum.
+    ///
+    /// The [`MachineRef`] enum acts as a type-erased wrapper around the
+    /// machine, allowing for dynamic dispatch and polymorphism. This can be
+    /// useful when using a machine as an argument for a trait object method.
     fn as_machine_ref(&self) -> MachineRef<'_>;
 
     // ===================================================================
@@ -200,59 +220,98 @@ pub trait MachineExt: crate::private::Sealed + ToBoundingBox {
         self.stator().effective_air_gap()
     }
 
+    /// Returns whether the machine is symmetric.
+    ///
+    /// The machine is symmetric if both stator and rotor are symmetric. See
+    /// [`AssemblyExt::is_symmetric`] for details.
     fn is_symmetric(&self) -> bool {
         self.stator().is_symmetric() && self.rotor().is_symmetric()
     }
 
+    /// Returns the number of pole pairs of the machine.
+    ///
+    /// At construction time, it is checked whether the number of
+    /// [`pole_pairs`](AssemblyExt::pole_pairs) of stator and rotor is
+    /// identical. If that is not the case, construction fails. Hence, this
+    /// method simply returns the number of pole pairs of the stator.
     fn pole_pairs(&self) -> NonZeroU16 {
-        return self.stator().pole_pairs();
+        self.stator().pole_pairs()
     }
 
-    /**
-    Check if the motor operates asynchronously or synchronously in steady-state conditions.
-    The motor runs asynchronously if the following conditions are true:
-    1) Rotor has a winding
-    2) Rotor has no surface magnets
-    3) Rotor has no flux barrier
-     */
+    /// Returns if the machine operates synchronously in steady-state
+    /// conditions.
+    ///
+    /// The machine runs synchronously if at least one of the following is true:
+    /// - The rotor has a
+    ///   [`surface_magnet_assembly`](AssemblyExt::surface_magnet_assembly)
+    /// - The rotor [`core`](AssemblyExt::core) has a
+    ///   [`flux_barrier`](CoreExt::flux_barrier).
+    /// - The rotor has no [`winding`](AssemblyExt::winding).
+    ///
+    /// Otherwise, it runs asynchronously.
     fn is_synchronous(&self) -> bool {
         self.rotor().surface_magnet_assembly().is_some()
             || self.rotor().core().flux_barrier().is_some()
             || self.rotor().winding().is_none()
     }
 
-    /// Returns the resulting skew angle of both components. If both components
-    /// are skewed by the same angle, the resulting angle is zero, since the
-    /// coils / magnets of both stator are aligned along the axial length.
+    /// Returns the resulting / superpositioned skew angle of stator and rotor.
+    ///
+    /// This value is the skew angle of the stator core minus the skew angle of
+    /// the rotor core. In particular, if both skew angles are identical, the
+    /// resulting angle is zero, since the alignment of the stator and rotor
+    /// segments is identical.
     fn skew_angle(&self) -> f64 {
-        let skew_angle_stator = match self.stator().core().as_core_ref() {
-            CoreRef::Lin(c) => c.skew_angle(),
-            CoreRef::Rot(c) => c.skew_angle(),
-        };
-        let skew_angle_rotor = match self.rotor().core().as_core_ref() {
-            CoreRef::Lin(c) => c.skew_angle(),
-            CoreRef::Rot(c) => c.skew_angle(),
-        };
-        return skew_angle_stator - skew_angle_rotor;
+        self.stator().core().skew_angle() - self.rotor().core().skew_angle()
     }
 
+    /// Returns the resulting carter factor of both stator and rotor.
+    ///
+    /// This is the product of the [`AssemblyExt::carter_factor`] for both
+    /// stator and rotor:
+    ///
+    /// `kc = kc_s * kc_r`
+    ///
+    /// The product of `kc` and the [`core_air_gap`](MachineExt::core_air_gap)
+    /// is the [`effective_air_gap`](MachineExt::effective_air_gap).
     fn carter_factor(&self) -> f64 {
-        return self.stator().carter_factor() * self.rotor().carter_factor();
+        self.stator().carter_factor() * self.rotor().carter_factor()
     }
 
+    /// Returns the total mass of the machine.
+    ///
+    /// This is the sum of [`AssemblyExt::mass`] for both stator and rotor.
     fn mass(&self) -> VarQuantity<Mass> {
-        return self.stator().mass() + self.rotor().mass();
+        self.stator().mass() + self.rotor().mass()
     }
 }
 
+/// An owning enum wrapping a [`LinMachine`] or [`RotMachine`].
+///
+/// This enum is meant for use cases where a machine is needed but the type
+/// (linear or rotary) is unknown until runtime. This enum provides a
+/// type-erased wrapper which “behaves like” a machine by implementing
+/// [`MachineExt`]. Every method implementation looks like this:
+///
+/// ```ignore
+/// fn pole_pairs(&self) -> NonZeroU16 {
+///     match self {
+///         Self::Rot(rot_machine) => rot_machine.pole_pairs(),
+///         Self::Lin(lin_machine) => lin_machine.pole_pairs(),
+///     }
+/// }
+/// ```
 #[derive(Clone)]
 #[cfg_attr(feature = "serde", derive(Serialize, DeserializeUntaggedVerboseError))]
 pub enum Machine {
-    Rot(RotMachine),
+    /// A wrapped [`LinMachine`].
     Lin(LinMachine),
+    /// A wrapped [`RotMachine`].
+    Rot(RotMachine),
 }
 
 impl Machine {
+    /// Sets a new [`name`](MachineExt::name) for the machine.
     pub fn set_name(&mut self, name: String) {
         match self {
             Self::Rot(rot_machine) => rot_machine.set_name(name),
@@ -260,6 +319,16 @@ impl Machine {
         }
     }
 
+    /// Enables / disables caching.
+    ///
+    /// This function enables / disables caching for some [`MachineExt`] methods
+    /// like [`MachineExt::skew_factor`]. See the
+    /// [module-level documentation](crate::machine) for details.
+    ///
+    /// Furthermore, this also enables / disables caching for both stator and
+    /// rotor. The [assembly module](crate::assembly) has further information.
+    ///
+    /// Only available if the `caching` feature is enabled.
     #[cfg(feature = "caching")]
     pub fn enable_caching(&mut self, enable: bool) {
         match self {
@@ -364,10 +433,27 @@ impl DatabaseEntry for Machine {
     }
 }
 
+/// A borrowing enum wrapping a [`LinMachine`] or [`RotMachine`] reference.
+///
+/// This enum is meant for use cases where a machine is needed but the type
+/// (linear or rotary) is unknown until runtime. This enum provides a
+/// type-erased wrapper which “behaves like” a machine by implementing
+/// [`MachineExt`]. Every method implementation looks like this:
+///
+/// ```ignore
+/// fn pole_pairs(&self) -> NonZeroU16 {
+///     match self {
+///         Self::Rot(rot_machine) => (*rot_machine).pole_pairs(),
+///         Self::Lin(lin_machine) => (*lin_machine).pole_pairs(),
+///     }
+/// }
+/// ```
 #[derive(Clone)]
 pub enum MachineRef<'a> {
-    Rot(&'a RotMachine),
+    /// A reference to a [`LinMachine`].
     Lin(&'a LinMachine),
+    /// A reference to a [`RotMachine`].
+    Rot(&'a RotMachine),
 }
 
 impl<'a> From<&'a RotMachine> for MachineRef<'a> {
@@ -454,12 +540,31 @@ impl<'a> MachineExt for MachineRef<'a> {
     }
 }
 
+/// A borrowing enum wrapping a mutable [`LinMachine`] or [`RotMachine`]
+/// reference.
+///
+/// This enum is meant for use cases where a machine is needed but the type
+/// (linear or rotary) is unknown until runtime. This enum provides a
+/// type-erased wrapper which “behaves like” a machine by implementing
+/// [`MachineExt`]. Every method implementation looks like this:
+///
+/// ```ignore
+/// fn pole_pairs(&self) -> NonZeroU16 {
+///     match self {
+///         Self::Rot(rot_machine) => (*rot_machine).pole_pairs(),
+///         Self::Lin(lin_machine) => (*lin_machine).pole_pairs(),
+///     }
+/// }
+/// ```
 pub enum MachineRefMut<'a> {
-    Rot(&'a mut RotMachine),
+    /// A mutable reference to a [`LinMachine`].
     Lin(&'a mut LinMachine),
+    /// A mutable reference to a [`RotMachine`].
+    Rot(&'a mut RotMachine),
 }
 
 impl<'a> MachineRefMut<'a> {
+    /// Sets a new [`name`](MachineExt::name) for the machine.
     pub fn set_name(&mut self, name: String) {
         match self {
             Self::Rot(rot_machine) => (*rot_machine).set_name(name),
@@ -467,6 +572,16 @@ impl<'a> MachineRefMut<'a> {
         }
     }
 
+    /// Enables / disables caching.
+    ///
+    /// This function enables / disables caching for some [`MachineExt`] methods
+    /// like [`MachineExt::skew_factor`]. See the
+    /// [module-level documentation](crate::machine) for details.
+    ///
+    /// Furthermore, this also enables / disables caching for both stator and
+    /// rotor. The [assembly module](crate::assembly) has further information.
+    ///
+    /// Only available if the `caching` feature is enabled.
     #[cfg(feature = "caching")]
     pub fn enable_caching(&mut self, enable: bool) {
         match self {
