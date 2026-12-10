@@ -203,7 +203,7 @@ impl RotAssembly {
     /**
     Constructs a new [`RotAssembly`] with the given [`AssemblyConfig`].
 
-    During creation, the following invariants must be upheld:
+    The following invariants must be upheld:
     - The individual components (core, surface magnets etc.) must not collide.
       This is checked with [`CoreExt::assembly_check`], using the
       [`AssemblyConfig::epsilon`] and [`AssemblyConfig::max_relative`]
@@ -1184,7 +1184,7 @@ impl<'a> AssemblyExt for &'a RotAssembly {
 /**
 A builder struct for a [`RotAssembly`].
 
-This struct can be (fallibly) converted into an [`RotAssembly`] via its
+This struct can be (fallibly) converted into a [`RotAssembly`] via its
 [`TryFrom`] / [`TryInto`] implementation. The conversion uses
 [`RotAssembly::with_config`] and can fail for the reasons outlined in the
 documentation of that method. A [`RotAssembly`] can also infallibly converted

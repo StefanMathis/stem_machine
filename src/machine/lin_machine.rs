@@ -23,15 +23,15 @@ use serde::{Deserialize, Serialize};
 use serde_mosaic::DatabaseEntry;
 
 /**
-
-Definition of the individual core: See [`RotCore`] documentation
+A linear electric machine assembled of two [`LinAssembly`]s, one acting as
+[`stator`](MachineExt::stator) and the other as [`rotor`](MachineExt::rotor).
 
 */
 #[doc = ""]
-#[cfg_attr(feature = "doc-images", doc = "![Linear machine][linear_machine_defs]")]
+#[cfg_attr(feature = "doc-images", doc = "![Linear machine][lin_machine]")]
 #[cfg_attr(
     feature = "doc-images",
-    embed_doc_image::embed_doc_image("linear_machine_defs", "docs/img/linear_machine_defs.svg")
+    embed_doc_image::embed_doc_image("lin_machine", "docs/img/lin_machine.svg")
 )]
 #[cfg_attr(
     not(feature = "doc-images"),
@@ -40,9 +40,75 @@ Definition of the individual core: See [`RotCore`] documentation
 )]
 /**
 
+# Construction
+
+# Serialization and deserialization
+
+
+```
+# #[cfg(all(feature = "serde", feature = "caching"))]
+# {
+use std::{num::NonZeroU16, sync::Arc};
+use serde_yaml;
+
+use stem_machine::prelude::*;
+
+let str = indoc::indoc! {"
+name: Linear motor
+geometric_air_gap: 1 mm
+stator:
+    core:
+        height: 20 mm
+        width: 100 mm
+        axial_length: 100 mm
+        axial_coil_overhang: 0 mm
+        skew_angle: 0
+        iron_fill_factor: 1
+        material:
+            name: lamination
+            relative_permeability: 6000
+        pole_pairs: 2
+        air_gap:
+            PlainAirGap:
+                air_gap_winding_height: 0 mm
+                winding_coverage: 0
+                num_segments: 1
+                starts_in_slot_middle: true
+                slots: 0
+rotor:
+    core:
+        height: 20 mm
+        width: 100 mm
+        axial_length: 100 mm
+        axial_coil_overhang: 0 mm
+        skew_angle: 0
+        iron_fill_factor: 1
+        material:
+            name: lamination
+            relative_permeability: 6000
+        pole_pairs: 2
+        air_gap:
+            PlainAirGap:
+                air_gap_winding_height: 0 mm
+                winding_coverage: 0
+                num_segments: 1
+                starts_in_slot_middle: true
+                slots: 0
+"};
+
+let machine: LinMachine = serde_yaml::from_str(&str).expect("valid input");
+
+// core_air_gap was provided, but effective_air_gap wasn't -> default value of infinity.
+assert_eq!(machine.core_air_gap().get::<millimeter>(), 1.0);
+assert_eq!(machine.geometric_air_gap().get::<millimeter>(), 1.0);
+assert_eq!(machine.effective_air_gap().get::<millimeter>(), 1.0);
+# }
+```
 */
 #[derive(Clone)]
-#[cfg_attr(feature = "serde", derive(Serialize))]
+#[cfg_attr(feature = "serde", derive(Deserialize, Serialize))]
+#[cfg_attr(feature = "serde", serde(try_from = "LinMachineBuilder"))]
+#[cfg_attr(feature = "serde", serde(into = "LinMachineBuilder"))]
 pub struct LinMachine {
     name: String,
     stator: LinAssembly,
@@ -63,20 +129,83 @@ impl DatabaseEntry for LinMachine {
 }
 
 impl LinMachine {
+    /**
+    Constructs a new [`LinMachine`] where the `stator` and `rotor` are separated
+    by the specified `geometric_air_gap`.
+
+    The following invariants must be upheld:
+    - The number of [`pole_pairs`](AssemblyExt::pole_pairs) of `stator` and
+      `rotor` must be equal.
+    - The `geometric_air_gap` must be larger than 0 m (otherwise, stator and
+      rotor would collide).
+    - If either stator or rotor core is staggered ([`CoreExt::num_segments`]
+      larger than 1), the other assembly must not be skewed (its
+      [`CoreExt::skew_angle`] must be zero).
+
+    During construction, the roles of stator and rotor are assigned to the
+    assemblies using [`LinAssembly::set_is_stator`]:
+
+    ```ignore
+    stator.set_is_stator(true);
+    rotor.set_is_stator(false);
+    ```
+
+    This constructor is used by the [`TryFrom<LinMachineBuilder>`]
+    implementation of [`LinMachine`].
+
+    The `name` parameter is used by [`MachineExt::name`].
+
+    # Examples
+
+    ```
+    use std::{num::NonZeroU16, sync::Arc};
+
+    use stem_machine::prelude::*;
+
+    let mut core_builder = LinCoreBuilder {
+        axial_length: Length::new::<millimeter>(100.0),
+        axial_coil_overhang: Length::new::<millimeter>(0.0),
+        skew_angle: 0.0,
+        iron_fill_factor: 0.95,
+        material: Arc::new(Material::default()),
+        pole_pairs: NonZeroU16::new(1).expect("not zero"),
+        air_gap: Box::new(PlainAirGap::with_num_segments(0)),
+        flux_barrier: None,
+        height: Length::new::<millimeter>(20.0),
+        width: Length::new::<millimeter>(200.0),
+    };
+    let core = LinCore::new(core_builder.clone()).expect("valid core");
+
+    // Same pole pair number of stator and rotor
+    assert!(LinMachine::new(
+        "Linear machine".into(),
+        LinAssembly::new(core.clone(), None, None, None).expect("valid assembly"),
+        LinAssembly::new(core.clone(), None, None, None).expect("valid assembly"),
+        Length::new::<millimeter>(2.0)
+    ).is_ok());
+
+    // Different pole pair numbers
+    core_builder.pole_pairs = NonZeroU16::new(2).expect("not zero");
+    let rotor_core = LinCore::new(core_builder).expect("valid core");
+
+    // Different pole pair number of stator and rotor
+    assert!(LinMachine::new(
+        "Linear machine".into(),
+        LinAssembly::new(core.clone(), None, None, None).expect("valid assembly"),
+        LinAssembly::new(rotor_core, None, None, None).expect("valid assembly"),
+        Length::new::<millimeter>(2.0)
+    ).is_err());
+    ```
+     */
     pub fn new(
         name: String,
         stator: LinAssembly,
         rotor: LinAssembly,
         geometric_air_gap: Length,
     ) -> Result<Self, Error> {
-        // Check if the stator has a winding
-        if stator.winding().is_none() {
-            return Err(Error::StatorHasNoWinding);
-        }
-
         // Both components may be skewed (skew angle != 0), but if one component is
         // staggered, the other must not be skewed.
-        if stator.core().num_segments() > 0 && rotor.core().skew_angle() != 0.0 {
+        if stator.core().num_segments() > 1 && rotor.core().skew_angle() != 0.0 {
             return Err(Error::StatorSegmentedRotorSkewed);
         }
         if rotor.core().num_segments() > 1 && stator.core().skew_angle() != 0.0 {
@@ -111,6 +240,21 @@ impl LinMachine {
         return Ok(motor);
     }
 
+    /// Sets a new [`name`](MachineExt::name) for the machine.
+    pub fn set_name(&mut self, name: String) {
+        self.name = name;
+    }
+
+    /// Enables / disables caching.
+    ///
+    /// This function enables / disables caching for some [`MachineExt`] methods
+    /// like [`MachineExt::skew_factor`]. See the
+    /// [module-level documentation](crate::machine) for details.
+    ///
+    /// Furthermore, this also enables / disables caching for both stator and
+    /// rotor. The [assembly module](crate::assembly) has further information.
+    ///
+    /// Only available if the `caching` feature is enabled.
     #[cfg(feature = "caching")]
     pub fn enable_caching(&mut self, enable: bool) {
         if enable {
@@ -122,6 +266,26 @@ impl LinMachine {
         self.rotor.enable_caching(enable);
     }
 
+    /// Returns the linear velocity for the given stator and rotor fundamental
+    /// current frequencies.
+    ///
+    /// With the given stator and rotor current frequencies `fs` and `fr`, the
+    /// mechanical frequency `fm` of the rotor is:
+    ///
+    /// `fm = (fs - fr) / p`
+    ///
+    /// with `p` being the number of [`pole_pairs`](MachineExt::pole_pairs). The
+    /// returned mechanical velocity `v` of the rotor relative to the stator is:
+    ///
+    /// `v = w * fm`
+    ///
+    /// where `w` is the [`width`](LinCore::width) of the rotor
+    /// [`core`](AssemblyExt::core).
+    ///
+    /// If there is no winding in stator or rotor, the corresponding frequency
+    /// is set to zero.
+    ///
+    /// TODO example
     pub fn linear_velocity(
         &self,
         stator_frequency: Frequency,
@@ -133,13 +297,60 @@ impl LinMachine {
 
         let mechanical_frequency =
             (stator_frequency * ks - rotor_frequency * kr) / f64::from(self.pole_pairs().get());
-        return self.stator().core().width() * mechanical_frequency;
+        return self.rotor().core().width() * mechanical_frequency;
     }
 
-    pub fn set_name(&mut self, name: String) {
-        self.name = name;
-    }
-
+    /// Sets a new geometric air gap.
+    ///
+    /// If `geometric_air_gap` is positive, this sets a new air gap between the
+    /// assemblies of the machine. If caching is active, all caches are cleared.
+    /// If the new value isn't positive, an error is returned and `self` is not
+    /// changed.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use std::{num::NonZeroU16, sync::Arc};
+    ///
+    /// use approxim::assert_abs_diff_eq;
+    ///
+    /// use stem_machine::prelude::*;
+    ///
+    /// let core = LinCore::new(LinCoreBuilder {
+    ///     axial_length: Length::new::<millimeter>(100.0),
+    ///     axial_coil_overhang: Length::new::<millimeter>(0.0),
+    ///     skew_angle: 0.0,
+    ///     iron_fill_factor: 0.95,
+    ///     material: Arc::new(Material::default()),
+    ///     pole_pairs: NonZeroU16::new(1).expect("not zero"),
+    ///     air_gap: Box::new(PlainAirGap::with_num_segments(0)),
+    ///     flux_barrier: None,
+    ///     height: Length::new::<millimeter>(20.0),
+    ///     width: Length::new::<millimeter>(200.0),
+    /// })
+    /// .expect("valid core");
+    ///
+    /// let mut machine = LinMachine::new(
+    ///     name: "Linear machine".into(),
+    ///     stator: LinAssembly::new(core.clone(), None, None, None).expect("valid assembly"),
+    ///     rotor: LinAssembly::new(core, None, None, None).expect("valid assembly"),
+    ///     geometric_air_gap: Length::new::<millimeter>(2.0)
+    /// ).expect("valid machine");
+    ///
+    /// assert_eq!(machine.core_air_gap().get::<millimeter>(), 2.0);
+    ///
+    /// // Positive value works
+    /// assert!(machine.set_geometric_air_gap(Length::new::<millimeter>(3.0)).is_ok());
+    ///
+    /// assert_eq!(machine.core_air_gap().get::<millimeter>(), 3.0);
+    ///
+    /// // Nonpositive value doesn't work.
+    /// assert!(machine.set_geometric_air_gap(Length::new::<millimeter>(-2.0)).is_err());
+    /// assert!(machine.set_geometric_air_gap(Length::new::<millimeter>(0.0)).is_err());
+    ///
+    /// // Previous value stays unchanged.
+    /// assert_eq!(machine.core_air_gap().get::<millimeter>(), 3.0);
+    /// ```
     pub fn set_geometric_air_gap(
         &mut self,
         geometric_air_gap: Length,
@@ -287,23 +498,96 @@ impl MachineExt for LinMachine {
 
 impl private::Sealed for LinMachine {}
 
-#[cfg(feature = "serde")]
-impl<'de> Deserialize<'de> for LinMachine {
-    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        #[derive(Deserialize)]
-        #[serde(rename = "LinMachine")]
-        struct LinMachineSerde {
-            name: String,
-            stator: LinAssembly,
-            rotor: LinAssembly,
-            geometric_air_gap: Length,
+/**
+A builder struct for a [`LinMachine`].
+
+This struct can be (fallibly) converted into a [`LinMachine`] via its
+[`TryFrom`] / [`TryInto`] implementation. The conversion uses
+[`LinMachine::new`] and can fail for the reasons outlined in the
+documentation of that method. A [`LinMachine`] can also infallibly converted
+back into a builder with [`From`] / [`Into`].
+
+This struct is also used as an intermediate step during serialization /
+deserialization of a [`LinMachine`]: The data is first deserialized into a
+[`LinMachineBuilder`], which is then converted into a [`LinMachine`].
+Likewise, serializing a [`LinMachine`] means converting it into a
+[`LinMachineBuilder`] and then serializing the builder. The name of the
+serialized struct is still "LinMachine"!
+
+# Examples
+
+```
+use std::{num::NonZeroU16, sync::Arc};
+
+use approxim::assert_abs_diff_eq;
+
+use stem_machine::prelude::*;
+
+let core = LinCore::new(LinCoreBuilder {
+    axial_length: Length::new::<millimeter>(100.0),
+    axial_coil_overhang: Length::new::<millimeter>(0.0),
+    skew_angle: 0.0,
+    iron_fill_factor: 0.95,
+    material: Arc::new(Material::default()),
+    pole_pairs: NonZeroU16::new(1).expect("not zero"),
+    air_gap: Box::new(PlainAirGap::with_num_segments(0)),
+    flux_barrier: None,
+    height: Length::new::<millimeter>(20.0),
+    width: Length::new::<millimeter>(200.0),
+})
+.expect("valid core");
+
+let builder = LinMachineBuilder{
+    name: "Linear machine".into(),
+    stator: LinAssembly::new(core.clone(), None, None, None).expect("valid assembly"),
+    rotor: LinAssembly::new(core, None, None, None).expect("valid assembly"),
+    geometric_air_gap: Length::new::<millimeter>(2.0)
+};
+let machine = LinMachine::try_from(builder).expect("valid machine");
+
+assert_eq!(machine.core_air_gap().get::<millimeter>(), 2.0);
+assert_eq!(machine.geometric_air_gap().get::<millimeter>(), 2.0);
+assert_eq!(machine.effective_air_gap().get::<millimeter>(), 2.0);
+
+assert_abs_diff_eq!(machine.bounding_box().height(), 0.042, epsilon = 1e-6);
+```
+ */
+#[derive(Serialize, Deserialize)]
+pub struct LinMachineBuilder {
+    /// The [`name`](MachineExt::name) of the machine.
+    pub name: String,
+    /// The [`stator`](MachineExt::stator) of the machine.
+    pub stator: LinAssembly,
+    /// The [`rotor`](MachineExt::stator) of the machine.
+    pub rotor: LinAssembly,
+    /// The [`geometric_air_gap`](MachineExt::geometric_air_gap) between stator
+    /// and rotor.
+    #[cfg_attr(feature = "serde", serde(serialize_with = "serialize_quantity"))]
+    #[cfg_attr(feature = "serde", serde(deserialize_with = "deserialize_quantity"))]
+    pub geometric_air_gap: Length,
+}
+
+impl From<LinMachine> for LinMachineBuilder {
+    fn from(value: LinMachine) -> Self {
+        let geometric_air_gap = value.geometric_air_gap();
+        LinMachineBuilder {
+            name: value.name,
+            stator: value.stator,
+            rotor: value.rotor,
+            geometric_air_gap,
         }
+    }
+}
 
-        let m = LinMachineSerde::deserialize(deserializer)?;
+impl TryFrom<LinMachineBuilder> for LinMachine {
+    type Error = Error;
 
-        Self::new(m.name, m.stator, m.rotor, m.geometric_air_gap).map_err(serde::de::Error::custom)
+    fn try_from(value: LinMachineBuilder) -> Result<Self, Self::Error> {
+        Self::new(
+            value.name,
+            value.stator,
+            value.rotor,
+            value.geometric_air_gap,
+        )
     }
 }

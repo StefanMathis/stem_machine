@@ -12,7 +12,6 @@ pub enum Error {
     CoreNotWindable,
     TwoInnerAssemblies,
     TwoOuterAssemblies,
-    StatorHasNoWinding,
     StatorSegmentedRotorSkewed,
     RotorSegmentedStatorSkewed,
 }

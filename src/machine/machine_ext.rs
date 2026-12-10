@@ -148,7 +148,7 @@ pub trait MachineExt: crate::private::Sealed + ToBoundingBox {
     /// This method delegates to either
     /// [`LinMachine::linear_velocity`] or [`RotMachine::angular_velocity`]. If
     /// there is no winding in stator or rotor, the corresponding frequency is
-    /// ignored.
+    /// set to zero.
     fn lin_or_rot_velocity(
         &self,
         stator_frequency: Frequency,

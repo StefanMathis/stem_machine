@@ -196,7 +196,7 @@ impl LinAssembly {
     /**
     Constructs a new [`LinAssembly`] with the given [`AssemblyConfig`].
 
-    During creation, the following invariants must be upheld:
+    The following invariants must be upheld:
     - The individual components (core, surface magnets etc.) must not collide.
       This is checked with [`CoreExt::assembly_check`], using the
       [`AssemblyConfig::epsilon`] and [`AssemblyConfig::max_relative`]
@@ -1030,7 +1030,7 @@ impl<'a> super::AssemblyExt for &'a LinAssembly {
 /**
 A builder struct for a [`LinAssembly`].
 
-This struct can be (fallibly) converted into an [`LinAssembly`] via its
+This struct can be (fallibly) converted into a [`LinAssembly`] via its
 [`TryFrom`] / [`TryInto`] implementation. The conversion uses
 [`LinAssembly::with_config`] and can fail for the reasons outlined in the
 documentation of that method. A [`LinAssembly`] can also infallibly converted

@@ -68,11 +68,6 @@ impl RotMachine {
             return Err(Error::TwoInnerAssemblies);
         }
 
-        // Check if the stator has a winding
-        if stator.winding().is_none() {
-            return Err(Error::StatorHasNoWinding);
-        }
-
         // Both components may be skewed (skew angle != 0), but if one component is
         // staggered, the other must not be skewed.
         if stator.core().num_segments() > 0 && rotor.core().skew_angle() != 0.0 {
@@ -120,6 +115,16 @@ impl RotMachine {
         return Ok(motor);
     }
 
+    /// Enables / disables caching.
+    ///
+    /// This function enables / disables caching for some [`MachineExt`] methods
+    /// like [`MachineExt::skew_factor`]. See the
+    /// [module-level documentation](crate::machine) for details.
+    ///
+    /// Furthermore, this also enables / disables caching for both stator and
+    /// rotor. The [assembly module](crate::assembly) has further information.
+    ///
+    /// Only available if the `caching` feature is enabled.
     #[cfg(feature = "caching")]
     pub fn enable_caching(&mut self, enable: bool) {
         if enable {
@@ -131,6 +136,7 @@ impl RotMachine {
         self.rotor.enable_caching(enable);
     }
 
+    /// Sets a new [`name`](MachineExt::name) for the machine.
     pub fn set_name(&mut self, name: String) {
         self.name = name;
     }
