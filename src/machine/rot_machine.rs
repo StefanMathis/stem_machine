@@ -20,15 +20,23 @@ use serde::{Deserialize, Serialize};
 use serde_mosaic::DatabaseEntry;
 
 /**
+A rotary electric machine assembled of two [`RotAssembly`]s, one acting as
+[`stator`](MachineExt::stator) and the other as [`rotor`](MachineExt::rotor).
 
-Definition of the individual core: See [`RotCore`] documentation
+TODO
+This machine type creates a linear force, resulting in a linear movement between
+stator and rotor. The following image shows a linear machine with a
+12-slots / 10-pole double-layer tooth coil winding in the stator and surface
+magnets on the rotor. Both rotor and stator are shielded by
+[`Sleeve`](crate::assembly::Sleeve)s against the air gap.
+END TODO
 
 */
 #[doc = ""]
-#[cfg_attr(feature = "doc-images", doc = "![Rotary machine][rotary_machine_defs]")]
+#[cfg_attr(feature = "doc-images", doc = "![Rotary machine][rot_machine]")]
 #[cfg_attr(
     feature = "doc-images",
-    embed_doc_image::embed_doc_image("rotary_machine_defs", "docs/img/rotary_machine_defs.svg")
+    embed_doc_image::embed_doc_image("rot_machine", "docs/img/rot_machine.svg")
 )]
 #[cfg_attr(
     not(feature = "doc-images"),
@@ -37,16 +45,90 @@ Definition of the individual core: See [`RotCore`] documentation
 )]
 /**
 
+_This image was created with examples/plot.rs, function plot_rot_machine._
+
+The [`RotAssembly`] docstring contains further information about the coordinate
+systems and reference axes used in a [`RotAssembly`].
+
+# Construction
+
+A [`RotMachine`] can be either created from a [`RotMachineBuilder`] or with the
+[`new`](RotMachine::new) method. See the documentation of these items for
+examples.
+
+# Serialization and deserialization
+
+This struct can be directly deserialized from the serialized form of a
+[`RotMachineBuilder`]. Likewise, serializing a [`RotMachine`] returns the
+serialized form of a [`RotMachineBuilder`].
+
+```
+# #[cfg(all(feature = "serde", feature = "caching"))]
+# {
+use std::{num::NonZeroU16, sync::Arc};
+use serde_yaml;
+
+use stem_machine::prelude::*;
+
+let str = indoc::indoc! {"
+name: Rotary motor
+stator:
+    core:
+        air_gap_radius: 52.0 mm
+        yoke_radius: 80.0 mm
+        axial_length: 100 mm
+        axial_coil_overhang: 0 mm
+        skew_angle: 0
+        iron_fill_factor: 1
+        material:
+            name: lamination
+            relative_permeability: 6000
+        pole_pairs: 2
+        air_gap:
+            PlainAirGap:
+                air_gap_winding_height: 0 mm
+                winding_coverage: 0
+                num_segments: 1
+                starts_in_slot_middle: true
+                slots: 0
+rotor:
+    core:
+        air_gap_radius: 50.0 mm
+        yoke_radius: 20.0 mm
+        axial_length: 100 mm
+        axial_coil_overhang: 0 mm
+        skew_angle: 0
+        iron_fill_factor: 1
+        material:
+            name: lamination
+            relative_permeability: 6000
+        pole_pairs: 2
+        air_gap:
+            PlainAirGap:
+                air_gap_winding_height: 0 mm
+                winding_coverage: 0
+                num_segments: 1
+                starts_in_slot_middle: true
+                slots: 0
+"};
+
+let machine: RotMachine = serde_yaml::from_str(&str).expect("valid input");
+
+assert_eq!(machine.core_air_gap().get::<millimeter>(), 8.0);
+assert_eq!(machine.geometric_air_gap().get::<millimeter>(), 8.0);
+assert_eq!(machine.effective_air_gap().get::<millimeter>(), 8.0);
+# }
+```
 */
 #[derive(Clone)]
-#[cfg_attr(feature = "serde", derive(Serialize))]
+#[cfg_attr(feature = "serde", derive(Deserialize, Serialize))]
+#[cfg_attr(feature = "serde", serde(try_from = "RotMachineBuilder"))]
+#[cfg_attr(feature = "serde", serde(into = "RotMachineBuilder"))]
 pub struct RotMachine {
     name: String,
     stator: RotAssembly,
     rotor: RotAssembly,
-    #[cfg_attr(feature = "serde", serde(skip))]
     const_cache: MachineConstCache,
-    #[cfg_attr(feature = "serde", serde(skip))]
     #[cfg(feature = "caching")]
     map_cache: Option<MachineMapCache>,
 }
@@ -141,11 +223,91 @@ impl RotMachine {
         self.name = name;
     }
 
-    /// Calculate the mean air gap radius from the magnetic air gap.
+    /// Returns the mean geometric air gap radius.
+    ///
+    /// This is the mean value of the [`RotAssembly::air_gap_radius`] for stator
+    /// and rotor.
     pub fn mean_air_gap_radius(&self) -> Length {
         return 0.5 * (self.stator().air_gap_radius() + self.rotor().air_gap_radius());
     }
 
+    /// Returns the angular velocity for the given stator and rotor fundamental
+    /// current frequencies.
+    ///
+    /// In [\[1\]](#angular_velocity_1), the following relationship between the
+    /// stator and rotor current frequencies `fs` and `fr` for the fundamental
+    /// [`pole_pairs`](MachineExt::pole_pairs) number `p` is given:
+    ///
+    /// `2π * fr = 2π * fs (1 - p (1 - s))` [\[1\]](#angular_velocity_1), eq.
+    /// (2.63)
+    ///
+    /// This equation can be rewritten as:
+    ///
+    /// `2π * (fs - fr) / p = 2π * fs * (1 - s)`
+    ///
+    /// The term `2π * fs * (1 - s)` is the rotor mechanical angular rotating
+    /// frequency / velocity `2π * fm`, see [\[1\]](#angular_velocity_1), p. 91.
+    /// Therefore, the equation can be simplified to:
+    ///
+    /// `2π * fm = 2π * (fs - fr) / p`
+    ///
+    /// If there is no winding in stator or rotor, the corresponding frequency
+    /// is set to zero.
+    ///
+    /// # Literature
+    /// <a id="angular_velocity_1">\[1\]</a>
+    /// Pyrhönen, J., Jokinen, T., Hrabovcová, V.: Design of rotating electrical
+    /// machines, 1st edition, John Wiley & Sons, 2008
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use std::{num::NonZeroU16, sync::Arc};
+    ///
+    /// use approxim::assert_abs_diff_eq;
+    ///
+    /// use stem_machine::prelude::*;
+    ///
+    /// let core = RotCore::new(RotCoreBuilder {
+    ///     axial_length: Length::new::<millimeter>(100.0),
+    ///     axial_coil_overhang: Length::new::<millimeter>(0.0),
+    ///     skew_angle: 0.0,
+    ///     iron_fill_factor: 0.95,
+    ///     material: Arc::new(Material::default()),
+    ///     pole_pairs: NonZeroU16::new(2).expect("not zero"),
+    ///     air_gap: Box::new(PlainAirGap {
+    ///         air_gap_winding_height: Length::new::<millimeter>(1.0),
+    ///         num_segments: 0,
+    ///         winding_coverage: 0.5,
+    ///         starts_in_slot_middle: true,
+    ///         slots: 12,
+    ///     }),
+    ///     flux_barrier: None,
+    ///     height: Length::new::<millimeter>(20.0),
+    ///     width: Length::new::<millimeter>(200.0),
+    /// })
+    /// .expect("valid core");
+    /// let winding = DistributedWinding::new(DistributedMinimalBuilder {
+    ///     slots: NonZeroU16::new(12).expect("not zero"),
+    ///     pole_pairs: NonZeroU16::new(2).expect("not zero"),
+    ///     phases: NonZeroU16::new(3).expect("not zero"),
+    ///     layers: NonZeroU16::new(1).expect("not zero"),
+    ///     winding_table_constructor: WindingTableConstructor::Tingley,
+    ///     coil_throw_reduction: 0,
+    ///     zone_shift: 0,
+    /// }).expect("valid winding");
+    ///
+    /// let mut machine = RotMachine::new(
+    ///     "Rotear machine".into(),
+    ///     RotAssembly::new(core.clone(), Some(Arc::new(winding.clone())), None, None).expect("valid assembly"),
+    ///     RotAssembly::new(core, Some(Arc::new(winding)), None, None).expect("valid assembly"),
+    /// ).expect("valid machine");
+    ///
+    /// // Rotor frequency is 10 % of the stator frequency (slip of 0.1):
+    /// let velo = machine.linear_velocity(Frequency::new::<hertz>(50.0), Frequency::new::<hertz>(5.0));
+    ///
+    /// assert_abs_diff_eq!(velo.get::<meter_per_second>(), 4.5, epsilon = 1e-3);
+    /// ```
     pub fn angular_velocity(
         &self,
         stator_frequency: Frequency,
@@ -160,6 +322,10 @@ impl RotMachine {
         return (std::f64::consts::TAU * mechanical_frequency).into();
     }
 
+    /// Returns the moment of inertia of the motor.
+    ///
+    /// This value is equal to the [`RotAssembly::inertia`] value of the
+    /// [`rotor`](MachineExt::rotor).
     pub fn inertia(&self) -> VarQuantity<MomentOfInertia> {
         self.rotor().inertia()
     }
@@ -190,20 +356,14 @@ impl MachineExt for RotMachine {
         &self.rotor
     }
 
-    /// Calculate the geometrical air gap (the actual "free" space between the
-    /// two components)
     fn geometric_air_gap(&self) -> Length {
         self.const_cache.geometric_air_gap
     }
 
-    /// Calculate the magnetic air gap radius, i.e. the distance between the
-    /// stator and the rotor core.
     fn core_air_gap(&self) -> Length {
         self.stator().core_air_gap()
     }
 
-    /// Calculate the magnetically effective air gap (with consideration of the
-    /// Carter factor).
     fn effective_air_gap(&self) -> Length {
         self.stator().effective_air_gap()
     }
@@ -252,22 +412,99 @@ impl MachineExt for RotMachine {
 
 impl crate::private::Sealed for RotMachine {}
 
-#[cfg(feature = "serde")]
-impl<'de> Deserialize<'de> for RotMachine {
-    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        #[derive(Deserialize)]
-        #[serde(rename = "RotMachine")]
-        struct RotMachineSerde {
-            name: String,
-            stator: RotAssembly,
-            rotor: RotAssembly,
+/**
+A builder struct for a [`RotMachine`].
+
+This struct can be (fallibly) converted into a [`RotMachine`] via its
+[`TryFrom`] / [`TryInto`] implementation. The conversion uses
+[`RotMachine::new`] and can fail for the reasons outlined in the
+documentation of that method. A [`RotMachine`] can also infallibly converted
+back into a builder with [`From`] / [`Into`].
+
+This struct is also used as an intermediate step during serialization /
+deserialization of a [`RotMachine`]: The data is first deserialized into a
+[`RotMachineBuilder`], which is then converted into a [`RotMachine`].
+Likewise, serializing a [`RotMachine`] means converting it into a
+[`RotMachineBuilder`] and then serializing the builder. The name of the
+serialized struct is still "RotMachine"!
+
+# Examples
+
+```
+use std::{num::NonZeroU16, sync::Arc};
+
+use approxim::assert_abs_diff_eq;
+
+use stem_machine::prelude::*;
+
+let stator_core = RotCore::new(RotCoreBuilder {
+    axial_length: Length::new::<millimeter>(100.0),
+    axial_coil_overhang: Length::new::<millimeter>(0.0),
+    skew_angle: 0.0,
+    iron_fill_factor: 0.95,
+    material: Arc::new(Material::default()),
+    pole_pairs: NonZeroU16::new(1).expect("not zero"),
+    air_gap: Box::new(PlainAirGap::with_num_segments(0)),
+    flux_barrier: None,
+    air_gap_radius: Length::new::<millimeter>(52.0),
+    yoke_radius: Length::new::<millimeter>(80.0),
+})
+.expect("valid core");
+
+let rotor_core = RotCore::new(RotCoreBuilder {
+    axial_length: Length::new::<millimeter>(100.0),
+    axial_coil_overhang: Length::new::<millimeter>(0.0),
+    skew_angle: 0.0,
+    iron_fill_factor: 0.95,
+    material: Arc::new(Material::default()),
+    pole_pairs: NonZeroU16::new(1).expect("not zero"),
+    air_gap: Box::new(PlainAirGap::with_num_segments(0)),
+    flux_barrier: None,
+    air_gap_radius: Length::new::<millimeter>(50.0),
+    yoke_radius: Length::new::<millimeter>(20.0),
+})
+.expect("valid core");
+
+let builder = RotMachineBuilder{
+    name: "Rotary machine".into(),
+    stator: RotAssembly::new(stator_core, None, None, None).expect("valid assembly"),
+    rotor: RotAssembly::new(rotor_core, None, None, None).expect("valid assembly"),
+};
+let machine = RotMachine::try_from(builder).expect("valid machine");
+
+assert_eq!(machine.core_air_gap().get::<millimeter>(), 8.0);
+assert_eq!(machine.geometric_air_gap().get::<millimeter>(), 8.0);
+assert_eq!(machine.effective_air_gap().get::<millimeter>(), 8.0);
+
+// Bounding box equals that of the stator.
+assert_abs_diff_eq!(machine.bounding_box().width(), 0.08, epsilon = 1e-6);
+assert_abs_diff_eq!(machine.bounding_box().height(), 0.08, epsilon = 1e-6);
+```
+ */
+#[derive(Serialize, Deserialize)]
+pub struct RotMachineBuilder {
+    /// The [`name`](MachineExt::name) of the machine.
+    pub name: String,
+    /// The [`stator`](MachineExt::stator) of the machine.
+    pub stator: RotAssembly,
+    /// The [`rotor`](MachineExt::stator) of the machine.
+    pub rotor: RotAssembly,
+}
+
+impl From<RotMachine> for RotMachineBuilder {
+    fn from(value: RotMachine) -> Self {
+        RotMachineBuilder {
+            name: value.name,
+            stator: value.stator,
+            rotor: value.rotor,
         }
+    }
+}
 
-        let m = RotMachineSerde::deserialize(deserializer)?;
+impl TryFrom<RotMachineBuilder> for RotMachine {
+    type Error = Error;
 
-        Self::new(m.name, m.stator, m.rotor).map_err(serde::de::Error::custom)
+    fn try_from(value: RotMachineBuilder) -> Result<Self, Self::Error> {
+        Self::new(value.name, value.stator, value.rotor)
     }
 }

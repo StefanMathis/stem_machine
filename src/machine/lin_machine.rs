@@ -26,6 +26,12 @@ use serde_mosaic::DatabaseEntry;
 A linear electric machine assembled of two [`LinAssembly`]s, one acting as
 [`stator`](MachineExt::stator) and the other as [`rotor`](MachineExt::rotor).
 
+This machine type creates a linear force, resulting in a linear movement between
+stator and rotor. The following image shows a linear machine with a
+12-slots / 10-pole double-layer tooth coil winding in the stator and surface
+magnets on the rotor. Both rotor and stator are shielded by
+[`Sleeve`](crate::assembly::Sleeve)s against the air gap.
+
 */
 #[doc = ""]
 #[cfg_attr(feature = "doc-images", doc = "![Linear machine][lin_machine]")]
@@ -40,10 +46,22 @@ A linear electric machine assembled of two [`LinAssembly`]s, one acting as
 )]
 /**
 
+_This image was created with examples/plot.rs, function plot_lin_machine._
+
+The [`LinAssembly`] docstring contains further information about the coordinate
+systems and reference axes used in a [`LinMachine`].
+
 # Construction
+
+A [`LinMachine`] can be either created from a [`LinMachineBuilder`] or with the
+[`new`](LinMachine::new) method. See the documentation of these items for
+examples.
 
 # Serialization and deserialization
 
+This struct can be directly deserialized from the serialized form of a
+[`LinMachineBuilder`]. Likewise, serializing a [`LinMachine`] returns the
+serialized form of a [`LinMachineBuilder`].
 
 ```
 # #[cfg(all(feature = "serde", feature = "caching"))]
@@ -98,7 +116,6 @@ rotor:
 
 let machine: LinMachine = serde_yaml::from_str(&str).expect("valid input");
 
-// core_air_gap was provided, but effective_air_gap wasn't -> default value of infinity.
 assert_eq!(machine.core_air_gap().get::<millimeter>(), 1.0);
 assert_eq!(machine.geometric_air_gap().get::<millimeter>(), 1.0);
 assert_eq!(machine.effective_air_gap().get::<millimeter>(), 1.0);
@@ -269,13 +286,25 @@ impl LinMachine {
     /// Returns the linear velocity for the given stator and rotor fundamental
     /// current frequencies.
     ///
-    /// With the given stator and rotor current frequencies `fs` and `fr`, the
-    /// mechanical frequency `fm` of the rotor is:
+    /// In [\[1\]](#linear_velocity_1), the following relationship between the
+    /// stator and rotor current frequencies `fs` and `fr` for the fundamental
+    /// [`pole_pairs`](MachineExt::pole_pairs) number `p` is given:
+    ///
+    /// `2π * fr = 2π * fs (1 - p (1 - s))` [\[1\]](#linear_velocity_1), eq.
+    /// (2.63)
+    ///
+    /// This equation can be rewritten as:
+    ///
+    /// `2π * (fs - fr) / p = 2π * fs * (1 - s)`
+    ///
+    /// The term `2π * fs * (1 - s)` is the rotor mechanical angular rotating
+    /// frequency `2π * fm`, see [\[1\]](#linear_velocity_1), p. 91. Therefore,
+    /// the equation can be simplified to:
     ///
     /// `fm = (fs - fr) / p`
     ///
-    /// with `p` being the number of [`pole_pairs`](MachineExt::pole_pairs). The
-    /// returned mechanical velocity `v` of the rotor relative to the stator is:
+    /// The mechanical velocity `v` of the rotor relative to the stator
+    /// is therefore:
     ///
     /// `v = w * fm`
     ///
@@ -285,7 +314,61 @@ impl LinMachine {
     /// If there is no winding in stator or rotor, the corresponding frequency
     /// is set to zero.
     ///
-    /// TODO example
+    /// # Literature
+    /// <a id="linear_velocity_1">\[1\]</a>
+    /// Pyrhönen, J., Jokinen, T., Hrabovcová, V.: Design of rotating electrical
+    /// machines, 1st edition, John Wiley & Sons, 2008
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use std::{num::NonZeroU16, sync::Arc};
+    ///
+    /// use approxim::assert_abs_diff_eq;
+    ///
+    /// use stem_machine::prelude::*;
+    ///
+    /// let core = LinCore::new(LinCoreBuilder {
+    ///     axial_length: Length::new::<millimeter>(100.0),
+    ///     axial_coil_overhang: Length::new::<millimeter>(0.0),
+    ///     skew_angle: 0.0,
+    ///     iron_fill_factor: 0.95,
+    ///     material: Arc::new(Material::default()),
+    ///     pole_pairs: NonZeroU16::new(2).expect("not zero"),
+    ///     air_gap: Box::new(PlainAirGap {
+    ///         air_gap_winding_height: Length::new::<millimeter>(1.0),
+    ///         num_segments: 0,
+    ///         winding_coverage: 0.5,
+    ///         starts_in_slot_middle: true,
+    ///         slots: 12,
+    ///     }),
+    ///     flux_barrier: None,
+    ///     height: Length::new::<millimeter>(20.0),
+    ///     width: Length::new::<millimeter>(200.0),
+    /// })
+    /// .expect("valid core");
+    /// let winding = DistributedWinding::new(DistributedMinimalBuilder {
+    ///     slots: NonZeroU16::new(12).expect("not zero"),
+    ///     pole_pairs: NonZeroU16::new(2).expect("not zero"),
+    ///     phases: NonZeroU16::new(3).expect("not zero"),
+    ///     layers: NonZeroU16::new(1).expect("not zero"),
+    ///     winding_table_constructor: WindingTableConstructor::Tingley,
+    ///     coil_throw_reduction: 0,
+    ///     zone_shift: 0,
+    /// }).expect("valid winding");
+    ///
+    /// let mut machine = LinMachine::new(
+    ///     "Linear machine".into(),
+    ///     LinAssembly::new(core.clone(), Some(Arc::new(winding.clone())), None, None).expect("valid assembly"),
+    ///     LinAssembly::new(core, Some(Arc::new(winding)), None, None).expect("valid assembly"),
+    ///     Length::new::<millimeter>(2.0)
+    /// ).expect("valid machine");
+    ///
+    /// // Rotor frequency is 10 % of the stator frequency (slip of 0.1):
+    /// let velo = machine.linear_velocity(Frequency::new::<hertz>(50.0), Frequency::new::<hertz>(5.0));
+    ///
+    /// assert_abs_diff_eq!(velo.get::<meter_per_second>(), 4.5, epsilon = 1e-3);
+    /// ```
     pub fn linear_velocity(
         &self,
         stator_frequency: Frequency,
@@ -312,8 +395,6 @@ impl LinMachine {
     /// ```
     /// use std::{num::NonZeroU16, sync::Arc};
     ///
-    /// use approxim::assert_abs_diff_eq;
-    ///
     /// use stem_machine::prelude::*;
     ///
     /// let core = LinCore::new(LinCoreBuilder {
@@ -331,10 +412,10 @@ impl LinMachine {
     /// .expect("valid core");
     ///
     /// let mut machine = LinMachine::new(
-    ///     name: "Linear machine".into(),
-    ///     stator: LinAssembly::new(core.clone(), None, None, None).expect("valid assembly"),
-    ///     rotor: LinAssembly::new(core, None, None, None).expect("valid assembly"),
-    ///     geometric_air_gap: Length::new::<millimeter>(2.0)
+    ///     "Linear machine".into(),
+    ///     LinAssembly::new(core.clone(), None, None, None).expect("valid assembly"),
+    ///     LinAssembly::new(core, None, None, None).expect("valid assembly"),
+    ///     Length::new::<millimeter>(2.0)
     /// ).expect("valid machine");
     ///
     /// assert_eq!(machine.core_air_gap().get::<millimeter>(), 2.0);
