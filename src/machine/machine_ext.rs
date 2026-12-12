@@ -1,7 +1,6 @@
 //! This module provides [`MachineExt`] which defines the common interface of
 //! all electric machines. See [crate::machine] for details.
 
-use num::Zero;
 use planar_geo::prelude::ToBoundingBox;
 #[cfg(feature = "serde")]
 use serde_mosaic::DatabaseEntry;
@@ -16,83 +15,10 @@ use crate::{
 };
 
 #[cfg(feature = "serde")]
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 
 #[cfg(feature = "serde")]
 use deserialize_untagged_verbose_error::DeserializeUntaggedVerboseError;
-
-/**
-A linear or angular velocity.
-
-This is a simple wrapper around either [`Velocity`] or [`AngularVelocity`] which
-is returned by the [`MachineExt::lin_or_rot_velocity`] method. It covers the
-velocity types for [`LinMachine`] and [`RotMachine`].
- */
-#[derive(Clone, Copy, Debug, PartialEq)]
-#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-pub enum LinOrRotVelocity {
-    /// A linear velocity, unit length / time.
-    Lin(Velocity),
-    /// An angular velocity, unit radian / time
-    Rot(AngularVelocity),
-}
-
-impl LinOrRotVelocity {
-    /// Returns the wrapped [`Velocity`], if `self` is the
-    /// [`LinOrRotVelocity::Lin`] variant.
-    pub fn lin(&self) -> Option<Velocity> {
-        match self {
-            LinOrRotVelocity::Lin(speed) => return Some(*speed),
-            LinOrRotVelocity::Rot(_) => return None,
-        }
-    }
-
-    /// Returns the wrapped [`AngularVelocity`], if `self` is the
-    /// [`LinOrRotVelocity::Rot`] variant.
-    pub fn rot(&self) -> Option<AngularVelocity> {
-        match self {
-            LinOrRotVelocity::Lin(_) => return None,
-            LinOrRotVelocity::Rot(speed) => return Some(*speed),
-        }
-    }
-
-    /// Returns whether the wrapped quantity is zero.
-    ///
-    /// This method calls [`Zero::is_zero`] on the wrapped quantity.
-    pub fn is_zero(&self) -> bool {
-        match self {
-            LinOrRotVelocity::Lin(speed) => {
-                return speed.get::<uom::si::velocity::meter_per_second>().is_zero();
-            }
-            LinOrRotVelocity::Rot(speed) => {
-                return speed
-                    .get::<uom::si::angular_velocity::revolution_per_minute>()
-                    .is_zero();
-            }
-        }
-    }
-}
-
-impl From<Velocity> for LinOrRotVelocity {
-    fn from(value: Velocity) -> Self {
-        return LinOrRotVelocity::Lin(value);
-    }
-}
-
-impl From<AngularVelocity> for LinOrRotVelocity {
-    fn from(value: AngularVelocity) -> Self {
-        return LinOrRotVelocity::Rot(value);
-    }
-}
-
-impl From<LinOrRotVelocity> for LinOrRot {
-    fn from(value: LinOrRotVelocity) -> Self {
-        match value {
-            LinOrRotVelocity::Lin(_) => LinOrRot::Lin,
-            LinOrRotVelocity::Rot(_) => LinOrRot::Rot,
-        }
-    }
-}
 
 /**
 A sealed trait providing a common interface for the [`RotMachine`] and
@@ -142,19 +68,6 @@ pub trait MachineExt: crate::private::Sealed + ToBoundingBox {
     /// [`MachineExt::Assembly`].
     fn rotor(&self) -> Self::Assembly<'_>;
 
-    /// Returns the linear or or angular velocity of the machine (depending on
-    /// its type from the fundamental stator and rotor current frequencies.
-    ///
-    /// This method delegates to either
-    /// [`LinMachine::linear_velocity`] or [`RotMachine::angular_velocity`]. If
-    /// there is no winding in stator or rotor, the corresponding frequency is
-    /// set to zero.
-    fn lin_or_rot_velocity(
-        &self,
-        stator_frequency: Frequency,
-        rotor_frequency: Frequency,
-    ) -> LinOrRotVelocity;
-
     /// Returns the geometrical air gap, which is the minimum distance between
     /// the stator and the rotor component.
     ///
@@ -190,6 +103,98 @@ pub trait MachineExt: crate::private::Sealed + ToBoundingBox {
     fn as_machine_ref(&self) -> MachineRef<'_>;
 
     // ===================================================================
+
+    /// Returns the angular velocity for the given stator and rotor fundamental
+    /// current frequencies.
+    ///
+    /// In [\[1\]](#angular_velocity_1), the following relationship between the
+    /// stator and rotor current frequencies `fs` and `fr` for the fundamental
+    /// [`pole_pairs`](MachineExt::pole_pairs) number `p` is given:
+    ///
+    /// `2π * fr = 2π * fs (1 - p (1 - s))` [\[1\]](#angular_velocity_1), eq.
+    /// (2.63)
+    ///
+    /// This equation can be rewritten as:
+    ///
+    /// `2π * (fs - fr) / p = 2π * fs * (1 - s)`
+    ///
+    /// The term `2π * fs * (1 - s)` is the rotor mechanical angular rotating
+    /// frequency / velocity `2π * fm`, see [\[1\]](#angular_velocity_1), p. 91.
+    /// Therefore, the equation can be simplified to:
+    ///
+    /// `2π * fm = 2π * (fs - fr) / p`
+    ///
+    /// If there is no winding in stator or rotor, the corresponding frequency
+    /// is set to zero.
+    ///
+    /// # Literature
+    /// <a id="angular_velocity_1">\[1\]</a>
+    /// Pyrhönen, J., Jokinen, T., Hrabovcová, V.: Design of rotating electrical
+    /// machines, 1st edition, John Wiley & Sons, 2008
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use std::{num::NonZeroU16, sync::Arc};
+    ///
+    /// use approxim::assert_abs_diff_eq;
+    ///
+    /// use stem_machine::prelude::*;
+    ///
+    /// let core = LinCore::new(LinCoreBuilder {
+    ///     axial_length: Length::new::<millimeter>(100.0),
+    ///     axial_coil_overhang: Length::new::<millimeter>(0.0),
+    ///     skew_angle: 0.0,
+    ///     iron_fill_factor: 0.95,
+    ///     material: Arc::new(Material::default()),
+    ///     pole_pairs: NonZeroU16::new(2).expect("not zero"),
+    ///     air_gap: Box::new(PlainAirGap {
+    ///         air_gap_winding_height: Length::new::<millimeter>(1.0),
+    ///         num_segments: 0,
+    ///         winding_coverage: 0.5,
+    ///         starts_in_slot_middle: true,
+    ///         slots: 12,
+    ///     }),
+    ///     flux_barrier: None,
+    ///     height: Length::new::<millimeter>(20.0),
+    ///     width: Length::new::<millimeter>(200.0),
+    /// })
+    /// .expect("valid core");
+    /// let winding = DistributedWinding::new(DistributedMinimalBuilder {
+    ///     slots: NonZeroU16::new(12).expect("not zero"),
+    ///     pole_pairs: NonZeroU16::new(2).expect("not zero"),
+    ///     phases: NonZeroU16::new(3).expect("not zero"),
+    ///     layers: NonZeroU16::new(1).expect("not zero"),
+    ///     winding_table_constructor: WindingTableConstructor::Tingley,
+    ///     coil_throw_reduction: 0,
+    ///     zone_shift: 0,
+    /// }).expect("valid winding");
+    ///
+    /// let mut machine = LinMachine::new(
+    ///     "Linear machine".into(),
+    ///     LinAssembly::new(core.clone(), Some(Arc::new(winding.clone())), None, None).expect("valid assembly"),
+    ///     LinAssembly::new(core, Some(Arc::new(winding)), None, None).expect("valid assembly"),
+    ///     Length::new::<millimeter>(2.0)
+    /// ).expect("valid machine");
+    ///
+    /// // Rotor frequency is 10 % of the stator frequency (slip of 0.1):
+    /// let velo = machine.angular_velocity(Frequency::new::<hertz>(50.0), Frequency::new::<hertz>(5.0));
+    ///
+    /// assert_abs_diff_eq!(velo.get::<radian_per_second>(), 141.371, epsilon = 1e-3);
+    /// ```
+    fn angular_velocity(
+        &self,
+        stator_frequency: Frequency,
+        rotor_frequency: Frequency,
+    ) -> AngularVelocity {
+        // Ignore frequencies where the corresponding component has no winding.
+        let ks = self.stator().winding().is_some() as i32 as f64;
+        let kr = self.rotor().winding().is_some() as i32 as f64;
+
+        let mechanical_frequency =
+            (stator_frequency * ks - rotor_frequency * kr) / f64::from(self.pole_pairs().get());
+        return (std::f64::consts::TAU * mechanical_frequency).into();
+    }
 
     /// Returns whether the machine is rotary or linear.
     fn lin_or_rot(&self) -> LinOrRot {
@@ -384,22 +389,6 @@ impl MachineExt for Machine {
             Self::Lin(lin_machine) => lin_machine.rotor().into(),
         }
     }
-
-    fn lin_or_rot_velocity(
-        &self,
-        stator_frequency: Frequency,
-        rotor_frequency: Frequency,
-    ) -> LinOrRotVelocity {
-        match self {
-            Self::Rot(rot_machine) => {
-                rot_machine.lin_or_rot_velocity(stator_frequency, rotor_frequency)
-            }
-            Self::Lin(lin_machine) => {
-                lin_machine.lin_or_rot_velocity(stator_frequency, rotor_frequency)
-            }
-        }
-    }
-
     fn geometric_air_gap(&self) -> Length {
         match self {
             Self::Rot(rot_machine) => rot_machine.geometric_air_gap(),
@@ -503,21 +492,6 @@ impl<'a> MachineExt for MachineRef<'a> {
         match self {
             Self::Rot(rot_machine) => (*rot_machine).rotor().into(),
             Self::Lin(lin_machine) => (*lin_machine).rotor().into(),
-        }
-    }
-
-    fn lin_or_rot_velocity(
-        &self,
-        stator_frequency: Frequency,
-        rotor_frequency: Frequency,
-    ) -> LinOrRotVelocity {
-        match self {
-            Self::Rot(rot_machine) => {
-                (*rot_machine).lin_or_rot_velocity(stator_frequency, rotor_frequency)
-            }
-            Self::Lin(lin_machine) => {
-                (*lin_machine).lin_or_rot_velocity(stator_frequency, rotor_frequency)
-            }
         }
     }
 
@@ -638,21 +612,6 @@ impl<'a> MachineExt for MachineRefMut<'a> {
         match self {
             Self::Rot(rot_machine) => (*rot_machine).rotor().into(),
             Self::Lin(lin_machine) => (*lin_machine).rotor().into(),
-        }
-    }
-
-    fn lin_or_rot_velocity(
-        &self,
-        stator_frequency: Frequency,
-        rotor_frequency: Frequency,
-    ) -> LinOrRotVelocity {
-        match self {
-            Self::Rot(rot_machine) => {
-                (*rot_machine).lin_or_rot_velocity(stator_frequency, rotor_frequency)
-            }
-            Self::Lin(lin_machine) => {
-                (*lin_machine).lin_or_rot_velocity(stator_frequency, rotor_frequency)
-            }
         }
     }
 

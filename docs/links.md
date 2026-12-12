@@ -13,9 +13,9 @@ modify the components. -->
 [![Documentation](https://docs.rs/stem_machine/badge.svg)](https://docs.rs/stem_machine)
 [![CI](https://github.com/StefanMathis/stem_machine/actions/workflows/ci.yml/badge.svg)](https://github.com/StefanMathis/stem_machine/actions/workflows/ci.yml)
 
-Winding definition for stem – a Simulation Toolbox for Electric Motors. The
-[stem book] provides a comprehensive
-guide to the framework, while this crate's documentation describes its API.
+Types and traits for defining electric machines in stem – a Simulation Toolbox
+for Electric Machines. The [stem book] provides a comprehensive guide to the
+framework, while this crate's documentation describes its API.
 
 The full API documentation is available at <https://docs.rs/stem_machine/{{VERSION}}/stem_machine>.
 

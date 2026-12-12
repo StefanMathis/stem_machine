@@ -1,4 +1,5 @@
-// #![deny(missing_docs)]
+#![doc = include_str!("../docs/main.md")]
+#![deny(missing_docs)]
 
 pub mod assembly;
 pub mod error;
@@ -23,6 +24,15 @@ pub use stem_winding::stem_slot;
 pub use stem_winding::stem_wire;
 
 pub mod prelude {
+    //! This module serves as the general interface to the entire machine
+    //! description layer of the stem framework.
+    //!
+    //! The module exports the machine and assembly types and traits defined in
+    //! this crate. Additionally, it also reexports the types from all
+    //! supporting crates which define the individual components of a machine:
+    //! [stem_core], [stem_magnet], [stem_material], [stem_slot],
+    //! [stem_winding], and [stem_wire].
+
     pub use crate::assembly::*;
     pub use crate::machine::*;
 
@@ -34,6 +44,8 @@ pub mod prelude {
 }
 
 mod private {
+    /// Sealed trait for [`AssemblyExt`](crate::assembly::AssemblyExt) and
+    /// [`MachineExt`](crate::assembly::MachineExt).
     pub trait Sealed {}
 }
 

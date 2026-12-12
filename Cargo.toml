@@ -2,7 +2,7 @@
 name = "stem_machine"
 version = "0.0.1" # Only change to 0.1.0 after changing stem_winding dependency to 0.2.0.
 edition = "2024"
-description = "Electric machine definition for stem - a Simulation Toolbox for Electric Motors."
+description = "Types and traits for defining electric machines in stem - a Simulation Toolbox for Electric Machines."
 readme = "README.md"
 license  = "MIT OR Apache-2.0"
 repository = "https://github.com/StefanMathis/stem_machine.git"

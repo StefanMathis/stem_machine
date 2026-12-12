@@ -374,13 +374,8 @@ impl LinMachine {
         stator_frequency: Frequency,
         rotor_frequency: Frequency,
     ) -> Velocity {
-        // Ignore frequencies where the corresponding component has no winding.
-        let ks = self.stator().winding().is_some() as i32 as f64;
-        let kr = self.rotor().winding().is_some() as i32 as f64;
-
-        let mechanical_frequency =
-            (stator_frequency * ks - rotor_frequency * kr) / f64::from(self.pole_pairs().get());
-        return self.rotor().core().width() * mechanical_frequency;
+        self.rotor().core().width() * self.angular_velocity(stator_frequency, rotor_frequency)
+            / std::f64::consts::TAU
     }
 
     /// Sets a new geometric air gap.
@@ -531,16 +526,6 @@ impl MachineExt for LinMachine {
         &self.rotor
     }
 
-    fn lin_or_rot_velocity(
-        &self,
-        stator_frequency: Frequency,
-        rotor_frequency: Frequency,
-    ) -> super::LinOrRotVelocity {
-        return self
-            .linear_velocity(stator_frequency, rotor_frequency)
-            .into();
-    }
-
     fn geometric_air_gap(&self) -> Length {
         self.const_cache.geometric_air_gap
     }
@@ -633,7 +618,7 @@ assert_eq!(machine.effective_air_gap().get::<millimeter>(), 2.0);
 assert_abs_diff_eq!(machine.bounding_box().height(), 0.042, epsilon = 1e-6);
 ```
  */
-#[derive(Serialize, Deserialize)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct LinMachineBuilder {
     /// The [`name`](MachineExt::name) of the machine.
     pub name: String,
