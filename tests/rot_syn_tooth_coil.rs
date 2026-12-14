@@ -166,7 +166,7 @@ fn create_msd_1510_dl() -> RotMachine {
         consider_tooth_tip_leakage: false,
         air_gap_radius: Length::new::<millimeter>(38.2),
         yoke_radius: Length::new::<millimeter>(63.0),
-        slots: 15,
+        slots: 15.try_into().expect("not zero"),
         top_radius: Length::new::<millimeter>(0.0),
         opening_radius: Length::new::<millimeter>(0.0),
         bottom_radius: Length::new::<millimeter>(0.0),

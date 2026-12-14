@@ -13,7 +13,7 @@ mini-moka = {version = "0.10", optional = true, features = ["sync"]}
 serde = { version = "1", features = ["derive"], optional = true }
 embed-doc-image = { version = "0.1.4", optional = true }
 serde_mosaic = { version = "0.3", optional = true }
-stem_winding = { version = "0.2.0", features = ["stem_core"]} # TEMPORARY, TO BE CHANGED TO CRATES.IO BEFORE RELEASE
+stem_winding = { version = "0.2.1", features = ["stem_core"] }
 num = { version = "0.4" }
 deserialize_untagged_verbose_error = { version = "0.1.8", optional = true }
 
@@ -36,6 +36,10 @@ approxim = { version = "0.6" }
 
 [target.'cfg(target_os = "linux")'.dev-dependencies]
 cairo_viewport = { version = "0.3", features = ["image-compare"] }
+
+[package.metadata.docs.rs]
+features = ["serde", "cairo", "caching", "doc-images"]
+rustdoc-args = ["--cfg", "docsrs"]
 
 [[example]]
 name = "plot"

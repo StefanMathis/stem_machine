@@ -57,10 +57,10 @@ components: [stem_core], [stem_magnet], [stem_material], [stem_slot],
 [stem_winding] and [stem_wire]. You can therefore define a complete machine
 with `stem_machine` as your only direct stem dependency. Its [`prelude`]
 combines the machine and assembly types and traits with the preludes of the
-component crates, so a single `use stem_machine::prelude::*;` suffices. Note
-however that some very specific functionality of the subcrates is not part of
-the prelude; for this case, they can be accessed via e.g.
-`use stem_machine::stem_slot::special_item_here;`
+component crates, so a single `use stem_machine::prelude::*;` suffices for
+the examples below. Items outside the prelude can be imported directly from
+the reexported crates, e.g.
+`use stem_machine::stem_slot::slot::leakage_coefficient_tooth_tip;`.
 
 # Example
 
