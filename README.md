@@ -385,7 +385,9 @@ have to specify the phase. The stator passes its core and the effective air
 gap to the [`Winding`] method for us. If the assembly has no winding, the
 assembly method returns 0 H.
 
-# Serialization and deserialization
+# Features
+
+## Serialization and deserialization
 
 If the `serde` feature is enabled, machines and assemblies can be serialized
 and deserialized. Deserialization performs the same checks as the constructors.
@@ -452,7 +454,7 @@ temperature dependence of the resistivity defined in [Copper.yaml].
 See the chapter [serialization and deserialization] of the [stem book] for
 details on the representation of physical quantities and their units.
 
-# Visualization
+## Visualization
 
 If the `cairo` feature is enabled, the `drawables` method of [`AssemblyExt`]
 returns an iterator over the drawable components of an assembly. Stator and
@@ -460,7 +462,7 @@ rotor share a coordinate system, so drawing both into the same viewport gives
 us a cross section of the entire machine. The [plot.rs] example was used to
 create the cross sections of the rotary and linear machines shown above.
 
-# Caching
+## Caching
 
 Some properties of an assembly, such as the masses of its individual
 components, are calculated once during construction. This is independent of
