@@ -100,7 +100,7 @@ fn test_plot_fls_364_v1() {
             Ok(())
         })
     };
-    assert!(compare_or_create(path, &callback, 0.99).is_ok());
+    assert!(compare_or_create(path, callback, 0.99).is_ok());
 }
 
 #[test]
@@ -415,7 +415,7 @@ fn resistance_assessment(machine: &RotMachine) {
 
 #[test]
 fn test_resistance() {
-    resistance_assessment(&&create_fls_364_v1())
+    resistance_assessment(&create_fls_364_v1())
 }
 
 #[test]
@@ -455,7 +455,7 @@ mod serde_test {
     use serde_mosaic::*;
 
     fn create_dbm() -> DatabaseManager {
-        return DatabaseManager::open("stem_test_database/src", SerdeYaml).expect("must exist");
+        DatabaseManager::open("stem_test_database/src", SerdeYaml).expect("must exist")
     }
 
     #[test]

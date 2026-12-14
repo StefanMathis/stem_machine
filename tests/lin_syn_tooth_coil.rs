@@ -74,8 +74,8 @@ fn create_stator() -> LinAssembly {
     )
     .expect("valid sleeve");
 
-    return LinAssembly::new(stator_core, Some(Arc::new(winding)), None, Some(sleeve))
-        .expect("valid assembly");
+    LinAssembly::new(stator_core, Some(Arc::new(winding)), None, Some(sleeve))
+        .expect("valid assembly")
 }
 
 fn create_rotor() -> LinAssembly {
@@ -116,8 +116,8 @@ fn create_rotor() -> LinAssembly {
     )
     .expect("valid sleeve");
 
-    return LinAssembly::new(core, None, Some(surface_magnet_assembly), Some(sleeve))
-        .expect("valid assembly");
+    LinAssembly::new(core, None, Some(surface_magnet_assembly), Some(sleeve))
+        .expect("valid assembly")
 }
 
 fn create_machine() -> LinMachine {
@@ -229,5 +229,5 @@ fn test_plot() {
             Ok(())
         })
     };
-    assert!(compare_or_create(path, &callback, 0.99).is_ok());
+    assert!(compare_or_create(path, callback, 0.99).is_ok());
 }

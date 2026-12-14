@@ -101,22 +101,22 @@ impl SleeveParams {
     pub fn new(material: Arc<Material>, thickness: Length) -> Result<Self, crate::error::Error> {
         let zero_length = Length::new::<meter>(0.0);
         compare_variables::compare_variables!(zero_length < thickness)?;
-        return Ok(Self {
+        Ok(Self {
             material,
             thickness,
-        });
+        })
     }
 
     /// Returns the thickness of the [`Sleeve`] which the builder is going to
     /// create.
     pub fn thickness(&self) -> Length {
-        return self.thickness;
+        self.thickness
     }
 
     /// Returns the material of the [`Sleeve`] which the builder is going to
     /// create.
     pub fn material(&self) -> &Arc<Material> {
-        return &self.material;
+        &self.material
     }
 }
 
@@ -159,7 +159,7 @@ impl<'a> Sleeve<'a> {
 
     /// Returns the independent parameters of the sleeve.
     pub fn params(&self) -> &SleeveParams {
-        &self.sleeve_def
+        self.sleeve_def
     }
 
     /// Returns the thickness of the sleeve.
@@ -195,9 +195,9 @@ impl<'a> Sleeve<'a> {
     /// [`RotAssembly::air_gap_radius`](super::RotAssembly::air_gap_radius).
     pub fn air_gap_length(&self) -> Length {
         match self.core {
-            CoreRef::Lin(core) => return core.air_gap_length(),
+            CoreRef::Lin(core) => core.air_gap_length(),
             CoreRef::Rot(core) => {
-                super::air_gap_radius(core, self.surface_magnet_assembly, Some(&self.sleeve_def))
+                super::air_gap_radius(core, self.surface_magnet_assembly, Some(self.sleeve_def))
                     * TAU
             }
         }
@@ -206,7 +206,7 @@ impl<'a> Sleeve<'a> {
     /// Returns the cross-section surface area of the sleeve.
     pub fn surface_area(&self) -> Area {
         match self.core {
-            CoreRef::Lin(core) => return self.thickness() * core.width(),
+            CoreRef::Lin(core) => self.thickness() * core.width(),
             CoreRef::Rot(core) => {
                 let ag_radius = core.air_gap_radius();
                 let area_ag_circle = PI * ag_radius.powi(P2::new());
@@ -217,7 +217,7 @@ impl<'a> Sleeve<'a> {
                     let outer = PI * (ag_radius + self.thickness()).powi(P2::new());
                     (area_ag_circle, outer)
                 };
-                return outer - inner;
+                outer - inner
             }
         }
     }
@@ -227,14 +227,14 @@ impl<'a> Sleeve<'a> {
     /// This is the [`surface_area`](Sleeve::surface_area) times the
     /// [`axial_length`](Sleeve::axial_length) of the sleeve.
     pub fn volume(&self) -> Volume {
-        return self.surface_area() * self.axial_length();
+        self.surface_area() * self.axial_length()
     }
 
     /// Returns whether the sleeve is linear or rotary.
     ///
     /// This is equal to [`self.core().lin_or_rot()`](CoreExt::lin_or_rot).
     pub fn lin_or_rot(&self) -> LinOrRot {
-        return self.core.lin_or_rot();
+        self.core.lin_or_rot()
     }
 
     /// Returns the cross-sectional shape of the sleeve.
@@ -256,14 +256,14 @@ impl<'a> Sleeve<'a> {
                     [0.0, -magnet_height],
                     [width, -(magnet_height + sleeve_height)],
                 );
-                return Shape::new(vec![contour])
-                    .expect("dimensions are nonzero (checked at construction time)");
+                Shape::new(vec![contour])
+                    .expect("dimensions are nonzero (checked at construction time)")
             }
             CoreRef::Rot(rot_core) => {
                 let ag_radius = super::air_gap_radius(
                     rot_core,
                     self.surface_magnet_assembly,
-                    Some(&self.sleeve_def),
+                    Some(self.sleeve_def),
                 );
                 let (inner_radius, outer_radius) = if rot_core.is_outer() {
                     (ag_radius, ag_radius + self.thickness())
@@ -279,8 +279,8 @@ impl<'a> Sleeve<'a> {
                     .expect("radius is nonzero (checked at construction time)")
                     .into();
 
-                return Shape::new(vec![outer.into(), inner.into()])
-                    .expect("polysegments form valid shape (checked at construction time)");
+                Shape::new(vec![outer.into(), inner.into()])
+                    .expect("polysegments form valid shape (checked at construction time)")
             }
         }
     }
@@ -293,15 +293,17 @@ impl<'a> Sleeve<'a> {
     /// example.
     #[cfg(feature = "cairo")]
     pub fn drawable(&self) -> Drawable {
-        let mut style = Style::default();
-        style.background_color = Color {
-            r: 1.0,
-            g: 0.7,
-            b: 0.0,
-            a: 1.0,
+        let style = Style {
+            background_color: Color {
+                r: 1.0,
+                g: 0.7,
+                b: 0.0,
+                a: 1.0,
+            },
+            ..Default::default()
         };
         let shape = self.shape();
-        return Drawable::new(shape, style);
+        Drawable::new(shape, style)
     }
 
     /// Returns the mass of the sleeve.

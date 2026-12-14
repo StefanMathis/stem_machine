@@ -334,20 +334,19 @@ impl LinAssembly {
             core.as_core_ref(),
             sleeve
                 .as_ref()
-                .map(|s| Sleeve::new(&s, core.as_core_ref(), surface_magnet_assembly.as_ref())),
+                .map(|s| Sleeve::new(s, core.as_core_ref(), surface_magnet_assembly.as_ref())),
             winding.as_deref(),
             surface_magnet_assembly.as_ref(),
         );
 
         #[cfg(feature = "caching")]
-        let map_cache = match winding.as_ref() {
-            Some(wdg) => Some(AssemblyMapCache::new(
+        let map_cache = winding.as_ref().map(|wdg| {
+            AssemblyMapCache::new(
                 wdg.phases().get().into(),
                 wdg.slots().get().into(),
                 wdg.layers().get().into(),
-            )),
-            None => None,
-        };
+            )
+        });
 
         let mut assembly = Self {
             core,
@@ -493,7 +492,7 @@ impl super::AssemblyExt for LinAssembly {
     }
 
     fn winding(&self) -> Option<&dyn Winding> {
-        self.winding.as_ref().map(|w| &**w)
+        self.winding.as_deref()
     }
 
     fn interior_magnet_assemblies(&self) -> &[MagnetAssembly] {
@@ -875,15 +874,15 @@ impl super::AssemblyExt for LinAssembly {
     }
 }
 
-impl<'a> private::Sealed for &'a LinAssembly {}
+impl private::Sealed for &LinAssembly {}
 
-impl<'a> ToBoundingBox for &'a LinAssembly {
+impl ToBoundingBox for &LinAssembly {
     fn bounding_box(&self) -> BoundingBox {
         (*self).bounding_box()
     }
 }
 
-impl<'a> super::AssemblyExt for &'a LinAssembly {
+impl super::AssemblyExt for &LinAssembly {
     type Core<'b>
         = &'b LinCore
     where
@@ -1017,7 +1016,7 @@ impl<'a> super::AssemblyExt for &'a LinAssembly {
     }
 
     fn as_assembly_ref(&self) -> super::AssemblyRef<'_> {
-        super::AssemblyRef::Lin(*self)
+        super::AssemblyRef::Lin(self)
     }
 
     #[cfg(feature = "caching")]

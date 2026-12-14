@@ -8,7 +8,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     plot_rot_rotor()?;
     plot_lin_machine()?;
     plot_rot_machine()?;
-    return Ok(());
+    Ok(())
 }
 
 fn plot_lin_rotor() -> Result<(), Box<dyn std::error::Error>> {
@@ -52,7 +52,7 @@ fn plot_lin_rotor() -> Result<(), Box<dyn std::error::Error>> {
     let rotor_zone_config =
         ZoneDrawablesConfig::new(ZoneBackgroundColor::Default, ZoneCenterConfig::None, true);
 
-    let fp = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(&format!("docs/img/lin_rotor.svg"));
+    let fp = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("docs/img/lin_rotor.svg");
 
     let mut bb = rotor.bounding_box();
     bb.try_set_xmin(bb.xmin() - 0.001);
@@ -69,7 +69,7 @@ fn plot_lin_rotor() -> Result<(), Box<dyn std::error::Error>> {
             d.draw(cr)?;
         }
 
-        return Ok(());
+        Ok(())
     })?;
 
     Ok(())
@@ -156,7 +156,7 @@ fn plot_rot_rotor() -> Result<(), Box<dyn std::error::Error>> {
         true,
     );
 
-    let fp = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(&format!("docs/img/rot_rotor.svg"));
+    let fp = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("docs/img/rot_rotor.svg");
 
     let mut bb = rotor.bounding_box();
     bb.try_set_xmin(bb.xmin() - 0.001);
@@ -173,7 +173,7 @@ fn plot_rot_rotor() -> Result<(), Box<dyn std::error::Error>> {
             d.draw(cr)?;
         }
 
-        return Ok(());
+        Ok(())
     })?;
 
     Ok(())
@@ -268,7 +268,7 @@ fn plot_lin_machine() -> Result<(), Box<dyn std::error::Error>> {
         true,
     );
 
-    let fp = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(&format!("docs/img/lin_machine.svg"));
+    let fp = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("docs/img/lin_machine.svg");
 
     let mut bb = machine.bounding_box();
     bb.try_set_xmin(bb.xmin() - 0.001);
@@ -289,7 +289,7 @@ fn plot_lin_machine() -> Result<(), Box<dyn std::error::Error>> {
             d.draw(cr)?;
         }
 
-        return Ok(());
+        Ok(())
     })?;
 
     Ok(())
@@ -416,7 +416,7 @@ fn plot_rot_machine() -> Result<(), Box<dyn std::error::Error>> {
     let rotor_zone_config =
         ZoneDrawablesConfig::new(ZoneBackgroundColor::Default, ZoneCenterConfig::None, true);
 
-    let fp = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(&format!("docs/img/rot_machine.svg"));
+    let fp = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("docs/img/rot_machine.svg");
 
     let mut bb = machine.bounding_box();
     bb.try_set_xmin(bb.xmin() - 0.001);
@@ -437,7 +437,7 @@ fn plot_rot_machine() -> Result<(), Box<dyn std::error::Error>> {
             d.draw(cr)?;
         }
 
-        return Ok(());
+        Ok(())
     })?;
 
     Ok(())

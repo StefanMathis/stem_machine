@@ -509,8 +509,7 @@ pub trait AssemblyExt: crate::private::Sealed + planar_geo::prelude::ToBoundingB
     /// [`core`](AssemblyExt::core).
     fn coil_properties_at<'a>(&'a self, zone: Zone) -> Option<CoilProperties<'a>> {
         self.winding()
-            .map(|w| w.coil_properties_at(self.core_ref(), zone))
-            .flatten()
+            .and_then(|w| w.coil_properties_at(self.core_ref(), zone))
     }
 
     /// Returns whether the assembly is linear or rotary.
@@ -599,7 +598,7 @@ pub trait AssemblyExt: crate::private::Sealed + planar_geo::prelude::ToBoundingB
 
     /// Returns the [`Shape`] of the sleeve, if one is present.
     fn sleeve_shape(&self) -> Option<Shape> {
-        return self.sleeve().map(|sleeve| sleeve.shape());
+        self.sleeve().map(|sleeve| sleeve.shape())
     }
 
     /// Returns the [`Drawable`] of the sleeve, if one is present.
@@ -609,7 +608,7 @@ pub trait AssemblyExt: crate::private::Sealed + planar_geo::prelude::ToBoundingB
     /// image of a machine with a stator and a rotor sleeve.
     #[cfg(feature = "cairo")]
     fn sleeve_drawable(&self) -> Option<Drawable> {
-        return self.sleeve().map(|sleeve| sleeve.drawable());
+        self.sleeve().map(|sleeve| sleeve.drawable())
     }
 
     /// Returns an iterator over all components of the assembly.
@@ -2064,18 +2063,17 @@ fn slot_fill_factor_at<T: AssemblyExt + ?Sized>(
         .into_iter()
         .map(|layer| {
             let zone = Zone::new(slot, layer);
-            if let Some(c) = winding.coil_at(zone) {
-                if let Some(zone_area) = assembly
+            if let Some(c) = winding.coil_at(zone)
+                && let Some(zone_area) = assembly
                     .core()
                     .winding_zone_at(&winding.coil_layout(), zone)
                     .map(|c| Area::new::<square_meter>(c.area()))
-                {
-                    return function(&**c.wire(), zone_area, c.turns());
-                }
+            {
+                return function(&**c.wire(), zone_area, c.turns());
             }
             0.0
         })
         .sum();
 
-    return Some(sum_sff / f64::from(layers));
+    Some(sum_sff / f64::from(layers))
 }

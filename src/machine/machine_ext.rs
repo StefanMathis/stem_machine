@@ -193,7 +193,7 @@ pub trait MachineExt: crate::private::Sealed + ToBoundingBox {
 
         let mechanical_frequency =
             (stator_frequency * ks - rotor_frequency * kr) / f64::from(self.pole_pairs().get());
-        return (std::f64::consts::TAU * mechanical_frequency).into();
+        (std::f64::consts::TAU * mechanical_frequency).into()
     }
 
     /// Returns whether the machine is rotary or linear.

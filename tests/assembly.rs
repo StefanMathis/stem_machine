@@ -10,7 +10,7 @@ use stem_machine::prelude::*;
 fn plain_core_with_surface_magnets(covered_angle: f64, tangential: NonZeroUsize) -> RotAssembly {
     /// Core of the spindle motor used in the star point switch paper
     fn core() -> RotCore {
-        return RotCoreBuilder {
+        RotCoreBuilder {
             air_gap_radius: Length::new::<millimeter>(4.0),
             yoke_radius: Length::new::<millimeter>(0.05),
             axial_length: Length::new::<millimeter>(48.0),
@@ -29,7 +29,7 @@ fn plain_core_with_surface_magnets(covered_angle: f64, tangential: NonZeroUsize)
             flux_barrier: None,
         }
         .try_into()
-        .unwrap();
+        .unwrap()
     }
 
     fn magnet(covered_angle: f64, tangential: NonZeroUsize) -> MagnetAssembly {
@@ -41,10 +41,10 @@ fn plain_core_with_surface_magnets(covered_angle: f64, tangential: NonZeroUsize)
             Arc::new(Material::default()),
         )
         .unwrap();
-        return MagnetAssembly::new(magnet, NonZeroUsize::MIN, tangential);
+        MagnetAssembly::new(magnet, NonZeroUsize::MIN, tangential)
     }
 
-    return RotAssembly::new(core(), None, Some(magnet(covered_angle, tangential)), None).unwrap();
+    RotAssembly::new(core(), None, Some(magnet(covered_angle, tangential)), None).unwrap()
 }
 
 #[cfg(feature = "caching")]
@@ -135,7 +135,7 @@ fn create_distributed_winding() -> DistributedWinding {
 #[cfg(feature = "caching")]
 fn slotted_core_with_symmetric_winding() -> RotAssembly {
     RotAssembly::new(
-        create_slotted_core().into(),
+        create_slotted_core(),
         Some(Arc::new(create_distributed_winding())),
         None,
         None,
@@ -154,7 +154,7 @@ fn slotted_core_with_asymmetric_winding() -> RotAssembly {
     coil_assembly.remove(Zone::new(1, 1)).unwrap();
 
     RotAssembly::new(
-        create_slotted_core().into(),
+        create_slotted_core(),
         Some(Arc::new(coil_assembly)),
         None,
         None,

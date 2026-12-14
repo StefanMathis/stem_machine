@@ -118,7 +118,7 @@ fn default_is_stator() -> bool {
     true
 }
 fn infinite_length() -> Length {
-    return Length::new::<meter>(f64::INFINITY);
+    Length::new::<meter>(f64::INFINITY)
 }
 
 /**
@@ -291,7 +291,7 @@ impl Transformation for AssemblyComponent {
         }
     }
 
-    fn line_reflection(&mut self, start: [f64; 2], stop: [f64; 2]) -> () {
+    fn line_reflection(&mut self, start: [f64; 2], stop: [f64; 2]) {
         match self {
             Self::Core(shape) => shape.line_reflection(start, stop),
             Self::Sleeve(shape) => shape.line_reflection(start, stop),
@@ -351,10 +351,9 @@ impl Iterator for AssemblyComponents {
             AssemblyComponent::SurfaceMagnet(shape)
         } else if let Some(shape) = self.interior_magnets.next() {
             AssemblyComponent::InteriorMagnet(shape)
-        } else if let Some(contour) = self.winding_zones.next() {
-            AssemblyComponent::WindingZone(contour)
         } else {
-            return None;
+            let contour = self.winding_zones.next()?;
+            AssemblyComponent::WindingZone(contour)
         };
 
         if let Some(core_air_gap) = self.linear_core_air_gap {
@@ -362,7 +361,7 @@ impl Iterator for AssemblyComponents {
             component.translate([0.0, -core_air_gap.get::<meter>()]);
         }
 
-        return Some(component);
+        Some(component)
     }
 }
 
@@ -506,7 +505,7 @@ impl Transformation for AssemblyDrawable {
         }
     }
 
-    fn line_reflection(&mut self, start: [f64; 2], stop: [f64; 2]) -> () {
+    fn line_reflection(&mut self, start: [f64; 2], stop: [f64; 2]) {
         match self {
             Self::Core(drawable) => drawable.line_reflection(start, stop),
             Self::Sleeve(drawable) => drawable.line_reflection(start, stop),
@@ -626,7 +625,7 @@ impl<'a> Iterator for AssemblyDrawables<'a> {
             drawable.translate([0.0, -core_air_gap.get::<meter>()]);
         }
 
-        return Some(drawable);
+        Some(drawable)
     }
 }
 

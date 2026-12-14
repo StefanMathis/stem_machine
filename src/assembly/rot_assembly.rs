@@ -190,13 +190,13 @@ impl RotAssembly {
         surface_magnet_assembly: Option<MagnetAssembly>,
         sleeve: Option<SleeveParams>,
     ) -> Result<Self, Error> {
-        return Self::with_config(
+        Self::with_config(
             core,
             winding,
             surface_magnet_assembly,
             sleeve,
             Default::default(),
-        );
+        )
     }
 
     /**
@@ -345,20 +345,19 @@ impl RotAssembly {
             core.as_core_ref(),
             sleeve
                 .as_ref()
-                .map(|s| Sleeve::new(&s, core.as_core_ref(), surface_magnet_assembly.as_ref())),
+                .map(|s| Sleeve::new(s, core.as_core_ref(), surface_magnet_assembly.as_ref())),
             winding.as_deref(),
             surface_magnet_assembly.as_ref(),
         );
 
         #[cfg(feature = "caching")]
-        let map_cache = match winding.as_ref() {
-            Some(wdg) => Some(AssemblyMapCache::new(
+        let map_cache = winding.as_ref().map(|wdg| {
+            AssemblyMapCache::new(
                 wdg.phases().get().into(),
                 wdg.slots().get().into(),
                 wdg.layers().get().into(),
-            )),
-            None => None,
-        };
+            )
+        });
 
         let mut assembly = Self {
             core,
@@ -541,7 +540,7 @@ impl RotAssembly {
     /// This value is equivalent to
     /// [`self.core().yoke_radius()`](RotCore::yoke_radius).
     pub fn yoke_radius(&self) -> Length {
-        return self.core().yoke_radius();
+        self.core().yoke_radius()
     }
 
     /// Returns true if the component is an outer part.
@@ -550,7 +549,7 @@ impl RotAssembly {
     /// [`self.core().is_outer()`](RotCore::is_outer). See the docstring of
     /// [`RotCore`] for details.
     pub fn is_outer(&self) -> bool {
-        return self.core().is_outer();
+        self.core().is_outer()
     }
 
     /// Returns the inertia of the assembly.
@@ -647,7 +646,7 @@ impl AssemblyExt for RotAssembly {
     }
 
     fn winding(&self) -> Option<&dyn Winding> {
-        self.winding.as_ref().map(|w| &**w)
+        self.winding.as_deref()
     }
 
     fn interior_magnet_assemblies(&self) -> &[MagnetAssembly] {
@@ -1029,15 +1028,15 @@ impl AssemblyExt for RotAssembly {
     }
 }
 
-impl<'a> private::Sealed for &'a RotAssembly {}
+impl private::Sealed for &RotAssembly {}
 
-impl<'a> ToBoundingBox for &'a RotAssembly {
+impl ToBoundingBox for &RotAssembly {
     fn bounding_box(&self) -> BoundingBox {
         (*self).bounding_box()
     }
 }
 
-impl<'a> AssemblyExt for &'a RotAssembly {
+impl AssemblyExt for &RotAssembly {
     type Core<'b>
         = &'b RotCore
     where
@@ -1171,7 +1170,7 @@ impl<'a> AssemblyExt for &'a RotAssembly {
     }
 
     fn as_assembly_ref(&self) -> super::AssemblyRef<'_> {
-        super::AssemblyRef::Rot(*self)
+        super::AssemblyRef::Rot(self)
     }
 
     #[cfg(feature = "caching")]
@@ -1319,8 +1318,8 @@ pub(crate) fn air_gap_radius(
             .unwrap_or_default(),
     );
     if core.is_outer() {
-        return core.air_gap_radius() - sleeve_thickness - magnet_thickness;
+        core.air_gap_radius() - sleeve_thickness - magnet_thickness
     } else {
-        return core.air_gap_radius() + sleeve_thickness + magnet_thickness;
+        core.air_gap_radius() + sleeve_thickness + magnet_thickness
     }
 }

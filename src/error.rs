@@ -15,7 +15,7 @@ pub enum Error {
     InvalidU16(Comparison<u16>),
     /// Wrapper around an [`AssemblyFailure`], which indicates a collision when
     /// building an assembly.
-    AssemblyFailure(AssemblyFailure),
+    AssemblyFailure(Box<AssemblyFailure>),
     /// A winding was passed together with a core which is not
     /// [windable](stem_winding::stem_core::core::CoreExt::is_windable).
     CoreNotWindable,
@@ -49,7 +49,7 @@ impl From<Comparison<u16>> for Error {
 
 impl From<AssemblyFailure> for Error {
     fn from(value: AssemblyFailure) -> Self {
-        Error::AssemblyFailure(value)
+        Error::AssemblyFailure(Box::new(value))
     }
 }
 

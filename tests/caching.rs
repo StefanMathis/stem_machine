@@ -162,14 +162,14 @@ mod caching_tests {
         })
         .expect("valid core");
 
-        return LinAssembly::new(
+        LinAssembly::new(
             core,
             Some(Arc::new(CacheCounterWinding(counter))),
             None,
             None,
         )
         .expect("valid assembly")
-        .into();
+        .into()
     }
 
     fn create_rot_assembly(counter: Arc<AtomicUsize>) -> Assembly {
@@ -201,14 +201,14 @@ mod caching_tests {
         })
         .expect("valid core");
 
-        return RotAssembly::new(
+        RotAssembly::new(
             core,
             Some(Arc::new(CacheCounterWinding(counter))),
             None,
             None,
         )
         .expect("valid assembly")
-        .into();
+        .into()
     }
 
     #[test]

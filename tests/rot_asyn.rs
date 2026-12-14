@@ -129,7 +129,7 @@ fn create_hef_112l4() -> RotMachine {
         consider_tooth_tip_leakage: true,
         top_radius: Length::new::<millimeter>(1.88),
         opening_radius: Length::new::<millimeter>(0.0),
-        bottom_radius: Length::new::<millimeter>(0.48639178672308433),
+        bottom_radius: Length::new::<millimeter>(0.486_391_786_723_084_3),
         bottom_width: Length::new::<millimeter>(0.9727835734461687),
         height: Length::new::<millimeter>(17.93),
         slot_angle: -PI / 14.0,
@@ -289,7 +289,7 @@ fn test_air_gap() {
 
 #[test]
 fn test_resistance() {
-    resistance_assessment(&&create_hef_112l4())
+    resistance_assessment(&create_hef_112l4())
 }
 
 #[cfg(feature = "cairo")]
@@ -326,7 +326,7 @@ fn test_plot_hef_112l4() {
             Ok(())
         })
     };
-    assert!(compare_or_create(path, &callback, 0.99).is_ok());
+    assert!(compare_or_create(path, callback, 0.99).is_ok());
 }
 
 #[cfg(feature = "serde")]
@@ -335,7 +335,7 @@ mod serde_test {
     use serde_mosaic::*;
 
     fn create_dbm() -> DatabaseManager {
-        return DatabaseManager::open("stem_test_database/src", SerdeYaml).expect("must exist");
+        DatabaseManager::open("stem_test_database/src", SerdeYaml).expect("must exist")
     }
 
     #[test]

@@ -254,7 +254,7 @@ impl LinMachine {
 
         // Calculate the effective air gap and set it for stator and rotor
         air_gaps(&mut motor.stator, &mut motor.rotor, geometric_air_gap)?;
-        return Ok(motor);
+        Ok(motor)
     }
 
     /// Sets a new [`name`](MachineExt::name) for the machine.
@@ -515,7 +515,7 @@ impl MachineExt for LinMachine {
     type Assembly<'a> = &'a LinAssembly;
 
     fn name(&self) -> &str {
-        return &self.name;
+        &self.name
     }
 
     fn stator(&self) -> Self::Assembly<'_> {

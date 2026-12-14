@@ -274,7 +274,7 @@ impl RotMachine {
         motor.stator.set_effective_air_gap(effective_air_gap)?;
         motor.rotor.set_effective_air_gap(effective_air_gap)?;
 
-        return Ok(motor);
+        Ok(motor)
     }
 
     /// Enables / disables caching.
@@ -308,7 +308,7 @@ impl RotMachine {
     /// This is the mean value of the [`RotAssembly::air_gap_radius`] for stator
     /// and rotor.
     pub fn mean_air_gap_radius(&self) -> Length {
-        return 0.5 * (self.stator().air_gap_radius() + self.rotor().air_gap_radius());
+        0.5 * (self.stator().air_gap_radius() + self.rotor().air_gap_radius())
     }
 
     /// Returns the moment of inertia of the motor.
@@ -334,7 +334,7 @@ impl MachineExt for RotMachine {
     type Assembly<'a> = &'a RotAssembly;
 
     fn name(&self) -> &str {
-        return &self.name;
+        &self.name
     }
 
     fn stator(&self) -> Self::Assembly<'_> {

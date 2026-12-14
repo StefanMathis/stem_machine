@@ -630,7 +630,7 @@ fn test_plot_meas_servo() {
             Ok(())
         })
     };
-    assert!(compare_or_create(path, &callback, 0.99).is_ok());
+    assert!(compare_or_create(path, callback, 0.99).is_ok());
 }
 
 #[cfg(feature = "cairo")]
@@ -665,7 +665,7 @@ fn test_plot_msd_1510_dl() {
             Ok(())
         })
     };
-    assert!(compare_or_create(path, &callback, 0.99).is_ok());
+    assert!(compare_or_create(path, callback, 0.99).is_ok());
 }
 
 #[cfg(feature = "serde")]
@@ -674,7 +674,7 @@ mod serde_test {
     use serde_mosaic::*;
 
     fn create_dbm() -> DatabaseManager {
-        return DatabaseManager::open("stem_test_database/src", SerdeYaml).expect("must exist");
+        DatabaseManager::open("stem_test_database/src", SerdeYaml).expect("must exist")
     }
 
     #[test]
