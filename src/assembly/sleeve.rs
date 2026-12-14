@@ -123,13 +123,13 @@ impl SleeveParams {
 /**
 A sleeve between the air gap and any other component of an assembly.
 
-The sleeve fulfills usually one or both of the following two functions:
+The sleeve usually fulfills one or both of the following functions:
 - It protects the other components ([`core`](super::AssemblyExt::core),
   [`surface_magnet_assembly`](super::AssemblyExt::surface_magnet_assembly) or
   [`winding`](super::AssemblyExt::winding)) against a medium inside the air gap
-- It fixates the components in place. This is commonly done for surface magnets
-  of rotary rotors to prevent the magnets from falling of / bursting at high
-  speeds due to centrifugal forces.
+- It holds components in place. This is commonly done for surface magnets on
+  rotary rotors to prevent them from falling off or bursting at high speeds due
+  to centrifugal forces.
 
 This struct is created on demand with
 [`AssemblyExt::sleeve`](super::AssemblyExt::sleeve) because many of its
@@ -143,7 +143,7 @@ pub struct Sleeve<'a> {
 }
 
 impl<'a> Sleeve<'a> {
-    /// Returns a new sleeve from its parameter, the core and the surface magnet
+    /// Returns a new sleeve from its parameters, the core and the surface magnet
     /// assembly.
     pub(crate) fn new(
         sleeve_def: &'a SleeveParams,

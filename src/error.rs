@@ -1,5 +1,5 @@
-//! This module contains the [`Error`] enums, which represents the different
-//! ways in which building or modifying an assembly or a machine can fail.
+//! This module contains the [`Error`] enum, which represents the different
+//! ways in which building or modifying an assembly or machine can fail.
 
 use compare_variables::Comparison;
 use stem_winding::stem_core::core::AssemblyFailure;

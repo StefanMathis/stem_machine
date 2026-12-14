@@ -28,9 +28,9 @@ A linear electric machine assembled of two [`LinAssembly`]s, one acting as
 
 This machine type creates a linear force, resulting in a linear movement between
 stator and rotor. The following image shows a linear machine with a
-12-slots / 10-pole double-layer tooth coil winding in the stator and surface
-magnets on the rotor. Both rotor and stator are shielded by
-[`Sleeve`](crate::assembly::Sleeve)s against the air gap.
+12-slot, 10-pole double-layer tooth-coil winding in the stator and surface
+magnets on the rotor. Both rotor and stator have a
+[`Sleeve`](crate::assembly::Sleeve) facing the air gap.
 
 */
 #[doc = ""]
@@ -147,8 +147,8 @@ impl DatabaseEntry for LinMachine {
 
 impl LinMachine {
     /**
-    Constructs a new [`LinMachine`] where the `stator` and `rotor` are separated
-    by the specified `geometric_air_gap`.
+    Constructs a new [`LinMachine`] with the specified `geometric_air_gap`
+    between the `stator` and `rotor`.
 
     The following invariants must be upheld:
     - The number of [`pole_pairs`](AssemblyExt::pole_pairs) of `stator` and
@@ -570,8 +570,8 @@ A builder struct for a [`LinMachine`].
 This struct can be (fallibly) converted into a [`LinMachine`] via its
 [`TryFrom`] / [`TryInto`] implementation. The conversion uses
 [`LinMachine::new`] and can fail for the reasons outlined in the
-documentation of that method. A [`LinMachine`] can also infallibly converted
-back into a builder with [`From`] / [`Into`].
+documentation of that method. A [`LinMachine`] can also be converted back
+into a builder infallibly with [`From`] / [`Into`].
 
 This struct is also used as an intermediate step during serialization /
 deserialization of a [`LinMachine`]: The data is first deserialized into a

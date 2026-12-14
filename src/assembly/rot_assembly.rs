@@ -30,7 +30,7 @@ components:
 It can also have interior magnets inside its [`RotCore`], see
 [`CoreExt::interior_magnet_assemblies`] for details.
 
-[`RotAssembly`] implements the [`AssemblyExt`], which provides methods for
+[`RotAssembly`] implements [`AssemblyExt`], which provides methods for
 accessing the components or calculating properties like the
 [`mass`](AssemblyExt::mass) of the assembly or the
 [`resistance`](AssemblyExt::resistance) of its
@@ -41,10 +41,10 @@ cover the specifics of [`RotAssembly`].
 # Coordinate systems and dimensions
 
 The following image shows the (outer) stator and (inner) rotor assemblies of a
-rotary machine with their common coordinate systems: A cartesian x-y and a polar
-r-phi coordinate system. The stator consists of a slotted core where a
-[`winding`](AssemblyExt::winding) has been inserted, while the rotor assembly
-has a [`surface_magnet_assembly`](AssemblyExt::surface_magnet_assembly).
+rotary machine with their common coordinate systems: Cartesian x-y and polar
+r-φ. The stator consists of a slotted core with a
+[`winding`](AssemblyExt::winding), while the rotor assembly has a
+[`surface_magnet_assembly`](AssemblyExt::surface_magnet_assembly).
 
  */
 #[doc = ""]
@@ -63,17 +63,17 @@ has a [`surface_magnet_assembly`](AssemblyExt::surface_magnet_assembly).
 )]
 /**
 
-The shared cartesian coordinate system is located on the rotation axis of both
-stator and rotor core. It is used for the [`AssemblyComponent`]s and
+The shared Cartesian coordinate system is located on the rotation axis of the
+stator and rotor cores. It is used for the [`AssemblyComponent`]s and
 [`AssemblyDrawable`]s produced by [`AssemblyExt::components`] and
 [`AssemblyExt::drawables`] respectively.
 
 The polar coordinate system is opposite to the usual mathematical convention:
 It starts at the reference axis of the core and then rotates clockwise around
 the rotation axis of stator and rotor. This is done so the winding [`Zone`] and
-slot indices are increasing with an increasing phi. The slot / [`Zone`] indexing
-direction itself has been defined in this direction so the indexing order
-matches that of a linear assembly / machine if the rotary machine is cut open
+slot indices increase with increasing φ. The slot and [`Zone`] indexing
+directions follow this convention, so the indexing order
+matches that of a linear assembly or machine if the rotary machine is cut open
 at the reference axis and then unrolled. See [`CoreExt::winding_zones`] for
 details on the indexing order.
 
@@ -181,9 +181,8 @@ impl RotAssembly {
     /**
     Constructs a new [`RotAssembly`].
 
-    This is a convenience wrapper around [`RotAssembly::with_config`], where the
-    default value is used for the [`AssemblyConfig`] argument. See its docstring
-    for details.
+    This is a convenience wrapper around [`RotAssembly::with_config`] that
+    uses the default [`AssemblyConfig`]. See its documentation for details.
      */
     pub fn new(
         core: RotCore,
@@ -1187,8 +1186,8 @@ A builder struct for a [`RotAssembly`].
 This struct can be (fallibly) converted into a [`RotAssembly`] via its
 [`TryFrom`] / [`TryInto`] implementation. The conversion uses
 [`RotAssembly::with_config`] and can fail for the reasons outlined in the
-documentation of that method. A [`RotAssembly`] can also infallibly converted
-back into a builder with [`From`] / [`Into`].
+documentation of that method. A [`RotAssembly`] can also be converted back
+into a builder infallibly with [`From`] / [`Into`].
 
 This struct is also used as an intermediate step during serialization /
 deserialization of a [`RotAssembly`]: The data is first deserialized into a

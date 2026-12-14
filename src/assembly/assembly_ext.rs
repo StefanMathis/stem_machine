@@ -1,4 +1,4 @@
-//! This module provides [`AssemblyExt`] which defines the common interface of
+//! This module provides [`AssemblyExt`], which defines the common interface for
 //! all assemblies. See [crate::assembly] for details.
 
 use std::num::NonZeroU16;
@@ -513,7 +513,7 @@ pub trait AssemblyExt: crate::private::Sealed + planar_geo::prelude::ToBoundingB
             .flatten()
     }
 
-    /// Returns if the assembly is linear or rotary.
+    /// Returns whether the assembly is linear or rotary.
     ///
     /// This property is determined by the [`core`](AssemblyExt::core) and
     /// therefore forwards directly to [`CoreExt::lin_or_rot`].
@@ -1095,9 +1095,9 @@ pub trait AssemblyExt: crate::private::Sealed + planar_geo::prelude::ToBoundingB
 
 /// An owning enum wrapping a [`LinAssembly`] or [`RotAssembly`].
 ///
-/// This enum is meant for use cases where an assembly is needed but the type
+/// This enum is intended for cases where an assembly is needed but its type
 /// (linear or rotary) is unknown until runtime. This enum provides a
-/// type-erased wrapper which “behaves like” an assembly by implementing
+/// type-erased wrapper that behaves like an assembly by implementing
 /// [`AssemblyExt`]. Every method implementation looks like this:
 ///
 /// ```ignore
@@ -1432,9 +1432,9 @@ impl AssemblyExt for Assembly {
 
 /// A borrowing enum wrapping a [`LinAssembly`] or [`RotAssembly`] reference.
 ///
-/// This enum is meant for use cases where an assembly is needed but the type
+/// This enum is intended for cases where an assembly is needed but its type
 /// (linear or rotary) is unknown until runtime. This enum provides a
-/// type-erased wrapper which “behaves like” an assembly by implementing
+/// type-erased wrapper that behaves like an assembly by implementing
 /// [`AssemblyExt`]. Every method implementation looks like this:
 ///
 /// ```ignore
@@ -1710,9 +1710,9 @@ impl<'a> AssemblyExt for AssemblyRef<'a> {
 /// A borrowing enum wrapping a mutable [`LinAssembly`] or [`RotAssembly`]
 /// reference.
 ///
-/// This enum is meant for use cases where an assembly is needed but the type
+/// This enum is intended for cases where an assembly is needed but its type
 /// (linear or rotary) is unknown until runtime. This enum provides a
-/// type-erased wrapper which “behaves like” an assembly by implementing
+/// type-erased wrapper that behaves like an assembly by implementing
 /// [`AssemblyExt`]. Every method implementation looks like this:
 ///
 /// ```ignore

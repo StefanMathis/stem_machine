@@ -20,12 +20,12 @@ use serde::{Deserialize, Serialize};
 use serde_mosaic::DatabaseEntry;
 
 /**
-A rotary electric machine assembled of two [`RotAssembly`]s, one acting as
+A rotary electric machine composed of two [`RotAssembly`]s, one acting as
 [`stator`](MachineExt::stator) and the other as [`rotor`](MachineExt::rotor).
 
 This machine type creates a torque, resulting in a rotary movement of the rotor
 around the common axis of rotation of the stator and rotor cores. The following
-image shows a linear machine with a 36-slots / 4-pole single-layer distributed
+image shows a rotary machine with a 36-slot, 4-pole single-layer distributed
 winding in the stator and a flux barrier with interior magnets in the rotor
 core.
 
@@ -397,8 +397,8 @@ A builder struct for a [`RotMachine`].
 This struct can be (fallibly) converted into a [`RotMachine`] via its
 [`TryFrom`] / [`TryInto`] implementation. The conversion uses
 [`RotMachine::new`] and can fail for the reasons outlined in the
-documentation of that method. A [`RotMachine`] can also infallibly converted
-back into a builder with [`From`] / [`Into`].
+documentation of that method. A [`RotMachine`] can also be converted back
+into a builder infallibly with [`From`] / [`Into`].
 
 This struct is also used as an intermediate step during serialization /
 deserialization of a [`RotMachine`]: The data is first deserialized into a

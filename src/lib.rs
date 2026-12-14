@@ -65,7 +65,7 @@ pub mod prelude {
     //! description layer of the stem framework.
     //!
     //! The module exports the machine and assembly types and traits defined in
-    //! this crate. Additionally, it also reexports the types from all
+    //! this crate. It also reexports the types from all
     //! supporting crates which define the individual components of a machine:
     //! [stem_core], [stem_magnet], [stem_material], [stem_slot],
     //! [stem_winding], and [stem_wire].

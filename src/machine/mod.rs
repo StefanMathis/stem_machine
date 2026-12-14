@@ -3,12 +3,12 @@ Types and traits for linear and rotary electric machines.
 
 # Overview
 
-In the context of the stem framework, an electric machine is a converter between
-electrical and mechanical energy. If the machine receives electrical energy and
-converts it into mechanical energy, it is called a motor, the other way around
-it is a generator.
+In the context of the stem framework, an electric machine converts between
+electrical and mechanical energy. A machine that converts electrical energy
+into mechanical energy is a motor; one that converts mechanical energy into
+electrical energy is a generator.
 
-An electric machine is composed of two assemblies of the same type which are
+An electric machine is composed of two assemblies of the same type that are
 separated by an air gap. This crate defines two types: [`LinMachine`] (for
 linear motion) composed of two [`LinAssembly`](crate::assembly::LinAssembly)s,
 and [`RotMachine`] (for rotary motion) composed of two
@@ -120,10 +120,9 @@ the current cache. A new cache is created when caching is enabled again.
 
 The owning machine types [`Machine`], [`LinMachine`] and [`RotMachine`]
 implement [`serde::Serialize`] and [`serde::Deserialize`] if the `serde` feature
-is enabled. Additionally, they also implement
-[`DatabaseEntry`](serde_mosaic::DatabaseEntry) and can therefore be stored in or
-retrieved from a database. See the crate documentation of [serde_mosaic] for
-details.
+is enabled. They also implement [`DatabaseEntry`](serde_mosaic::DatabaseEntry)
+and can therefore be stored in or retrieved from a database. See the
+[serde_mosaic] crate documentation for details.
 */
 
 #[cfg(feature = "caching")]

@@ -34,7 +34,7 @@ components:
 It can also have interior magnets inside its [`LinCore`], see
 [`CoreExt::interior_magnet_assemblies`] for details.
 
-[`LinAssembly`] implements the [`AssemblyExt`], which provides methods for
+[`LinAssembly`] implements [`AssemblyExt`], which provides methods for
 accessing the components or calculating properties like the
 [`mass`](AssemblyExt::mass) of the assembly or the
 [`resistance`](AssemblyExt::resistance) of its
@@ -45,10 +45,10 @@ cover the specifics of [`LinAssembly`].
 # Coordinate systems and dimensions
 
 The following image shows the stator and rotor assemblies of a linear machine
-in their common coordinate system. The stator consists of a slotted core where
-a [`winding`](AssemblyExt::winding) has been inserted, while the rotor assembly
-has a [`surface_magnet_assembly`](AssemblyExt::surface_magnet_assembly) which is
-covered by a [`sleeve`](AssemblyExt::sleeve).
+in their common coordinate system. The stator consists of a slotted core with
+a [`winding`](AssemblyExt::winding), while the rotor assembly has a
+[`surface_magnet_assembly`](AssemblyExt::surface_magnet_assembly) covered by a
+[`sleeve`](AssemblyExt::sleeve).
 
  */
 #[doc = ""]
@@ -67,10 +67,10 @@ covered by a [`sleeve`](AssemblyExt::sleeve).
 )]
 /**
 
-The shared cartesian coordinate system has its origin at the corner of the air
-gap surface and the left edge of the stator core. The stator core extents in
-positive y-direction, the air gap surface is oriented along the x-axis. As
-explained in the [`AssemblyExt`] documentation, the
+The shared Cartesian coordinate system has its origin at the corner of the air
+gap surface and the left edge of the stator core. The stator core extends in
+the positive y-direction, and the air-gap surface is oriented along the x-axis.
+The [`AssemblyExt`] documentation explains that the
 [`components`](AssemblyExt::components) of the rotor assembly are given in the
 stator coordinate system. See [`AssemblyExt::is_stator`] for details.
 
@@ -174,9 +174,8 @@ impl LinAssembly {
     /**
     Constructs a new [`LinAssembly`].
 
-    This is a convenience wrapper around [`LinAssembly::with_config`], where the
-    default value is used for the [`AssemblyConfig`] argument. See its docstring
-    for details.
+    This is a convenience wrapper around [`LinAssembly::with_config`] that
+    uses the default [`AssemblyConfig`]. See its documentation for details.
      */
     pub fn new(
         core: LinCore,
@@ -1033,8 +1032,8 @@ A builder struct for a [`LinAssembly`].
 This struct can be (fallibly) converted into a [`LinAssembly`] via its
 [`TryFrom`] / [`TryInto`] implementation. The conversion uses
 [`LinAssembly::with_config`] and can fail for the reasons outlined in the
-documentation of that method. A [`LinAssembly`] can also infallibly converted
-back into a builder with [`From`] / [`Into`].
+documentation of that method. A [`LinAssembly`] can also be converted back
+into a builder infallibly with [`From`] / [`Into`].
 
 This struct is also used as an intermediate step during serialization /
 deserialization of a [`LinAssembly`]: The data is first deserialized into a

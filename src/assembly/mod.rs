@@ -23,7 +23,7 @@ inside the core, including a [`Winding`], surface-mounted or interior
 [`MagnetAssembly`]s, and a [`Sleeve`] covering the air-gap surface of the
 core.
 
-The following images show examples for rotary and linear assemblies:
+The following images show examples of rotary and linear assemblies:
 
  */
 #![cfg_attr(feature = "doc-images",
@@ -125,7 +125,7 @@ fn infinite_length() -> Length {
 A configuration helper struct for assemblies (structs implementing
 [`AssemblyExt`]).
 
-This struct provides meta information for assemblies which is not specified by
+This struct provides metadata for assemblies that is not specified by
 its components alone, such as its role (stator or rotor), air gap lengths and
 tolerances for collision checks during construction of assemblies.
 
@@ -150,21 +150,21 @@ pub struct AssemblyConfig {
     #[cfg_attr(feature = "serde", serde(serialize_with = "serialize_quantity"))]
     #[cfg_attr(feature = "serde", serde(deserialize_with = "deserialize_quantity"))]
     pub effective_air_gap: Length,
-    /// The absolute tolerance used for collision check when assembling a
+    /// The absolute tolerance used for collision checks when assembling a
     /// [`LinAssembly`] or [`RotAssembly`]. This value is passed as `epsilon`
     /// into [`CoreExt::assembly_check`].
     ///
     /// Defaults to [`planar_geo::DEFAULT_EPSILON`].
     #[cfg_attr(feature = "serde", serde(default = "default_epsilon"))]
     pub epsilon: f64,
-    /// The relative tolerance used for collision check when assembling a
+    /// The relative tolerance used for collision checks when assembling a
     /// [`LinAssembly`] or [`RotAssembly`]. This value is passed as `epsilon`
     /// into [`CoreExt::assembly_check`].
     ///
     /// Defaults to [`planar_geo::DEFAULT_MAX_RELATIVE`].
     #[cfg_attr(feature = "serde", serde(default = "default_max_relative"))]
     pub max_relative: f64,
-    /// The role of the assembly: Stator or rotor. This property is overwritten
+    /// The role of the assembly: stator or rotor. This property is overwritten
     /// when assemblies are combined into a machine, see
     /// [`AssemblyExt::is_stator`].
     ///
@@ -197,8 +197,8 @@ impl Default for AssemblyConfig {
     }
 }
 
-/// [`Shape`] or [`Contour`] of an assembly component (core, magnet, winding
-/// zone or sleeve).
+/// A [`Shape`] or [`Contour`] representing an assembly component (core, magnet,
+/// winding zone or sleeve).
 ///
 /// This enum is yielded by the [`AssemblyComponents`] iterator, which is
 /// produced by [`AssemblyExt::components`]. Its variants wrap either a
@@ -212,14 +212,14 @@ pub enum AssemblyComponent {
     /// exactly once by [`AssemblyComponents`].
     Core(Shape),
     /// The shape of the [`sleeve`](AssemblyExt::sleeve). If a sleeve is
-    /// present, this variant is yielded exactly, otherwise not at all.
+    /// present, this variant is yielded once; otherwise, it is not yielded.
     /// [`AssemblyComponents`].
     Sleeve(Shape),
     /// The shape of a magnet belonging to the
     /// [`surface_magnet_assembly`](AssemblyExt::surface_magnet_assembly).
     ///
     /// This variant is yielded once for each surface magnet in the
-    /// cross-section view. For example, if an assembly has 4 poles and a
+    /// cross-sectional view. For example, if an assembly has four poles and a
     /// surface magnet assembly with two tangential magnets per pole
     /// ([`MagnetAssembly::num_tangential`] is two), this variant is yielded
     /// eight times.
@@ -232,7 +232,7 @@ pub enum AssemblyComponent {
     /// [`interior_magnet_assemblies`](AssemblyExt::interior_magnet_assemblies).
     ///
     /// This variant is yielded once for each interior magnet in the
-    /// cross-section view. For example, if an assembly has 4 poles and two
+    /// cross-sectional view. For example, if an assembly has four poles and two
     /// interior magnet assemblies with one tangential magnet per pole
     /// ([`MagnetAssembly::num_tangential`] is one for both assemblies), this
     /// variant is yielded eight times.
@@ -245,7 +245,7 @@ pub enum AssemblyComponent {
     /// once for each layer-slot combination.
     ///
     /// Internally, [`AssemblyComponents`] uses the
-    /// [`AssemblyExt::winding_zones`] iterator produce the
+    /// [`AssemblyExt::winding_zones`] iterator to produce the
     /// [`PositionedZoneContour`]s. See its documentation for details.
     WindingZone(PositionedZoneContour),
 }
@@ -371,9 +371,9 @@ impl Iterator for AssemblyComponents {
 ///
 /// This enum is yielded by the [`AssemblyDrawables`] iterator, which is
 /// produced by [`AssemblyExt::drawables`]. All of its variants wrap a
-/// [`Drawable`] with some providing additional metadata (e.g. the pole index
-/// for a magnet drawable). It can be converted into a [`Drawable`] via [`From`]
-/// / [`Into`].
+/// [`Drawable`]. Some variants also include metadata, such as the pole index
+/// for a magnet. Each variant can be converted into a [`Drawable`] via
+/// [`From`] / [`Into`].
 #[cfg(feature = "cairo")]
 #[derive(Clone, Debug)]
 pub enum AssemblyDrawable {
@@ -381,14 +381,14 @@ pub enum AssemblyDrawable {
     /// yielded exactly once by [`AssemblyDrawables`].
     Core(Drawable),
     /// The drawable shape of the [`sleeve`](AssemblyExt::sleeve). If a sleeve
-    /// is present, this variant is yielded exactly, otherwise not at all.
-    /// [`AssemblyComponents`].
+    /// is present, this variant is yielded once; otherwise, it is not yielded.
+    /// [`AssemblyDrawables`].
     Sleeve(Drawable),
     /// The drawable shape of a magnet belonging to the
     /// [`surface_magnet_assembly`](AssemblyExt::surface_magnet_assembly).
     ///
     /// This variant is yielded once for each surface magnet in the
-    /// cross-section view. For example, if an assembly has 4 poles and a
+    /// cross-sectional view. For example, if an assembly has four poles and a
     /// surface magnet assembly with two tangential magnets per pole
     /// ([`MagnetAssembly::num_tangential`] is two), this variant is yielded
     /// eight times.
@@ -411,7 +411,7 @@ pub enum AssemblyDrawable {
     /// [`interior_magnet_assemblies`](AssemblyExt::interior_magnet_assemblies).
     ///
     /// This variant is yielded once for each interior magnet in the
-    /// cross-section view. For example, if an assembly has 4 poles and two
+    /// cross-sectional view. For example, if an assembly has four poles and two
     /// interior magnet assemblies with one tangential magnet per pole
     /// ([`MagnetAssembly::num_tangential`] is one for both assemblies), this
     /// variant is yielded eight times.
@@ -434,7 +434,7 @@ pub enum AssemblyDrawable {
     /// yielded once for each layer-slot combination.
     ///
     /// Internally, [`AssemblyComponents`] uses the
-    /// [`AssemblyExt::winding_zones`] iterator produce the
+    /// [`AssemblyExt::winding_zones`] iterator to produce the
     /// [`PositionedZoneContour`]s. See its documentation for details.
     WindingZone {
         /// Drawable zone contour.

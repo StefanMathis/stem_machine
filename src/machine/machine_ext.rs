@@ -1,4 +1,4 @@
-//! This module provides [`MachineExt`] which defines the common interface of
+//! This module provides [`MachineExt`], which defines the common interface for
 //! all electric machines. See [crate::machine] for details.
 
 use planar_geo::prelude::ToBoundingBox;
@@ -22,7 +22,7 @@ use deserialize_untagged_verbose_error::DeserializeUntaggedVerboseError;
 
 /**
 A sealed trait providing a common interface for the [`RotMachine`] and
-[`LinMachine`] types as well as the [`Machine`], [`AssemblyRef`] and
+[`LinMachine`] types as well as the [`Machine`], [`MachineRef`] and
 [`MachineRefMut`] enums. It enables polymorphic access to shared machine
 functionality while restricting implementations to the intended machine
 types.
@@ -37,11 +37,11 @@ bounding boxes of stator and rotor (every assembly type also implements
 See the [module-level documentation](crate::machine) for an overview.
  */
 pub trait MachineExt: crate::private::Sealed + ToBoundingBox {
-    /// A reference to the assembly types associated with this machine
+    /// A reference to the assembly type associated with this machine.
     /// This is a [`RotAssembly`](crate::assembly::RotAssembly) for
     /// [`RotMachine`] and a [`LinAssembly`](crate::assembly::LinAssembly) for
-    /// [`LinMachine`]. The assembly enums use [`CoreRef`], a borrowing enum
-    /// over both core types.
+    /// [`LinMachine`]. For the [`Machine`] enums, it is an [`AssemblyRef`], a
+    /// borrowing enum over both assembly types.
     type Assembly<'a>: AssemblyExt
     where
         Self: 'a;
@@ -243,7 +243,7 @@ pub trait MachineExt: crate::private::Sealed + ToBoundingBox {
         self.stator().pole_pairs()
     }
 
-    /// Returns if the machine operates synchronously in steady-state
+    /// Returns whether the machine operates synchronously under steady-state
     /// conditions.
     ///
     /// The machine runs synchronously if at least one of the following is true:
@@ -293,9 +293,9 @@ pub trait MachineExt: crate::private::Sealed + ToBoundingBox {
 
 /// An owning enum wrapping a [`LinMachine`] or [`RotMachine`].
 ///
-/// This enum is meant for use cases where a machine is needed but the type
+/// This enum is intended for cases where a machine is needed but its type
 /// (linear or rotary) is unknown until runtime. This enum provides a
-/// type-erased wrapper which “behaves like” a machine by implementing
+/// type-erased wrapper that behaves like a machine by implementing
 /// [`MachineExt`]. Every method implementation looks like this:
 ///
 /// ```ignore
@@ -424,9 +424,9 @@ impl DatabaseEntry for Machine {
 
 /// A borrowing enum wrapping a [`LinMachine`] or [`RotMachine`] reference.
 ///
-/// This enum is meant for use cases where a machine is needed but the type
+/// This enum is intended for cases where a machine is needed but its type
 /// (linear or rotary) is unknown until runtime. This enum provides a
-/// type-erased wrapper which “behaves like” a machine by implementing
+/// type-erased wrapper that behaves like a machine by implementing
 /// [`MachineExt`]. Every method implementation looks like this:
 ///
 /// ```ignore
@@ -517,9 +517,9 @@ impl<'a> MachineExt for MachineRef<'a> {
 /// A borrowing enum wrapping a mutable [`LinMachine`] or [`RotMachine`]
 /// reference.
 ///
-/// This enum is meant for use cases where a machine is needed but the type
+/// This enum is intended for cases where a machine is needed but its type
 /// (linear or rotary) is unknown until runtime. This enum provides a
-/// type-erased wrapper which “behaves like” a machine by implementing
+/// type-erased wrapper that behaves like a machine by implementing
 /// [`MachineExt`]. Every method implementation looks like this:
 ///
 /// ```ignore
