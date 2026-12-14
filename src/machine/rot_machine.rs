@@ -160,7 +160,7 @@ impl RotMachine {
       [`CoreExt::skew_angle`] must be zero).
 
     During construction, the roles of stator and rotor are assigned to the
-    assemblies using [`LinAssembly::set_is_stator`]:
+    assemblies using [`RotAssembly::set_is_stator`]:
 
     ```ignore
     stator.set_is_stator(true);

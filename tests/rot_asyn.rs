@@ -37,7 +37,7 @@ fn create_hef_112l4() -> RotMachine {
             )
             .expect("valid wire"),
         ),
-        number_wires: 3.try_into().expect("not zero"),
+        num_wires: 3.try_into().expect("not zero"),
     }])
     .expect("valid wire");
 
