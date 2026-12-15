@@ -50,19 +50,7 @@ evaluating numerous machine properties, such as winding resistances, leakage
 inductances, masses and moments of inertia. Calculating torque or force requires
 an additional magnetic model.
 
-# Reexports
-
-`stem_machine` reexports the crates that describe the individual machine
-components: [stem_core], [stem_magnet], [stem_material], [stem_slot],
-[stem_winding] and [stem_wire]. You can therefore define a complete machine
-with `stem_machine` as your only direct stem dependency. Its [`prelude`]
-combines the machine and assembly types and traits with the preludes of the
-component crates, so a single `use stem_machine::prelude::*;` suffices for
-the examples below. Items outside the prelude can be imported directly from
-the reexported crates, e.g.
-`use stem_machine::stem_slot::slot::leakage_coefficient_tooth_tip;`.
-
-# Example
+# Usage example
 
 The motor shown above is based on the FLS-364 V1 described in [\[1\]](#1).
 It has a 36-slot, four-pole distributed stator winding. Its rotor combines a
@@ -225,6 +213,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 ```
+
+## Reexports of the component crates
+
+As shown in the previous examples, [`stem_machine::prelude::*`](prelude) exports
+the types and traits needed for describing an electrical machine. Most of these
+are actually reexports of the preludes of the component crates [stem_core],
+[stem_magnet], [stem_material], [stem_slot], [stem_winding] and [stem_wire].
+Therefore, a complete machine can be defined with `stem_machine` as the only
+direct stem dependency. The component crates can be accessed from the root of
+stem_machine, which allows using items which are not part of the prelude:
+`use stem_machine::stem_slot::slot::leakage_coefficient_tooth_tip;`.
 
 ## Construction-time checks
 

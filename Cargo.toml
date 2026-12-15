@@ -1,6 +1,6 @@
 [package]
 name = "stem_machine"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 description = "Types and traits for defining electric machines in stem - a Simulation Toolbox for Electric Machines."
 readme = "README.md"
