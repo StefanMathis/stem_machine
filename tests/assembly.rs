@@ -201,28 +201,28 @@ fn test_winding_properties_asymmetric_winding() {
         assert_eq!(assembly.slot_fill_factor_overall_at(0), 0.0);
         assert_abs_diff_eq!(
             assembly.slot_fill_factor_conductor_at(1),
-            0.23,
+            0.2366,
             epsilon = 1e-3
         );
         assert_abs_diff_eq!(
             assembly.slot_fill_factor_overall_at(1),
-            0.382,
+            0.3925,
             epsilon = 1e-3
         );
         assert_abs_diff_eq!(
             assembly.slot_fill_factor_conductor_at(2),
-            0.473,
+            0.4732,
             epsilon = 1e-3
         );
         assert_abs_diff_eq!(
             assembly.slot_fill_factor_overall_at(2),
-            0.786,
+            0.7849,
             epsilon = 1e-3
         );
 
         assert_abs_diff_eq!(
             assembly.winding_mass().eval(&[]).get::<kilogram>(),
-            4.8703,
+            4.8733,
             epsilon = 1e-3
         );
     }

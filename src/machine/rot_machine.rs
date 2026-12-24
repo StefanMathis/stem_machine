@@ -246,10 +246,15 @@ impl RotMachine {
 
         // Check if stator and rotor are intersecting
         let zero_length = Length::new::<meter>(0.0);
-        let geometric_air_gap = (stator.air_gap_radius() - rotor.air_gap_radius()).abs();
+        let (outer, inner) = if stator.is_outer() {
+            (&stator, &rotor)
+        } else {
+            (&rotor, &stator)
+        };
+        let geometric_air_gap = outer.air_gap_radius() - inner.air_gap_radius();
         compare_variables!(zero_length < geometric_air_gap)?;
 
-        let core_air_gap = (stator.core().air_gap_radius() - rotor.core().air_gap_radius()).abs();
+        let core_air_gap = outer.core().air_gap_radius() - inner.core().air_gap_radius();
 
         let const_cache = MachineConstCache::new(geometric_air_gap);
 

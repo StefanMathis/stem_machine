@@ -332,9 +332,7 @@ impl LinAssembly {
 
         let const_cache = AssemblyConstCache::new(
             core.as_core_ref(),
-            sleeve
-                .as_ref()
-                .map(|s| Sleeve::new(s, core.as_core_ref(), surface_magnet_assembly.as_ref())),
+            sleeve.as_ref(),
             winding.as_deref(),
             surface_magnet_assembly.as_ref(),
         );
@@ -368,6 +366,10 @@ impl LinAssembly {
         }
 
         Ok(assembly)
+    }
+
+    pub(crate) fn surface_offset(&self) -> Length {
+        self.const_cache.surface_offset
     }
 
     /// Sets the role of the component (stator or rotor).
@@ -452,17 +454,9 @@ impl ToBoundingBox for LinAssembly {
     fn bounding_box(&self) -> BoundingBox {
         let width = self.core.width().get::<meter>();
         let core_height = self.core.height().get::<meter>();
-        let magnet_height = self
-            .surface_magnet_assembly
-            .as_ref()
-            .map(|m| m.magnet().shape().bounding_box().height())
-            .unwrap_or_default();
-        let sleeve_height = self
-            .sleeve()
-            .map(|s| s.thickness().get::<meter>())
-            .unwrap_or_default();
+        let offset = self.surface_offset().get::<meter>();
         if self.is_stator() {
-            BoundingBox::new(0.0, width, -(magnet_height + sleeve_height), core_height)
+            BoundingBox::new(0.0, width, -offset, core_height)
         } else {
             let core_air_gap = self.core_air_gap().get::<meter>();
             let core_air_gap = if core_air_gap.is_normal() {
@@ -474,7 +468,7 @@ impl ToBoundingBox for LinAssembly {
                 0.0,
                 width,
                 -core_air_gap - core_height,
-                -core_air_gap + magnet_height + sleeve_height,
+                -core_air_gap + offset,
             )
         }
     }
@@ -506,7 +500,7 @@ impl super::AssemblyExt for LinAssembly {
     fn sleeve<'a>(&'a self) -> Option<super::Sleeve<'a>> {
         self.sleeve
             .as_ref()
-            .map(|s| Sleeve::new(s, self.core().as_core_ref(), self.surface_magnet_assembly()))
+            .map(|s| Sleeve::new(s, self.core_ref(), self.surface_offset()))
     }
 
     fn config(&self) -> &AssemblyConfig {

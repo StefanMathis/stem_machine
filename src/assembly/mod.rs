@@ -631,6 +631,8 @@ impl<'a> Iterator for AssemblyDrawables<'a> {
 
 #[derive(Clone)]
 struct AssemblyConstCache {
+    // Distance from the nominal core surface to the free air gap, including the sleeve.
+    surface_offset: Length,
     pole_coverage: f64,
     core_mass: VarQuantity<Mass>,
     winding_mass: VarQuantity<Mass>,
@@ -647,14 +649,28 @@ struct AssemblyConstCache {
 impl AssemblyConstCache {
     fn new(
         core: CoreRef<'_>,
-        sleeve: Option<Sleeve<'_>>,
+        sleeve: Option<&SleeveParams>,
         winding: Option<&dyn Winding>,
         surface_magnet_assembly: Option<&MagnetAssembly>,
     ) -> AssemblyConstCache {
+        // Both surface magnets and air-gap winding zones start at the core.
+        // Empty winding space does not displace the sleeve or reduce clearance.
+        let winding_height = winding
+            .and_then(|_| (core.air_gap() as &dyn std::any::Any).downcast_ref::<PlainAirGap>())
+            .map(|gap| gap.air_gap_winding_height)
+            .unwrap_or_default();
+        let magnet_height = surface_magnet_assembly
+            .map(|ma| Length::new::<meter>(ma.magnet().shape().bounding_box().ymax()))
+            .unwrap_or_default();
+        let surface_offset = winding_height.max(magnet_height)
+            + sleeve.map(SleeveParams::thickness).unwrap_or_default();
         AssemblyConstCache {
+            surface_offset,
             pole_coverage: core.pole_coverage(surface_magnet_assembly),
             core_mass: core.mass(),
-            sleeve_mass: sleeve.map(|s| s.mass()).unwrap_or_default(),
+            sleeve_mass: sleeve
+                .map(|s| Sleeve::new(s, core, surface_offset).mass())
+                .unwrap_or_default(),
             winding_mass: winding
                 .map(|w| {
                     w.coil_properties_iter(core.as_core_ref())

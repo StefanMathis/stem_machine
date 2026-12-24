@@ -67,7 +67,9 @@ ways:
 - [`geometric_air_gap`](MachineExt::geometric_air_gap), the geometric distance
   between the assemblies. This value is primarily relevant for manufacturing
   considerations and ensuring sufficient clearance to avoid collisions between
-  the assemblies.
+  the assemblies. A winding mounted on a [`PlainAirGap`] occupies its full
+  configured height between the core and the free air gap. A sleeve, if
+  present, covers the winding. Empty winding zones occupy no space.
 - [`core_air_gap`](MachineExt::core_air_gap), the geometric distance
   between the cores of the assemblies. Since the relative permeability of the
   cores is usually several orders of magnitude higher than that of the other

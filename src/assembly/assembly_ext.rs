@@ -362,8 +362,8 @@ pub trait AssemblyExt: crate::private::Sealed + planar_geo::prelude::ToBoundingB
     ///
     /// Note that this distance can differ from the
     /// [`geometric_air_gap`](crate::machine::MachineExt::geometric_air_gap)
-    /// between the assemblies if surface magnets or sleeves are present. See
-    /// the [`LinMachine`](crate::machine::LinMachine) and
+    /// between the assemblies if air-gap windings, surface magnets or sleeves
+    /// are present. See the [`LinMachine`](crate::machine::LinMachine) and
     /// [`RotMachine`](crate::machine::RotMachine) documentation for
     /// illustrations of the differences.
     fn core_air_gap(&self) -> Length {

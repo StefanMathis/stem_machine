@@ -11,8 +11,6 @@ use crate::{
     private,
 };
 
-use planar_geo::prelude::ToBoundingBox;
-
 #[cfg(feature = "caching")]
 use super::MachineMapCache;
 
@@ -460,39 +458,7 @@ fn air_gaps(
     rotor: &mut LinAssembly,
     geometric_air_gap: Length,
 ) -> Result<(), Comparison<Length>> {
-    let stator_offset = {
-        let sleeve_thickness = stator
-            .sleeve()
-            .map(|sleeve| sleeve.thickness())
-            .unwrap_or(Length::new::<meter>(0.0));
-
-        let magnet_thickness = Length::new::<meter>(
-            stator
-                .surface_magnet_assembly()
-                .as_ref()
-                .map(|ma| ma.magnet().shape().bounding_box().ymax())
-                .unwrap_or_default(),
-        );
-        sleeve_thickness + magnet_thickness
-    };
-
-    let rotor_offset = {
-        let sleeve_thickness = rotor
-            .sleeve()
-            .map(|sleeve| sleeve.thickness())
-            .unwrap_or(Length::new::<meter>(0.0));
-
-        let magnet_thickness = Length::new::<meter>(
-            rotor
-                .surface_magnet_assembly()
-                .as_ref()
-                .map(|ma| ma.magnet().shape().bounding_box().ymax())
-                .unwrap_or_default(),
-        );
-        sleeve_thickness + magnet_thickness
-    };
-
-    let core_air_gap = geometric_air_gap + stator_offset + rotor_offset;
+    let core_air_gap = geometric_air_gap + stator.surface_offset() + rotor.surface_offset();
 
     stator.set_core_air_gap(core_air_gap)?;
     rotor.set_core_air_gap(core_air_gap)?;

@@ -9,7 +9,6 @@ use std::{
 use stem_winding::stem_core::LinOrRot;
 use stem_winding::stem_core::planar_geo::prelude::*;
 use stem_winding::stem_core::prelude::*;
-use stem_winding::stem_material::uom::typenum::P2;
 
 #[cfg(feature = "serde")]
 use serde::{Deserialize, Serialize};
@@ -139,21 +138,20 @@ properties are defined implicitly by its assembly. The independent parameters
 pub struct Sleeve<'a> {
     sleeve_def: &'a SleeveParams,
     core: CoreRef<'a>,
-    surface_magnet_assembly: Option<&'a MagnetAssembly>,
+    surface_offset: Length,
 }
 
 impl<'a> Sleeve<'a> {
-    /// Returns a new sleeve from its parameters, the core and the surface magnet
-    /// assembly.
+    /// `surface_offset` includes the sleeve itself.
     pub(crate) fn new(
         sleeve_def: &'a SleeveParams,
         core: CoreRef<'a>,
-        surface_magnet_assembly: Option<&'a MagnetAssembly>,
+        surface_offset: Length,
     ) -> Self {
         Self {
             sleeve_def,
             core,
-            surface_magnet_assembly,
+            surface_offset,
         }
     }
 
@@ -196,28 +194,26 @@ impl<'a> Sleeve<'a> {
     pub fn air_gap_length(&self) -> Length {
         match self.core {
             CoreRef::Lin(core) => core.air_gap_length(),
-            CoreRef::Rot(core) => {
-                super::air_gap_radius(core, self.surface_magnet_assembly, Some(self.sleeve_def))
-                    * TAU
-            }
+            CoreRef::Rot(core) => super::air_gap_radius(core, self.surface_offset) * TAU,
         }
     }
 
-    /// Returns the cross-section surface area of the sleeve.
+    fn radii(&self, core: &RotCore) -> (Length, Length) {
+        let radius = super::air_gap_radius(core, self.surface_offset);
+        if core.is_outer() {
+            (radius, radius + self.thickness())
+        } else {
+            (radius - self.thickness(), radius)
+        }
+    }
+
+    /// Returns the cross-sectional area of the sleeve at its mounted position.
     pub fn surface_area(&self) -> Area {
         match self.core {
             CoreRef::Lin(core) => self.thickness() * core.width(),
             CoreRef::Rot(core) => {
-                let ag_radius = core.air_gap_radius();
-                let area_ag_circle = PI * ag_radius.powi(P2::new());
-                let (inner, outer) = if core.is_outer() {
-                    let inner = PI * (ag_radius - self.thickness()).powi(P2::new());
-                    (inner, area_ag_circle)
-                } else {
-                    let outer = PI * (ag_radius + self.thickness()).powi(P2::new());
-                    (area_ag_circle, outer)
-                };
-                outer - inner
+                let (inner, outer) = self.radii(core);
+                PI * (outer + inner) * self.thickness()
             }
         }
     }
@@ -245,31 +241,14 @@ impl<'a> Sleeve<'a> {
         match self.core {
             CoreRef::Lin(lin_core) => {
                 let width = lin_core.width().get::<meter>();
-                let magnet_height = self
-                    .surface_magnet_assembly
-                    .as_ref()
-                    .map(|m| m.magnet().shape().bounding_box().height())
-                    .unwrap_or_default();
-                let sleeve_height = self.thickness().get::<meter>();
-
-                let contour = Contour::rectangle(
-                    [0.0, -magnet_height],
-                    [width, -(magnet_height + sleeve_height)],
-                );
+                let y = -self.surface_offset.get::<meter>();
+                let contour =
+                    Contour::rectangle([0.0, y + self.thickness().get::<meter>()], [width, y]);
                 Shape::new(vec![contour])
                     .expect("dimensions are nonzero (checked at construction time)")
             }
             CoreRef::Rot(rot_core) => {
-                let ag_radius = super::air_gap_radius(
-                    rot_core,
-                    self.surface_magnet_assembly,
-                    Some(self.sleeve_def),
-                );
-                let (inner_radius, outer_radius) = if rot_core.is_outer() {
-                    (ag_radius, ag_radius + self.thickness())
-                } else {
-                    (ag_radius - self.thickness(), ag_radius)
-                };
+                let (inner_radius, outer_radius) = self.radii(rot_core);
 
                 let inner: Segment = ArcSegment::circle([0.0, 0.0], inner_radius.get::<meter>())
                     .expect("radius is nonzero (checked at construction time)")

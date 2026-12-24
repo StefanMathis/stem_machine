@@ -88,8 +88,8 @@ The [`core_air_gap`](AssemblyExt::core_air_gap) is the distance between the
 magnetic cores of stator and rotor, whereas the
 [`geometric_air_gap`](crate::machine::MachineExt::geometric_air_gap) is the
 actual free space between stator and rotor. The [`RotAssembly::air_gap_radius`]
-is the [`RotCore::air_gap_radius`] plus / minus the thickness of the surface
-magnets and sleeves (if these components are present).
+is the [`RotCore::air_gap_radius`] adjusted for surface magnets, air-gap
+windings and sleeves.
 
 # Construction
 
@@ -209,6 +209,8 @@ impl RotAssembly {
       tolerances respectively.
     - If a [`Winding`] is passed, the number of pole pairs and slots of winding
       and core must match.
+    - An outer assembly must retain a positive bore radius after mounting
+      the air-gap winding, surface magnets and sleeve, as applicable.
     - [`AssemblyConfig::core_air_gap`] and [`AssemblyConfig::effective_air_gap`]
       must not be negative.
 
@@ -343,12 +345,15 @@ impl RotAssembly {
 
         let const_cache = AssemblyConstCache::new(
             core.as_core_ref(),
-            sleeve
-                .as_ref()
-                .map(|s| Sleeve::new(s, core.as_core_ref(), surface_magnet_assembly.as_ref())),
+            sleeve.as_ref(),
             winding.as_deref(),
             surface_magnet_assembly.as_ref(),
         );
+        if core.is_outer() {
+            let core_radius = core.air_gap_radius();
+            let surface_offset = const_cache.surface_offset;
+            compare_variables!(surface_offset < core_radius)?;
+        }
 
         #[cfg(feature = "caching")]
         let map_cache = winding.as_ref().map(|wdg| {
@@ -460,14 +465,15 @@ impl RotAssembly {
     ///
     /// This is the geometric air gap radius of the assembly:
     ///
-    /// `r_ag = r_core,ag + k * (t_sleeve + t_magnet)`
+    /// `r_ag = r_core,ag + k * (t_sleeve + max(t_magnet, t_winding))`
     ///
     /// where `r_core,ag` is
     /// [`self.core().air_gap_radius()`](RotCore::air_gap_radius),
-    /// `t_sleeve` is [`self.sleeve().thickness()`](Sleeve::thickness) and
+    /// `t_sleeve` is [`self.sleeve().thickness()`](Sleeve::thickness),
     /// `t_magnet` is the maximum thickness of the
-    /// [`surface_magnet_assembly`](AssemblyExt::surface_magnet_assembly). If
-    /// one of the components is not present, the thickness value becomes 0 m.
+    /// [`surface_magnet_assembly`](AssemblyExt::surface_magnet_assembly) and
+    /// `t_winding` is the height of a winding mounted on a [`PlainAirGap`].
+    /// Absent components and windings in slots contribute zero thickness.
     /// The factor `k` is 1 for an inner assembly and -1 for an outer assembly,
     /// see [`RotAssembly::is_outer`].
     ///
@@ -528,11 +534,7 @@ impl RotAssembly {
     /// assert_abs_diff_eq!(assembly.air_gap_radius().get::<millimeter>(), 62.0, epsilon = 1e-6);
     /// ```
     pub fn air_gap_radius(&self) -> Length {
-        air_gap_radius(
-            &self.core,
-            self.surface_magnet_assembly.as_ref(),
-            self.sleeve.as_ref(),
-        )
+        air_gap_radius(&self.core, self.const_cache.surface_offset)
     }
 
     /// Returns the yoke radius of the component.
@@ -660,7 +662,7 @@ impl AssemblyExt for RotAssembly {
     fn sleeve<'a>(&'a self) -> Option<super::Sleeve<'a>> {
         self.sleeve
             .as_ref()
-            .map(|s| Sleeve::new(s, self.core().as_core_ref(), self.surface_magnet_assembly()))
+            .map(|s| Sleeve::new(s, self.core_ref(), self.const_cache.surface_offset))
     }
 
     fn config(&self) -> &AssemblyConfig {
@@ -1301,25 +1303,10 @@ impl TryFrom<RotAssemblyBuilder> for RotAssembly {
     }
 }
 
-pub(crate) fn air_gap_radius(
-    core: &RotCore,
-    surface_magnet_assembly: Option<&MagnetAssembly>,
-    sleeve: Option<&SleeveParams>,
-) -> Length {
-    let sleeve_thickness = sleeve
-        .as_ref()
-        .map(|sleeve| sleeve.thickness())
-        .unwrap_or(Length::new::<meter>(0.0));
-
-    let magnet_thickness = Length::new::<meter>(
-        surface_magnet_assembly
-            .as_ref()
-            .map(|ma| ma.magnet().shape().bounding_box().ymax())
-            .unwrap_or_default(),
-    );
+pub(super) fn air_gap_radius(core: &RotCore, offset: Length) -> Length {
     if core.is_outer() {
-        core.air_gap_radius() - sleeve_thickness - magnet_thickness
+        core.air_gap_radius() - offset
     } else {
-        core.air_gap_radius() + sleeve_thickness + magnet_thickness
+        core.air_gap_radius() + offset
     }
 }

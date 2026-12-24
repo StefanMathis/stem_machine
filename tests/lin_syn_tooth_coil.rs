@@ -131,6 +131,62 @@ fn create_machine() -> LinMachine {
 }
 
 #[test]
+fn air_gap_winding_under_sleeve() {
+    let mm = Length::new::<millimeter>;
+    let mut stator = LinAssemblyBuilder::from(create_stator());
+    let mut core = LinCoreBuilder::from(stator.core);
+    core.air_gap = Box::new(PlainAirGap {
+        slots: 12,
+        starts_in_slot_middle: true,
+        air_gap_winding_height: mm(3.0),
+        winding_coverage: 0.6,
+        ..Default::default()
+    });
+    stator.core = LinCore::new(core).unwrap();
+    let mut machine = LinMachine::new(
+        "Air-gap winding".into(),
+        stator.clone().try_into().unwrap(),
+        create_rotor(),
+        mm(2.0),
+    )
+    .unwrap();
+
+    // 3 mm winding, 2 mm sleeve, 2 mm clearance, 2 mm sleeve, 5 mm magnets.
+    assert_abs_diff_eq!(
+        machine.core_air_gap().get::<millimeter>(),
+        14.0,
+        epsilon = 1e-12
+    );
+    assert_eq!(machine.effective_air_gap(), machine.core_air_gap());
+    let sleeve = machine.stator().sleeve().unwrap().shape().bounding_box();
+    assert_abs_diff_eq!(sleeve.ymax(), -0.003, epsilon = 1e-15);
+    assert_abs_diff_eq!(sleeve.ymin(), -0.005, epsilon = 1e-15);
+    assert_eq!(machine.stator().bounding_box().ymin(), sleeve.ymin());
+    machine.set_geometric_air_gap(mm(1.0)).unwrap();
+    assert_abs_diff_eq!(
+        machine.core_air_gap().get::<millimeter>(),
+        13.0,
+        epsilon = 1e-12
+    );
+    assert_abs_diff_eq!(
+        sleeve.ymin() - machine.rotor().bounding_box().ymax(),
+        0.001,
+        epsilon = 1e-15
+    );
+
+    // On the same core without a winding, the sleeve rests directly on the iron.
+    stator.winding = None;
+    let bare = LinAssembly::try_from(stator).unwrap();
+    assert_eq!(bare.sleeve().unwrap().shape().bounding_box().ymax(), 0.0);
+    let machine = LinMachine::new("Unwound".into(), create_rotor(), bare, mm(2.0)).unwrap();
+    assert_abs_diff_eq!(
+        machine.core_air_gap().get::<millimeter>(),
+        11.0,
+        epsilon = 1e-12
+    );
+}
+
+#[test]
 fn test_resistance() {
     let machine = create_machine();
 

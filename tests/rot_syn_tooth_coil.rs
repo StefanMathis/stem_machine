@@ -472,6 +472,75 @@ fn test_inductance() {
 }
 
 #[test]
+fn rotary_air_gap_windings() {
+    let mm = Length::new::<millimeter>;
+    let winding = ToothCoilWinding::new(ToothCoilMinimalBuilder {
+        slots: NonZeroU16::new(15).unwrap(),
+        pole_pairs: NonZeroU16::new(5).unwrap(),
+        phases: NonZeroU16::new(3).unwrap(),
+        layers: NonZeroU16::new(2).unwrap(),
+        winding_table_constructor: WindingTableConstructor::Tingley,
+    })
+    .unwrap();
+    let winding = Arc::new(winding);
+    let assembly = |radius, yoke, height| {
+        let core = RotCore::new(RotCoreBuilder {
+            air_gap_radius: mm(radius),
+            yoke_radius: mm(yoke),
+            axial_length: mm(60.0),
+            axial_coil_overhang: mm(0.0),
+            skew_angle: 0.0,
+            iron_fill_factor: 1.0,
+            material: Arc::default(),
+            pole_pairs: winding.pole_pairs(),
+            air_gap: Box::new(PlainAirGap {
+                slots: winding.slots().get(),
+                winding_coverage: 0.6,
+                air_gap_winding_height: mm(height),
+                ..Default::default()
+            }),
+            flux_barrier: None,
+        })
+        .unwrap();
+        let sleeve = SleeveParams::new(Arc::default(), mm(0.5)).unwrap();
+        RotAssembly::new(core, Some(winding.clone()), None, Some(sleeve))
+    };
+    let outer = assembly(40.0, 60.0, 2.0).unwrap();
+    let inner = assembly(35.0, 20.0, 1.0).unwrap();
+    assert_abs_diff_eq!(
+        outer.air_gap_radius().get::<millimeter>(),
+        37.5,
+        epsilon = 1e-12
+    );
+    assert_abs_diff_eq!(
+        inner.air_gap_radius().get::<millimeter>(),
+        36.5,
+        epsilon = 1e-12
+    );
+    let sleeve = outer.sleeve().unwrap();
+    assert_abs_diff_eq!(
+        sleeve.surface_area().get::<square_millimeter>(),
+        PI * (38.0_f64.powi(2) - 37.5_f64.powi(2)),
+        epsilon = 1e-11
+    );
+    let machine = RotMachine::new("Outer rotor".into(), inner, outer.clone()).unwrap();
+    assert_abs_diff_eq!(
+        machine.geometric_air_gap().get::<millimeter>(),
+        1.0,
+        epsilon = 1e-12
+    );
+    assert_abs_diff_eq!(
+        machine.core_air_gap().get::<millimeter>(),
+        5.0,
+        epsilon = 1e-12
+    );
+    // Increasing the inner winding height by 2 mm consumes more than the clearance.
+    assert!(RotMachine::new("Overlap".into(), outer, assembly(35.0, 20.0, 3.0).unwrap()).is_err());
+    // The winding fits inside the bore, but the sleeve would cross the axis.
+    assert!(assembly(40.0, 60.0, 39.75).is_err());
+}
+
+#[test]
 fn test_air_gap() {
     let motor = create_meas_servo();
     assert!(motor.is_symmetric());
@@ -563,19 +632,21 @@ fn test_sleeve() {
         232.477,
         epsilon = 1e-3
     );
+    // The sleeve covers the 2 mm magnets on the 34.5 mm core.
+    let area = PI * (37.0_f64.powi(2) - 36.5_f64.powi(2));
     assert_abs_diff_eq!(
         rotor_sleeve.surface_area().get::<square_millimeter>(),
-        109.170,
+        area,
         epsilon = 1e-3
     );
     assert_abs_diff_eq!(
         rotor_sleeve.volume().get::<cubic_millimeter>(),
-        6550.221,
+        area * 60.0,
         epsilon = 1e-3
     );
     assert_abs_diff_eq!(
         rotor_sleeve.mass().eval(&[]).get::<gram>(),
-        6.55,
+        area * 60.0 / 1000.0,
         epsilon = 1e-3
     );
 }
