@@ -130,6 +130,27 @@ fn create_machine() -> LinMachine {
     .expect("valid machine")
 }
 
+#[cfg(feature = "serde")]
+#[test]
+fn untagged_linear_round_trip() {
+    let machine = create_machine();
+    let stator = machine.stator().clone();
+    let yaml = serde_yaml::to_string(&Assembly::Lin(stator.clone())).unwrap();
+    assert_eq!(yaml, serde_yaml::to_string(&stator).unwrap());
+    let Assembly::Lin(restored) = serde_yaml::from_str(&yaml).unwrap() else {
+        panic!("expected a linear assembly");
+    };
+    assert_eq!(restored.slots(), stator.slots());
+
+    let yaml = serde_yaml::to_string(&Machine::Lin(machine.clone())).unwrap();
+    assert_eq!(yaml, serde_yaml::to_string(&machine).unwrap());
+    let Machine::Lin(restored) = serde_yaml::from_str(&yaml).unwrap() else {
+        panic!("expected a linear machine");
+    };
+    assert_eq!(restored.name(), machine.name());
+    assert_eq!(restored.geometric_air_gap(), machine.geometric_air_gap());
+}
+
 #[test]
 fn air_gap_winding_under_sleeve() {
     let mm = Length::new::<millimeter>;

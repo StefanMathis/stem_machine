@@ -452,10 +452,30 @@ fn test_slot_fill_factor() {
 #[cfg(feature = "serde")]
 mod serde_test {
     use super::*;
-    use serde_mosaic::*;
+    use serde_mosaic::{DatabaseManager, SerdeYaml};
 
     fn create_dbm() -> DatabaseManager {
         DatabaseManager::open("stem_test_database/src", SerdeYaml).expect("must exist")
+    }
+
+    #[test]
+    fn untagged_rotary_round_trip() {
+        let machine = create_fls_364_v1();
+        let stator = machine.stator().clone();
+        let yaml = serde_yaml::to_string(&Assembly::Rot(stator.clone())).unwrap();
+        assert_eq!(yaml, serde_yaml::to_string(&stator).unwrap());
+        let Assembly::Rot(restored) = serde_yaml::from_str(&yaml).unwrap() else {
+            panic!("expected a rotary assembly");
+        };
+        assert_eq!(restored.slots(), stator.slots());
+
+        let yaml = serde_yaml::to_string(&Machine::Rot(machine.clone())).unwrap();
+        assert_eq!(yaml, serde_yaml::to_string(&machine).unwrap());
+        let Machine::Rot(restored) = serde_yaml::from_str(&yaml).unwrap() else {
+            panic!("expected a rotary machine");
+        };
+        assert_eq!(restored.name(), machine.name());
+        resistance_assessment(&restored);
     }
 
     #[test]

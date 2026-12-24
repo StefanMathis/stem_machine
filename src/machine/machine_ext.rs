@@ -293,6 +293,9 @@ pub trait MachineExt: crate::private::Sealed + ToBoundingBox {
 
 /// An owning enum wrapping a [`LinMachine`] or [`RotMachine`].
 ///
+/// With `serde`, the representation is that of the contained machine,
+/// without an additional `Lin` or `Rot` tag.
+///
 /// This enum is intended for cases where a machine is needed but its type
 /// (linear or rotary) is unknown until runtime. This enum provides a
 /// type-erased wrapper that behaves like a machine by implementing
@@ -308,6 +311,7 @@ pub trait MachineExt: crate::private::Sealed + ToBoundingBox {
 /// ```
 #[derive(Clone)]
 #[cfg_attr(feature = "serde", derive(Serialize, DeserializeUntaggedVerboseError))]
+#[cfg_attr(feature = "serde", serde(untagged))]
 pub enum Machine {
     /// A wrapped [`LinMachine`].
     Lin(LinMachine),

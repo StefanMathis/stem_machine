@@ -1094,6 +1094,9 @@ pub trait AssemblyExt: crate::private::Sealed + planar_geo::prelude::ToBoundingB
 
 /// An owning enum wrapping a [`LinAssembly`] or [`RotAssembly`].
 ///
+/// With `serde`, the representation is that of the contained assembly,
+/// without an additional `Lin` or `Rot` tag.
+///
 /// This enum is intended for cases where an assembly is needed but its type
 /// (linear or rotary) is unknown until runtime. This enum provides a
 /// type-erased wrapper that behaves like an assembly by implementing
@@ -1109,6 +1112,7 @@ pub trait AssemblyExt: crate::private::Sealed + planar_geo::prelude::ToBoundingB
 /// ```
 #[derive(Clone)]
 #[cfg_attr(feature = "serde", derive(Serialize, DeserializeUntaggedVerboseError))]
+#[cfg_attr(feature = "serde", serde(untagged))]
 pub enum Assembly {
     /// A wrapped [`LinAssembly`].
     Lin(LinAssembly),
