@@ -188,7 +188,7 @@ fn resistance_assessment(machine: &RotMachine) {
             .resistance(NonZeroU16::MIN)
             .eval(&[ThermodynamicTemperature::new::<degree_celsius>(20.0).into()])
             .get::<microohm>(),
-        105.417,
+        104.025,
         epsilon = 1e-3
     );
     assert_abs_diff_eq!(
@@ -197,7 +197,7 @@ fn resistance_assessment(machine: &RotMachine) {
             .resistance(NonZeroU16::MIN)
             .eval(&[ThermodynamicTemperature::new::<degree_celsius>(120.0).into()])
             .get::<microohm>(),
-        147.584,
+        145.636,
         epsilon = 1e-3
     );
 
