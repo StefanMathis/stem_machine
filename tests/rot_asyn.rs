@@ -3,7 +3,7 @@ use std::{f64::consts::PI, num::NonZeroU16, sync::Arc};
 use approxim::assert_abs_diff_eq;
 use stem_machine::prelude::*;
 
-fn create_hef_112l4() -> RotMachine {
+fn create_asm112() -> RotMachine {
     let mut conductor_material = Material::default();
     conductor_material.set_electrical_resistivity(
         VarQuantity::new(
@@ -158,7 +158,7 @@ fn create_hef_112l4() -> RotMachine {
     let rotor = RotAssembly::new(rotor_core, Some(Arc::new(rotor_winding)), None, None)
         .expect("valid assembly");
 
-    RotMachine::new("HEFIE2 112L-4".into(), stator, rotor).expect("valid machine")
+    RotMachine::new("ASM112 IE2 4 kW".into(), stator, rotor).expect("valid machine")
 }
 
 fn resistance_assessment(machine: &RotMachine) {
@@ -264,7 +264,7 @@ fn resistance_assessment(machine: &RotMachine) {
 
 #[test]
 fn test_air_gap() {
-    let motor = create_hef_112l4();
+    let motor = create_asm112();
     assert!(motor.stator().is_symmetric());
     assert!(motor.rotor().is_symmetric());
     assert!(motor.is_symmetric());
@@ -289,18 +289,18 @@ fn test_air_gap() {
 
 #[test]
 fn test_resistance() {
-    resistance_assessment(&create_hef_112l4())
+    resistance_assessment(&create_asm112())
 }
 
 #[cfg(feature = "cairo")]
 #[test]
-fn test_plot_hef_112l4() {
+fn test_plot_asm112() {
     use cairo_viewport::*;
 
-    let motor = create_hef_112l4();
+    let motor = create_asm112();
 
     let view = Viewport::from_bounded_entity(motor.stator().core().shape(), SideLength::Long(500));
-    let path = std::path::Path::new("tests/img/hefie2_112l4.png");
+    let path = std::path::Path::new("tests/img/asm112.png");
 
     let stator_zone_config = ZoneDrawablesConfig::new(
         ZoneBackgroundColor::Phase,
@@ -340,7 +340,7 @@ mod serde_test {
 
     #[test]
     fn test_resistance() {
-        let machine: RotMachine = create_dbm().read("HEFIE2 112L-4").unwrap();
+        let machine: RotMachine = create_dbm().read("ASM112 IE2 4 kW").unwrap();
         resistance_assessment(&machine)
     }
 }
